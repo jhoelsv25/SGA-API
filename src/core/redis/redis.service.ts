@@ -29,9 +29,17 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    if (this.client) {
+    if (!this.client) return;
+    try {
       await this.client.quit();
       this.logger.log("Desconectado de Redis");
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo cerrar Redis ordenadamente (${(error as Error).message}); forzando desconexión.`,
+      );
+      this.client.disconnect();
+    } finally {
+      this.client = null;
     }
   }
 

@@ -15,15 +15,18 @@ import * as schema from "./schema";
         const logger = new Logger("DatabaseModule");
         const connectionString = configService.getOrThrow<string>("DATABASE_URL");
         const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
+        const sslDeshabilitado = /[?&]sslmode=disable(?:&|$)/i.test(connectionString);
 
         const maxPool = configService.get<number>("DB_POOL_MAX", 20);
+        const statementTimeoutMs = configService.get<number>("DB_STATEMENT_TIMEOUT_MS", 30_000);
         const pool = new Pool({
           connectionString,
-          // Supabase exige SSL; en local no
-          ssl: isLocal ? false : { rejectUnauthorized: false },
+          // Supabase exige SSL; en local o con sslmode=disable (ej. Docker interno) no
+          ssl: isLocal || sslDeshabilitado ? false : { rejectUnauthorized: false },
           max: maxPool,
           idleTimeoutMillis: 30_000,
           connectionTimeoutMillis: 10_000,
+          statement_timeout: statementTimeoutMs,
           keepAlive: true,
           keepAliveInitialDelayMillis: 10_000,
         });

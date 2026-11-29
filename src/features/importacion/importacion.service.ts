@@ -10,7 +10,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import type { Job, Queue } from "bullmq";
 import { AnioLectivoCls } from "../../common/anio-lectivo";
 import { AuditService } from "../../common/services/audit.service";
-import { QUEUES } from "../../core/queues/queues.constants";
+import { QUEUES, RETENCION_JOBS_CONSULTABLES } from "../../core/queues/queues.constants";
 import type { PersonaResponseDto } from "../personas/dto";
 import { PersonasRepository } from "../personas/repositories/personas.repository";
 import {
@@ -282,7 +282,11 @@ export class ImportacionService {
     const job = await this.importacionQueue.add(
       "procesar-lote",
       { dto: payloadDto, actorId, ip, anioAcademicoId },
-      { attempts: 1, removeOnComplete: false, removeOnFail: false },
+      {
+        attempts: 1,
+        removeOnComplete: RETENCION_JOBS_CONSULTABLES,
+        removeOnFail: RETENCION_JOBS_CONSULTABLES,
+      },
     );
 
     return {

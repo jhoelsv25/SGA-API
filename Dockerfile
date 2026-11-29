@@ -1,52 +1,50 @@
+# syntax=docker/dockerfile:1
+
 # ==========================================
-# Etapa 1: Dependencias
+# Etapa 0: Base compartida con pnpm activado
 # ==========================================
-FROM node:22-alpine AS dependencies
+FROM node:22-alpine AS base
 
 WORKDIR /app
 
-# Instalar pnpm
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME:$PATH"
+
 RUN corepack enable && corepack prepare pnpm@10.26.0 --activate
 
-# Copiar manifiestos de dependencias
+# ==========================================
+# Etapa 1: Dependencias (con caché BuildKit)
+# ==========================================
+FROM base AS dependencies
+
 COPY package.json pnpm-lock.yaml ./
 
-# Instalar dependencias completas (incluye devDeps para compilar)
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # ==========================================
-# Etapa 2: Construcción (Build)
+# Etapa 2: Construcción (hereda node_modules sin copiarlos)
 # ==========================================
-FROM node:22-alpine AS builder
+FROM dependencies AS builder
 
-WORKDIR /app
-
-RUN corepack enable && corepack prepare pnpm@10.26.0 --activate
-
-COPY --from=dependencies /app/node_modules ./node_modules
 COPY . .
 
-# Compilar NestJS
 RUN pnpm build
 
 # ==========================================
 # Etapa 3: Imagen de Producción (Runner)
 # ==========================================
-FROM node:22-alpine AS runner
-
-WORKDIR /app
+FROM base AS runner
 
 ENV NODE_ENV=production
 
-# Instalar netcat-openbsd para el script de espera y utilidades necesarias
+# Instalar netcat-openbsd para el script de espera de PostgreSQL
 RUN apk add --no-cache netcat-openbsd
 
-RUN corepack enable && corepack prepare pnpm@10.26.0 --activate
-
-# Copiar dependencias de node_modules
+# Copiar dependencias una sola vez hacia la imagen final
 COPY --from=dependencies /app/node_modules ./node_modules
 
-# Copiar artefactos de compilación y archivos de configuración
+# Copiar artefactos de compilación y archivos necesarios en runtime/entrypoint
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/drizzle ./drizzle
@@ -59,6 +57,9 @@ COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh && mkdir -p /app/uploads
 
 EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+  CMD wget -qO- "http://127.0.0.1:${PORT:-3000}/api/health" >/dev/null 2>&1 || exit 1
 
 ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["node", "dist/main.js"]
