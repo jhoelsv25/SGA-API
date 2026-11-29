@@ -19,6 +19,7 @@ import type {
   FiltrosListarSupervisor,
 } from "../../interfaces";
 import type { AusenciasDocenteRepositoryDeps, AusenciasDocenteRepositoryCalls } from "./deps";
+import { estadoParaModificarSql } from "../../../cierre-bimestre/cierre-bimestre.sql";
 
 export async function crearNuevaVersion(
   deps: AusenciasDocenteRepositoryDeps,
@@ -265,7 +266,7 @@ export async function bimestreEstaBloqueado(
   const [periodo] = await deps.db
     .select({
       id: periodosAcademicos.id,
-      estado: periodosAcademicos.estado,
+      estado: estadoParaModificarSql,
     })
     .from(periodosAcademicos)
     .where(

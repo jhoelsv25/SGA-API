@@ -11,6 +11,7 @@ import {
 } from "class-validator";
 import {
   CODIGOS_MOTIVO_JUSTIFICACION,
+  MENSAJES_CONTINGENCIA,
   MENSAJES_SESION,
   type MotivoJustificacion,
 } from "../constants";
@@ -19,6 +20,24 @@ export class ReemplazoSesionDto {
   @ApiProperty({ description: "Docente que dictará la sesión" })
   @IsUUID()
   docenteId!: string;
+}
+
+export class FirmaContingenciaDto {
+  @ApiProperty({ enum: ["ingreso", "salida"] })
+  @IsIn(["ingreso", "salida"], { message: "Indique si firma el ingreso o la salida." })
+  tipo!: "ingreso" | "salida";
+
+  @ApiPropertyOptional({ description: "Tema de la sesión; solo al firmar el ingreso" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  tema?: string;
+
+  @ApiProperty({ example: "El kiosko del pabellón no enciende" })
+  @IsString({ message: MENSAJES_CONTINGENCIA.FALTA_MOTIVO })
+  @IsNotEmpty({ message: MENSAJES_CONTINGENCIA.FALTA_MOTIVO })
+  @MaxLength(500)
+  motivo!: string;
 }
 
 export class TemaSesionDto {
@@ -86,6 +105,33 @@ export class FiltrosBandejaJustificacionesDto {
   @IsOptional()
   @Matches(/^(true|false)$/, { message: "Use true o false." })
   vencidas?: string;
+}
+
+export class FiltrosHistorialJustificacionesDto {
+  @ApiPropertyOptional({ example: "2028-05-01", description: "Fecha de resolución, desde" })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "La fecha debe tener el formato AAAA-MM-DD." })
+  desde?: string;
+
+  @ApiPropertyOptional({ example: "2028-05-31", description: "Fecha de resolución, hasta" })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: "La fecha debe tener el formato AAAA-MM-DD." })
+  hasta?: string;
+
+  @ApiPropertyOptional({ enum: ["aprobada", "rechazada"] })
+  @IsOptional()
+  @IsIn(["aprobada", "rechazada"])
+  estado?: "aprobada" | "rechazada";
+
+  @ApiPropertyOptional({ enum: CODIGOS_MOTIVO_JUSTIFICACION })
+  @IsOptional()
+  @IsIn(CODIGOS_MOTIVO_JUSTIFICACION)
+  motivo?: MotivoJustificacion;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsUUID()
+  docenteId?: string;
 }
 
 export class RechazarJustificacionDto {

@@ -26,6 +26,7 @@ import {
   seccionNombreSql,
   totalEstudiantesSeccionSql,
 } from "./aula-shared.helper";
+import { estadoParaModificarSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
 /**
  * Repositorio especializado en contexto de cursos, períodos, variables de sistema
@@ -71,7 +72,7 @@ export class AulaAccesoRepository {
         nombre: periodosAcademicos.nombre,
         fechaInicio: periodosAcademicos.fechaInicio,
         fechaFin: periodosAcademicos.fechaFin,
-        estado: periodosAcademicos.estado,
+        estado: estadoParaModificarSql,
       })
       .from(periodosAcademicos)
       .where(eq(periodosAcademicos.id, periodoId))

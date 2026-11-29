@@ -9,6 +9,7 @@ import { VariablesSistemaService } from "../../variables-sistema/variables-siste
 import type { TurnoResponseDto } from "../../turnos/dto";
 import { type TipoMarcacion, type TipoPersonaMarcacion } from "../constants";
 import type {
+  IdentificacionKioskoResponseDto,
   JustificarMarcacionDto,
   MarcacionKioskoResponseDto,
   MarcacionResponseDto,
@@ -32,6 +33,7 @@ import type {
   CambioAuditable,
   MarcacionesServiceCalls,
   MarcacionesServiceDeps,
+  AutorCambio,
 } from "./marcaciones/deps";
 import * as parte1 from "./marcaciones/marcar-en-kiosko";
 import * as parte2 from "./marcaciones/panel-de-hoy";
@@ -79,10 +81,10 @@ export class MarcacionesService {
         this.exigirOrdenDelDia(tipo, fechaHora, previas),
       guardarMarca: (repositorio, nueva, reemplazada) =>
         this.guardarMarca(repositorio, nueva, reemplazada),
-      auditarReemplazo: (cambio) => this.auditarReemplazo(cambio),
+      auditarReemplazo: (cambio, autor) => this.auditarReemplazo(cambio, autor),
       reetiquetarEntradaComoSalida: (repositorio, entrada, turno, diaConClases) =>
         this.reetiquetarEntradaComoSalida(repositorio, entrada, turno, diaConClases),
-      auditarReetiquetado: (cambio) => this.auditarReetiquetado(cambio),
+      auditarReetiquetado: (cambio, autor) => this.auditarReetiquetado(cambio, autor),
       dejarRastroDeIgnorada: (personaId, fechaHora, origen, decision) =>
         this.dejarRastroDeIgnorada(personaId, fechaHora, origen, decision),
       respuestaIgnorada: (persona, previas, decision) =>
@@ -106,7 +108,7 @@ export class MarcacionesService {
   /**
    * RF-022: registra una marcación leída de un reloj biométrico. Usa la hora del reloj (la que
    * llega en `fechaHora`, hora de Lima) y las mismas reglas de RF-010: la primera del día es
-   * entrada y la última, salida; el botón del reloj no cuenta. Si el docente pone el dedo otra
+   * entrada y la siguiente, salida, que queda fija; el botón del reloj no cuenta. Si el docente pone el dedo otra
    * vez dentro de `minutosAntirrebote`, se ignora para no convertir un rebote en salida.
    */
   async registrarDesdeReloj(
@@ -134,6 +136,13 @@ export class MarcacionesService {
     pin: string,
   ): Promise<{ credencial: CredencialParaMarcar; persona: PersonaAutenticada }> {
     return parte1.autenticarCredencial(this.dependencias(), codigo, pin);
+  }
+
+  async identificarCodigoEnKiosko(
+    tokenEquipo: string | undefined,
+    codigo: string,
+  ): Promise<IdentificacionKioskoResponseDto> {
+    return parte1.identificarCodigoEnKiosko(this.dependencias(), tokenEquipo, codigo);
   }
 
   /** Marcación a mano (equipo con falla u olvido del carné): hora real y observación obligatoria. */
@@ -185,8 +194,8 @@ export class MarcacionesService {
     return parte2.guardarMarca(repositorio, nueva, reemplazada);
   }
 
-  private async auditarReemplazo(cambio: CambioAuditable): Promise<void> {
-    return parte2.auditarReemplazo(this.dependencias(), cambio);
+  private async auditarReemplazo(cambio: CambioAuditable, autor?: AutorCambio): Promise<void> {
+    return parte2.auditarReemplazo(this.dependencias(), cambio, autor);
   }
 
   /**
@@ -248,8 +257,8 @@ export class MarcacionesService {
   }
 
   /** Se audita después de confirmar la transacción: la bitácora usa otra conexión. */
-  private async auditarReetiquetado(cambio: CambioAuditable): Promise<void> {
-    return parte2.auditarReetiquetado(this.dependencias(), cambio);
+  private async auditarReetiquetado(cambio: CambioAuditable, autor?: AutorCambio): Promise<void> {
+    return parte2.auditarReetiquetado(this.dependencias(), cambio, autor);
   }
 
   /** Una marca descartada por coincidir con otra vía no se guarda como asistencia, pero queda a la vista. */

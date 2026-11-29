@@ -42,6 +42,7 @@ import type {
   PublicacionMuroFila,
 } from "../interfaces";
 import { AulaActividadService, AulaInteraccionService } from "../services";
+import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 const OPCIONES_SUBIDA = { limits: { fileSize: LIMITE_DURO_SUBIDA_BYTES } };
 
@@ -91,6 +92,7 @@ export class AulaInteraccionController {
     );
   }
 
+  @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
   @Patch("muro/publicaciones/:id")
   @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data")
@@ -106,6 +108,7 @@ export class AulaInteraccionController {
     return this.interaccionSvc.editarPublicacion(id, dto, usuario, archivo, clientInfo?.ip);
   }
 
+  @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
   @Patch("muro/publicaciones/:id/fijar")
   @ApiOperation({ summary: "Fijar o desfijar publicación arriba del muro (solo docente)" })
   @ApiParam({ name: "id", description: "UUID de la publicación" })
@@ -128,6 +131,7 @@ export class AulaInteraccionController {
     return this.interaccionSvc.listarComentarios(id, usuario);
   }
 
+  @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
   @Post("muro/publicaciones/:id/comentarios")
   @ApiOperation({ summary: "Comentar una publicación" })
   @ApiParam({ name: "id", description: "UUID de la publicación" })
@@ -140,6 +144,7 @@ export class AulaInteraccionController {
     return this.interaccionSvc.crearComentario(id, dto, usuario, clientInfo?.ip);
   }
 
+  @BimestreAbierto({ entidad: "comentarioMuro", param: "id" })
   @Patch("muro/comentarios/:id")
   @ApiOperation({ summary: "Editar un comentario dentro de los 15 minutos" })
   @ApiParam({ name: "id", description: "UUID del comentario" })

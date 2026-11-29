@@ -62,6 +62,11 @@ export class SupervisionPlanificacionService {
     return await this.planificaciones.completar(await this.planificaciones.cargar(id));
   }
 
+  /** El mismo documento que ve el docente: quien supervisa lo lee sin ser su autor. */
+  async documento(id: string) {
+    return await this.planificaciones.armarDocumento(await this.detalle(id));
+  }
+
   async comentar(id: string, texto: string, actor: ActorPlanificacion) {
     const plan = await this.planificaciones.cargar(id);
     if (plan.docentePersonaId === actor.personaId) {

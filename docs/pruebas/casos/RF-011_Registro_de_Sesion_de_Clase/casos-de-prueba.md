@@ -1,6 +1,6 @@
 # Casos de prueba — RF-011: Registro de Sesión de Clase
 
-**Fuente:** [`RF-011` V3](../../../requerimientos/RF-011_Registro_de_Sesion_de_Clase/V3/RF-011_Registro_de_Sesion_de_Clase.md) · **Total de casos:** 47 · **Nuevos en V3:** 18 · **Nuevos en V2:** 1
+**Fuente:** [`RF-011` V7](../../../requerimientos/RF-011_Registro_de_Sesion_de_Clase/V7/RF-011_Registro_de_Sesion_de_Clase.md) · **Total de casos:** 54 · **Nuevos en V3:** 18 · **Nuevos en V2:** 1
 
 > Generados desde los escenarios Gherkin. Los IDs de la V1 y la V2 se conservan; los casos marcados `(v2.0)` o `(v3.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -59,3 +59,34 @@
 | Escenario | Verificado con | Resultado |
 |---|---|---|
 | El Kiosko de Sesiones dice el nombre (v5.0) | Chrome con datos y voz simulados | Pasa; falta oírlo en el equipo del colegio |
+
+## Casos de la versión 6.0 (2026-11-28)
+
+| Escenario | Verificado con | Resultado |
+|---|---|---|
+| Clase ya firmada | — | Por probar en Chrome |
+| Firma repetida | — | Por probar en Chrome |
+| Bloqueo por PIN en el Kiosko de Sesiones | Verificación compartida con `RF-010` V8 | Por probar en Chrome |
+| Firma por contingencia: rol, motivo, día y bitácora | `sesiones-clase.service.spec.ts` | Pasa |
+| «Sesiones de hoy» paginada y con menú por fila | Chrome | Pasa |
+
+## Casos de la versión 7.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-RF011-48 | HU3 | Consultar el historial de justificaciones (v7.0) | que hay justificaciones aprobadas y rechazadas | abro la pestaña "Historial" | el sistema las lista de la más reciente a la más antigua, con fecha y hora de Lima, docente, sesión, motivo, resultado, comentario, quién la resolvió y con qué rol. | — |
+| CP-RF011-49 | HU3 | Se conserva cada resolución (v7.0) | que una justificación fue rechazada y el docente volvió a solicitarla | la apruebo | el historial muestra el rechazo y la aprobación. | — |
+| CP-RF011-50 | HU3 | Resolución sin rol registrado (v7.0) | que una justificación se resolvió antes de la versión 7.0 | la veo en el historial | el rol aparece como "No registrado". | — |
+| CP-RF011-51 | HU3 | Filtrar y exportar el historial (v7.0) | que el historial tiene resoluciones de varios docentes | filtro por fechas de resolución, resultado, motivo o docente y presiono "Exportar a Excel" | el sistema descarga solo las filas filtradas. | — |
+| CP-RF011-52 | HU4 | Adjuntar un archivo como documento (v7.0) | que elegí el motivo "Descanso médico" | subo un PDF, una imagen o un documento Word de menos de 10 MB y envío | la justificación queda `solicitada` y quien la revisa puede abrir el archivo. | — |
+| CP-RF011-53 | HU4 | Archivo y enlace a la vez (v7.0) | que estoy solicitando una justificación | subo un archivo, pego además un enlace y envío | el sistema guarda ambos. | — |
+| CP-RF011-54 | HU4 | Archivo no permitido (v7.0) | que estoy solicitando una justificación | elijo un archivo de otro formato o de 10 MB o más | el sistema impide el envío y muestra "Adjunte un PDF, una imagen o un documento Word menor de 10 MB." | — |
+
+## Ejecución en Chrome (2026-11-28, base de pruebas)
+
+| Caso o comprobación | Resultado |
+|---|---|
+| Firma por contingencia, rol no habilitado y lista paginada | Pasa (el rol no habilitado, por API) |
+| Clase ya firmada y firma repetida | Pasa |
+| Justificación con archivo, historial con rol y exportación; resolución sin rol | Pasa |
+| Archivo no permitido y archivo junto con enlace | Solo prueba unitaria; no se vieron en pantalla |

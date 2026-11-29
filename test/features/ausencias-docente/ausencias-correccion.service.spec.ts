@@ -143,7 +143,13 @@ describe("RF-012: Corrección, anulación e historial de ausencias (HU2)", () =>
       const actorId = "user-subdirector-uuid";
 
       // Cuando cambio la hora final de 09:10 a 09:05, indico el motivo y guardo
-      const resultado = await service.corregir("aus-v1-uuid", dto, undefined, actorId, "192.168.1.10");
+      const resultado = await service.corregir(
+        "aus-v1-uuid",
+        dto,
+        undefined,
+        actorId,
+        "192.168.1.10",
+      );
 
       // Entonces el sistema crea la versión 2 vigente con 15 minutos
       expect(resultado.version).toBe(2);
@@ -183,9 +189,9 @@ describe("RF-012: Corrección, anulación e historial de ausencias (HU2)", () =>
 
       // Cuando intento corregirla
       // Entonces debe lanzar NotFoundException
-      await expect(service.corregir("aus-inexistente", dto, undefined, "user-subdirector-uuid")).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.corregir("aus-inexistente", dto, undefined, "user-subdirector-uuid"),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -314,7 +320,9 @@ describe("RF-012: Corrección, anulación e historial de ausencias (HU2)", () =>
       // Entonces el sistema bloquea la acción con ForbiddenException
       await expect(
         service.corregir("aus-v1-uuid", dto, undefined, "user-director-uuid"),
-      ).rejects.toThrow(new ForbiddenException("Solo quien registró la ausencia puede corregirla."));
+      ).rejects.toThrow(
+        new ForbiddenException("Solo quien registró la ausencia puede corregirla."),
+      );
     });
   });
 
@@ -382,9 +390,9 @@ describe("RF-012: Corrección, anulación e historial de ausencias (HU2)", () =>
       const dtoEspacios: AnularAusenciaDto = {
         motivoAnulacion: "    ",
       };
-      await expect(service.anular("aus-v1-uuid", dtoEspacios, "user-director-uuid")).rejects.toThrow(
-        new BadRequestException(MENSAJES_AUSENCIA.ANULACION_SIN_MOTIVO),
-      );
+      await expect(
+        service.anular("aus-v1-uuid", dtoEspacios, "user-director-uuid"),
+      ).rejects.toThrow(new BadRequestException(MENSAJES_AUSENCIA.ANULACION_SIN_MOTIVO));
     });
   });
 

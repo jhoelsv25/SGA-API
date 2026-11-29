@@ -1,3 +1,4 @@
+import type { FiltrosHistorialJustificacionesDto, ResolucionJustificacionDto } from "../dto";
 import type { EstadoJustificacion, EstadoSesion } from "../constants";
 import type { SesionResponseDto } from "../dto";
 import type { BloqueDelDia, SesionPlanificada } from "../utils";
@@ -20,6 +21,7 @@ export interface DatosSolicitudJustificacion {
   motivoCodigo: string;
   motivo: string;
   documentoUrl: string | null;
+  archivoUrl: string | null;
 }
 
 export interface MinutosPerdidosDocente {
@@ -67,7 +69,11 @@ export interface ISesionesClaseRepository {
     estado: Extract<EstadoJustificacion, "aprobada" | "rechazada">,
     usuarioId: string,
     comentario: string | null,
+    rol: string | null,
   ): Promise<void>;
+  historialJustificaciones(
+    filtros: FiltrosHistorialJustificacionesDto,
+  ): Promise<ResolucionJustificacionDto[]>;
   justificacionesPorEstado(estado: EstadoJustificacion): Promise<SesionResponseDto[]>;
   /** Fechas AAAA-MM-DD que suspenden clases en el rango (feriados y suspensiones). */
   diasSinClases(desde: string, hasta: string): Promise<string[]>;

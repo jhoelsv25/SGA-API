@@ -90,8 +90,15 @@ export class SesionesClaseRepository implements ISesionesClaseRepository {
     estado: Extract<EstadoJustificacion, "aprobada" | "rechazada">,
     usuarioId: string,
     comentario: string | null,
+    rol: string | null,
   ) {
-    return this.justificacionesRepo.resolverJustificacion(id, estado, usuarioId, comentario);
+    return this.justificacionesRepo.resolverJustificacion(id, estado, usuarioId, comentario, rol);
+  }
+
+  historialJustificaciones(
+    ...args: Parameters<SesionesJustificacionesRepository["historialJustificaciones"]>
+  ) {
+    return this.justificacionesRepo.historialJustificaciones(...args);
   }
 
   justificacionesPorEstado(

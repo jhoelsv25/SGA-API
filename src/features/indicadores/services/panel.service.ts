@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import { fechaHoyLima } from "@/common/utils/fecha-lima.util";
 import type { PanelGeneralResponseDto } from "../dto/panel-general-response.dto";
@@ -19,7 +19,8 @@ export class PanelService {
    */
   async obtenerPanel(): Promise<PanelGeneralResponseDto> {
     const fecha = fechaHoyLima();
-    const anioAcademicoId = this.anioLectivoCls.id() ?? "";
+    const anioAcademicoId = this.anioLectivoCls.id() ?? (await this.repository.anioEnCurso());
+    if (!anioAcademicoId) throw new BadRequestException("No hay un año escolar en curso.");
 
     const [
       totalEstudiantesMatriculados,

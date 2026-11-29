@@ -23,6 +23,7 @@ import type {
   JustificacionApoyo,
   SesionApoyo,
 } from "../utils/indicadores-apoyo.util";
+import { buscarAnioEnCurso } from "./anio-en-curso";
 
 const personaDocente = alias(personas, "persona_apoyo_docente");
 
@@ -40,6 +41,10 @@ const minutosBloque = sql<number>`COALESCE((EXTRACT(EPOCH FROM (COALESCE(${sesio
 @Injectable()
 export class IndicadoresApoyoRepository implements IIndicadoresApoyoRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  anioEnCurso(): Promise<string | null> {
+    return buscarAnioEnCurso(this.db);
+  }
 
   async listarPeriodos(anioAcademicoId: string): Promise<PeriodoResumen[]> {
     const filas = await this.db

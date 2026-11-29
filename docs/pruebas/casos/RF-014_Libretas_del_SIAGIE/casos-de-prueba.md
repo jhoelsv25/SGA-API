@@ -1,6 +1,6 @@
 # Casos de prueba — RF-014: Libretas del SIAGIE
 
-**Fuente:** [`RF-014` V1](../../../requerimientos/RF-014_Libretas_del_SIAGIE/V1/RF-014_Libretas_del_SIAGIE.md) · **Total de casos:** 20
+**Fuente:** [`RF-014` V2](../../../requerimientos/RF-014_Libretas_del_SIAGIE/V2/RF-014_Libretas_del_SIAGIE.md) · **Total de casos:** 22
 
 > Generados desde los escenarios Gherkin. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -26,3 +26,10 @@
 | CP-RF014-18 | HU4 | Libreta aún no publicada | que la libreta del II Bimestre aún está pendiente | el estudiante entra a "Mis libretas" | ve el bimestre con el mensaje "Tu libreta del II Bimestre aún no está disponible." | Back + Front |
 | CP-RF014-19 | HU4 | Libreta de otro estudiante | que soy apoderado de un estudiante | intento abrir la libreta de otro estudiante | el sistema rechaza el acceso. | Back + Front |
 | CP-RF014-20 | HU5 | Avance por sección | que estoy en "Libretas" y elijo el II Bimestre | veo el resumen | el sistema muestra por sección cuántas libretas están a tiempo, fuera de plazo, pendientes y vistas por la familia, con el porcentaje a tiempo · permite ver el detalle por estudiante. | Back + Front |
+
+## Casos nuevos de la versión 2.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF014-21 | HU2 | Validar y luego procesar en dos pasos (v2.0) | que elegí sección, bimestre y uno o varios PDF | presiono "Validar archivos" | el sistema muestra el resultado de cada archivo sin publicar nada y recién entonces ofrece "Procesar y publicar" con la cantidad de libretas. | Front | Parcial: pasos vistos con respuesta simulada; falta con un bimestre programado |
+| CP-RF014-22 | HU2 | Falta elegir sección o bimestre (v2.0) | que elegí archivos sin sección o sin bimestre | miro el paso de validación | "Validar archivos" está desactivado y el sistema indica "Elige la sección y el bimestre para validar." | Front | Pasa (navegador) |

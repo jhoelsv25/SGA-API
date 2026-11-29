@@ -117,11 +117,15 @@ describe("decidirMarca: marcaciones que llegan por distintas vías", () => {
       });
     });
 
-    it("una marca más tarde que la salida la reemplaza: vale la última", () => {
-      const salida = marca("salida", "14:03:00", "biometrico");
-      expect(
-        decidir([marca("entrada", "07:30:00", "kiosko"), salida], "16:00:00", "biometrico"),
-      ).toEqual({ accion: "reemplazar", tipo: "salida", marca: salida });
+    it("RF-022 V6: la salida queda fija; una marca posterior no la cambia", () => {
+      const previas = [
+        marca("entrada", "07:30:00", "kiosko"),
+        marca("salida", "14:03:00", "biometrico"),
+      ];
+      expect(decidir(previas, "16:00:00", "biometrico")).toEqual({
+        accion: "ignorar",
+        razon: "salida_fija",
+      });
     });
 
     it("una marca entre la entrada y la salida no cuenta", () => {
@@ -149,12 +153,11 @@ describe("decidirMarca: marcaciones que llegan por distintas vías", () => {
       });
     });
 
-    it("solo hay salida y llega una marca posterior: la reemplaza", () => {
+    it("solo hay salida y llega una marca posterior: la salida no cambia", () => {
       const salida = marca("salida", "14:00:00", "manual");
       expect(decidir([salida], "15:00:00", "biometrico")).toEqual({
-        accion: "reemplazar",
-        tipo: "salida",
-        marca: salida,
+        accion: "ignorar",
+        razon: "salida_fija",
       });
     });
 

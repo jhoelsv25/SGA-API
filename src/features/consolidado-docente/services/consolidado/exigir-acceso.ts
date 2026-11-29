@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../../marcaciones/utils/marcacion-reglas.util";
 import {
   BadRequestException,
   ConflictException,
@@ -52,7 +53,7 @@ export async function generarConsolidados(
   }
 
   // Validar ventana de generación (última semana o cerrado) - CP-RF013-03
-  const hoyIso = new Date().toISOString().split("T")[0];
+  const hoyIso = fechaEnColegio();
   const puedeGenerar = puedeGenerarConsolidadoPeriodo(periodo.fechaFin, periodo.estado, hoyIso);
   if (!puedeGenerar) {
     throw new BadRequestException(MENSAJES_CONSOLIDADO.BIMESTRE_AUN_ABIERTO);

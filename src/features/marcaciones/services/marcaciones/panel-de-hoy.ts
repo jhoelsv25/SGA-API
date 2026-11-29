@@ -37,7 +37,12 @@ import {
   turnoSegunClases,
   type DecisionMarca,
 } from "../../utils";
-import type { CambioAuditable, MarcacionesServiceCalls, MarcacionesServiceDeps } from "./deps";
+import type {
+  CambioAuditable,
+  MarcacionesServiceCalls,
+  MarcacionesServiceDeps,
+  AutorCambio,
+} from "./deps";
 
 export async function panelDeHoy(
   deps: MarcacionesServiceDeps,
@@ -130,14 +135,16 @@ export async function guardarMarca(
 export async function auditarReemplazo(
   deps: MarcacionesServiceDeps,
   cambio: CambioAuditable,
+  autor?: AutorCambio,
 ): Promise<void> {
   await deps.auditService.log({
-    usuarioId: null,
+    usuarioId: autor?.actorId ?? null,
     accion: "actualizar",
     tabla: "marcaciones",
     registroId: cambio.marcacionId,
     valorAnterior: cambio.valorAnterior,
-    valorNuevo: cambio.valorNuevo,
+    valorNuevo: autor ? { ...cambio.valorNuevo, sustento: autor.sustento } : cambio.valorNuevo,
+    direccionIp: autor?.ip,
   });
 }
 
@@ -235,9 +242,10 @@ export async function reetiquetarEntradaComoSalida(
 export async function auditarReetiquetado(
   deps: MarcacionesServiceDeps,
   cambio: CambioAuditable,
+  autor?: AutorCambio,
 ): Promise<void> {
   await deps.auditService.log({
-    usuarioId: null,
+    usuarioId: autor?.actorId ?? null,
     accion: "actualizar",
     tabla: "marcaciones",
     registroId: cambio.marcacionId,
@@ -245,7 +253,9 @@ export async function auditarReetiquetado(
     valorNuevo: {
       ...cambio.valorNuevo,
       motivo: "Llegó una marcación anterior: la entrada pasa a ser la salida.",
+      ...(autor ? { sustento: autor.sustento } : {}),
     },
+    direccionIp: autor?.ip,
   });
 }
 
@@ -257,11 +267,14 @@ export async function dejarRastroDeIgnorada(
   decision: Extract<DecisionMarca, { accion: "ignorar" }>,
 ): Promise<void> {
   // Las marcas que no cuentan también quedan guardadas, para poder revisarlas.
-  if (decision.razon === "intermedia") {
+  if (decision.razon === "intermedia" || decision.razon === "salida_fija") {
     await deps.auditService.log({
       usuarioId: null,
       accion: "crear",
-      tabla: "marcaciones_intermedias",
+      tabla:
+        decision.razon === "intermedia"
+          ? "marcaciones_intermedias"
+          : "marcaciones_posteriores_a_salida",
       valorNuevo: { personaId, fechaHora, origen },
     });
   }

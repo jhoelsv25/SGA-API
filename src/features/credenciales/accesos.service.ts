@@ -1,11 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { CREDENCIAL_MESSAGES } from "./constants";
-import { AccesosRepository, type PersonaAcceso } from "./repositories";
+import { AccesosRepository, ClavesMarcadoRepository, type PersonaAcceso } from "./repositories";
 
 /** RF-007 V7: en un solo lugar, qué accesos tiene una persona de cualquier grupo. */
 @Injectable()
 export class AccesosService {
-  constructor(private readonly repository: AccesosRepository) {}
+  constructor(
+    private readonly repository: AccesosRepository,
+    private readonly claves: ClavesMarcadoRepository,
+  ) {}
 
   async buscar(q: string) {
     const palabras = q
@@ -28,15 +31,18 @@ export class AccesosService {
   async detalle(personaId: string) {
     const persona = await this.repository.persona(personaId);
     if (!persona) throw new NotFoundException(CREDENCIAL_MESSAGES.PERSONA_NOT_FOUND);
-    const [{ fichas, cuentas }, credencial] = await Promise.all([
+    const [{ fichas, cuentas }, credencial, esPersonal] = await Promise.all([
       this.gruposDe([persona]),
       this.repository.credencialActiva(personaId),
+      this.claves.esPersonal(personaId),
     ]);
     const cuenta = cuentas[0];
     return {
       ...persona,
       grupos: this.grupos(personaId, fichas, cuentas),
       credencial,
+      /** RF-007 V9: solo el personal tiene código de marcado. */
+      esPersonal,
       cuenta: cuenta
         ? {
             id: cuenta.id,

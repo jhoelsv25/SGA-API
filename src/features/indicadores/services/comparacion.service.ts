@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import {
   DIMENSIONES_INDICADORES,
@@ -31,7 +31,8 @@ export class ComparacionService {
    * Traza: CP-RF020-16, CP-RF020-17.
    */
   async obtenerComparacion(periodoId: string): Promise<ComparacionBimestreResponseDto> {
-    const anioAcademicoId = this.anioLectivoCls.id() ?? "";
+    const anioAcademicoId = this.anioLectivoCls.id() ?? (await this.comparacionRepo.anioEnCurso());
+    if (!anioAcademicoId) throw new BadRequestException("No hay un año escolar en curso.");
 
     // 1. Obtener la medición postest congelada del período
     const medicionPostest = await this.medicionService.obtenerPorPeriodo(periodoId);

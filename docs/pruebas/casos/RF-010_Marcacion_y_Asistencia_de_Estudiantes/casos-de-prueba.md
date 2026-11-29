@@ -1,6 +1,6 @@
 # Casos de prueba — RF-010: Marcación y Asistencia de Estudiantes
 
-**Fuente:** [`RF-010` V7](../../../requerimientos/RF-010_Marcacion_y_Asistencia_de_Estudiantes/V7/RF-010_Marcacion_y_Asistencia_de_Estudiantes.md) · **Total de casos:** 26
+**Fuente:** [`RF-010` V9](../../../requerimientos/RF-010_Marcacion_y_Asistencia_de_Estudiantes/V9/RF-010_Marcacion_y_Asistencia_de_Estudiantes.md) · **Total de casos:** 34
 
 > Generados desde los escenarios Gherkin. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -94,3 +94,41 @@ Base desechable, con la hora del servidor simulada en los casos de la semana de 
 | Límite del kiosko a 4 peticiones por segundo | 60 pasan; la 61 responde 429 |
 
 Al kiosko también se le aplican los límites generales de 10 por segundo y 50 cada 10 segundos, todos por IP.
+
+## Casos de la versión 8.0 (2026-11-28)
+
+| Escenario | Verificado con | Resultado |
+|---|---|---|
+| Bloqueo al quinto PIN errado y aviso del tiempo | `marcaciones.service.spec.ts`; consulta real contra Supabase de pruebas (transacción deshecha) | Pasa (voz: por probar en Chrome) |
+| Reintento bloqueado, incluso con PIN correcto | unitarias y Supabase de pruebas | Pasa |
+| Fin del bloqueo por plazo | Supabase de pruebas | Pasa |
+| Desbloqueo por Soporte TI | — | Por probar |
+| Un acierto reinicia la cuenta | unitarias | Pasa |
+| Aviso de marca ya registrada | — | Por probar en Chrome |
+| Entrada olvidada corregida con sustento | unitaria (`marcaciones.service.spec.ts`) | Pasa; falta el permiso del Director (migración) y la prueba en Chrome |
+| Marca posterior a la salida (salida fija) | `marcaciones.service.spec.ts`, `decidir-marca.util.spec.ts` | Pasa |
+
+## Casos de la versión 9.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-RF010-27 | HU6 | Mostrar los datos al ingresar el código (v9.0) | un kiosko autorizado y una persona con código de marcado | ingresa su código y presiona "Continuar" | el kiosko muestra su nombre y su función, dice su nombre completo y pide la verificación. | — |
+| CP-RF010-28 | HU6 | Confirmar con la verificación (v9.0) | que el kiosko muestra mis datos | escribo mi verificación completa | el sistema registra la marca y el kiosko dice solo el resultado, por ejemplo "Entrada registrada". | — |
+| CP-RF010-29 | HU6 | La misma clave firma las sesiones (v9.0) | un kiosko de sesiones | un docente ingresa su código y su verificación | ve sus sesiones de hoy y puede firmarlas. | — |
+| CP-RF010-30 | HU6 | Verificación errada (v9.0) | que ingresé mi código | escribo una verificación errada | veo "Código o verificación incorrectos." y el intento cuenta para el bloqueo. | — |
+| CP-RF010-31 | HU6 | Teclado táctil para la verificación (v9.0) | un kiosko sin teclado físico | se pide la verificación | puedo escribirla con las letras, los signos o los números de la pantalla. | — |
+| CP-RF010-32 | HU6 | Código que no existe (v9.0) | un kiosko autorizado | ingreso un código de 3 o 4 cifras que nadie tiene | veo "Código incorrecto." y no se muestra ningún dato. | — |
+| CP-RF010-33 | HU6 | PIN del personal mientras conviven (v9.0) | que `marcacion.pin_personal_habilitado` está activa | un docente ingresa su carné o DNI y su PIN | la marca se registra como antes. | — |
+| CP-RF010-34 | HU6 | PIN del personal apagado (v9.0) | que `marcacion.pin_personal_habilitado` está apagada | un docente ingresa su carné o DNI y su PIN correcto | no se registra y se le pide marcar con su código y verificación; los estudiantes siguen usando su PIN. | — |
+
+## Ejecución en Chrome (2026-11-28, base de pruebas)
+
+| Caso o comprobación | Resultado |
+|---|---|
+| Identificación con código y verificación, verificación errada y teclado en pantalla | Pasa |
+| Código que no existe (CP-RF010-32) | Pasa: «Código incorrecto.» sin mostrar datos |
+| PIN del personal activo y apagado (CP-RF010-33 y 34) | Pasa; la variable quedó en su valor anterior |
+| Bloqueo al quinto PIN, voz con el tiempo restante y «Desbloquear» | Pasa |
+| Marca ya registrada, envío doble y marca posterior a la salida | Pasa |
+| Entrada olvidada registrada por el Subdirector | Pasa en Chrome; el cambio de la marca previa a salida, con prueba unitaria |
+| Reinicio de la cuenta tras un acierto | Solo prueba unitaria |

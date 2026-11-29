@@ -159,6 +159,12 @@ export class SesionesClaseService implements OnModuleInit {
     return this.subs.justificacionesSvc.detalleSolicitud(...args);
   }
 
+  historialJustificaciones(
+    ...args: Parameters<SesionesJustificacionesService["historialJustificaciones"]>
+  ) {
+    return this.subs.justificacionesSvc.historialJustificaciones(...args);
+  }
+
   motivosJustificacion() {
     return this.subs.justificacionesSvc.motivosJustificacion();
   }
@@ -181,6 +187,14 @@ export class SesionesClaseService implements OnModuleInit {
 
   firmarIngresoWeb(...args: Parameters<SesionesFirmasService["firmarIngresoWeb"]>) {
     return this.subs.firmasSvc.firmarIngresoWeb(...args);
+  }
+
+  contingenciaDisponible(...args: Parameters<SesionesFirmasService["contingenciaDisponible"]>) {
+    return this.subs.firmasSvc.contingenciaDisponible(...args);
+  }
+
+  firmarPorContingencia(...args: Parameters<SesionesFirmasService["firmarPorContingencia"]>) {
+    return this.subs.firmasSvc.firmarPorContingencia(...args);
   }
 
   sugerirTema(...args: Parameters<SesionesIaService["sugerirTema"]>) {

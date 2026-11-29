@@ -28,15 +28,22 @@ import type {
   ContadorPermisosDto,
   DetalleSolicitudJustificacionDto,
   FiltrosBandejaJustificacionesDto,
+  FiltrosHistorialJustificacionesDto,
   MensajeSesionResponseDto,
   MotivoJustificacionDto,
   RechazarJustificacionDto,
+  ResolucionJustificacionDto,
   SesionResponseDto,
   SolicitarJustificacionDto,
   SolicitudJustificacionDto,
 } from "../dto";
 import { SesionesClaseRepository } from "../repositories";
 import { apellidoDeNombre, diasHabilesTranscurridos } from "../utils";
+import {
+  borrarArchivoJustificacion,
+  guardarArchivoJustificacion,
+  prepararArchivoJustificacion,
+} from "../utils/archivo-justificacion.util";
 import { SesionesContextoHelper } from "./sesiones-contexto.helper";
 
 /**
@@ -104,6 +111,12 @@ export class SesionesJustificacionesService {
     return { solicitud, permisosPersonales: await this.contadorPermisos(sesion) };
   }
 
+  async historialJustificaciones(
+    filtros: FiltrosHistorialJustificacionesDto = {},
+  ): Promise<ResolucionJustificacionDto[]> {
+    return this.repository.historialJustificaciones(filtros);
+  }
+
   async motivosJustificacion(): Promise<MotivoJustificacionDto[]> {
     const conDocumento = await this.motivosConDocumento();
     return MOTIVOS_JUSTIFICACION.map((m) => ({
@@ -120,6 +133,7 @@ export class SesionesJustificacionesService {
     actorId: string,
     ip?: string,
     dto: AprobarJustificacionDto = {},
+    actorRol: string | null = null,
   ): Promise<MensajeSesionResponseDto> {
     const sesion = await this.requireJustificacionSolicitada(sesionId);
     await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
@@ -130,7 +144,7 @@ export class SesionesJustificacionesService {
         requiereConfirmacion: true,
       });
     }
-    await this.repository.resolverJustificacion(sesionId, "aprobada", actorId, null);
+    await this.repository.resolverJustificacion(sesionId, "aprobada", actorId, null, actorRol);
     await this.auditService.log({
       usuarioId: actorId,
       accion: "actualizar",
@@ -155,12 +169,19 @@ export class SesionesJustificacionesService {
     dto: RechazarJustificacionDto,
     actorId: string,
     ip?: string,
+    actorRol: string | null = null,
   ): Promise<MensajeSesionResponseDto> {
     const comentario = dto.comentario?.trim();
     if (!comentario) throw new BadRequestException(MENSAJES_SESION.RECHAZO_SIN_COMENTARIO);
     const sesion = await this.requireJustificacionSolicitada(sesionId);
     await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
-    await this.repository.resolverJustificacion(sesionId, "rechazada", actorId, comentario);
+    await this.repository.resolverJustificacion(
+      sesionId,
+      "rechazada",
+      actorId,
+      comentario,
+      actorRol,
+    );
     await this.auditService.log({
       usuarioId: actorId,
       accion: "actualizar",
@@ -181,6 +202,7 @@ export class SesionesJustificacionesService {
     dto: SolicitarJustificacionDto,
     usuario: AuthenticatedUser,
     ip?: string,
+    archivo?: Express.Multer.File,
   ): Promise<MensajeSesionResponseDto> {
     const catalogo = MOTIVOS_JUSTIFICACION.find((m) => m.codigo === dto.motivo);
     if (!catalogo) throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO);
@@ -189,7 +211,8 @@ export class SesionesJustificacionesService {
     if (catalogo.codigo === MOTIVO_OTRO && !observacion) {
       throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_OBSERVACION);
     }
-    if (!documentoUrl && (await this.motivosConDocumento()).has(catalogo.codigo)) {
+    const adjunto = archivo ? prepararArchivoJustificacion(archivo) : null;
+    if (!documentoUrl && !adjunto && (await this.motivosConDocumento()).has(catalogo.codigo)) {
       throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_DOCUMENTO);
     }
     const motivo = catalogo.codigo === MOTIVO_OTRO ? (observacion as string) : catalogo.etiqueta;
@@ -205,11 +228,20 @@ export class SesionesJustificacionesService {
     if (sesion.justificacion?.estado === "solicitada") {
       throw new ConflictException(MENSAJES_SESION.JUSTIFICACION_EN_CURSO);
     }
-    await this.repository.solicitarJustificacion(sesionId, {
-      motivoCodigo: catalogo.codigo,
-      motivo,
-      documentoUrl,
-    });
+    const archivoUrl = adjunto?.url ?? null;
+    // El archivo se escribe recién cuando la solicitud pasó todas las validaciones
+    if (adjunto) await guardarArchivoJustificacion(adjunto);
+    try {
+      await this.repository.solicitarJustificacion(sesionId, {
+        motivoCodigo: catalogo.codigo,
+        motivo,
+        documentoUrl,
+        archivoUrl,
+      });
+    } catch (error) {
+      if (adjunto) await borrarArchivoJustificacion(adjunto);
+      throw error;
+    }
     await this.auditService.log({
       usuarioId: usuario.id,
       accion: "actualizar",
@@ -220,6 +252,7 @@ export class SesionesJustificacionesService {
         motivoCodigo: catalogo.codigo,
         motivo,
         documentoUrl,
+        archivoUrl,
       },
       direccionIp: ip,
     });

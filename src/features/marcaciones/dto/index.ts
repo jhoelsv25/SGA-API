@@ -1,3 +1,4 @@
+export * from "./identificar-kiosko.dto";
 export * from "./justificar-marcacion.dto";
 export * from "./marcacion-response.dto";
 export * from "./marcar-kiosko.dto";

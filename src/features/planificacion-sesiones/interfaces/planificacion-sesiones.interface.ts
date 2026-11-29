@@ -70,6 +70,8 @@ export interface PlanificacionFila {
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   instrumentoCodigo: string | null;
   competenciasTransversales: unknown[];
   enfoques: unknown[];
@@ -104,6 +106,8 @@ export interface DatosGuardarPlanificacion {
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   instrumentoCodigo: string | null;
   competenciasTransversales: unknown[];
   enfoques: unknown[];

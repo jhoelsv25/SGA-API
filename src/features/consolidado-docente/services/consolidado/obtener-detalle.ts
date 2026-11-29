@@ -74,9 +74,8 @@ export async function obtenerMiSeguimiento(
 
   const consolidado = await deps.repository.obtenerConsolidadoVigenteDocente(docente.id, periodoId);
 
-  if (!consolidado) {
-    throw new NotFoundException("Aún no se ha generado el consolidado de este bimestre.");
-  }
+  // Que todavía no se haya generado no es un error: la pantalla lo explica.
+  if (!consolidado) return null;
 
   return await obtenerDetalle(deps, consolidado.id, actor);
 }

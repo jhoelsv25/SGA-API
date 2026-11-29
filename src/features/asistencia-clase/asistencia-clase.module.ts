@@ -7,9 +7,16 @@ import { AsistenciaClaseController } from "./asistencia-clase.controller";
 import { AsistenciaClaseService } from "./asistencia-clase.service";
 import { AsistenciaClaseRepository } from "./repositories";
 import { TurnosModule } from "../turnos";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
-  imports: [TurnosModule, AnioEscolarModule, NotificacionesModule, VariablesSistemaModule],
+  imports: [
+    CierreBimestreModule,
+    TurnosModule,
+    AnioEscolarModule,
+    NotificacionesModule,
+    VariablesSistemaModule,
+  ],
   controllers: [AsistenciaClaseController],
   providers: [AsistenciaClaseService, AsistenciaClaseRepository, AuditService],
   exports: [AsistenciaClaseService],

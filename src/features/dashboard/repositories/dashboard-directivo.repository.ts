@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, eq, gte, isNull, lte, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
@@ -52,7 +53,7 @@ export class DashboardDirectivoRepository {
     referencia: PeriodoReferencia,
     filtros: DashboardFiltrosDto,
   ): Promise<DirectivoDashboardDataDto> {
-    const hoyStr = new Date().toISOString().split("T")[0];
+    const hoyStr = fechaEnColegio();
     const fechaDesde =
       filtros.fechaDesde || referencia.fechaInicioPeriodo || referencia.fechaInicioAnio;
     const fechaHasta = filtros.fechaHasta || referencia.fechaFinPeriodo || referencia.fechaFinAnio;

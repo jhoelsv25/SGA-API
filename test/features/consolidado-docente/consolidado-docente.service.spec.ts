@@ -321,7 +321,14 @@ describe("RF-013: Consolidado y Ficha de Seguimiento Docente (CP-RF013-01 a CP-R
 
       const resultado = await service.obtenerMiSeguimiento("per-1", usuarioDocente);
 
-      expect(resultado.consolidado.docenteId).toBe("doc-1");
+      expect(resultado?.consolidado.docenteId).toBe("doc-1");
+    });
+
+    it("sin consolidado generado responde vacío, no un error", async () => {
+      repo.obtenerDocenteDePersona!.mockResolvedValue({ id: "doc-1", personaId: "per-doc" });
+      repo.obtenerConsolidadoVigenteDocente!.mockResolvedValue(null);
+
+      await expect(service.obtenerMiSeguimiento("per-1", usuarioDocente)).resolves.toBeNull();
     });
   });
 

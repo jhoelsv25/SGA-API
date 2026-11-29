@@ -6,6 +6,7 @@ import {
   Paragraph,
   ShadingType,
   Table,
+  TableBorders,
   TableCell,
   TableLayoutType,
   TableRow,
@@ -23,42 +24,50 @@ import {
 } from "./sesion-documento.util";
 
 const FUENTE = "Arial";
-const TAMANO = 20; // 10 pt, como en la plantilla del colegio
-const COLOR_ENCABEZADO = "D9E2F3";
-const ANCHO_PAGINA = 9906; // A4 con márgenes de 1000 twips
-const BORDE = { style: BorderStyle.SINGLE, size: 4, color: "808080" };
+const TAMANO = 19; // 9,5 pt en todo el documento, como el modelo del colegio
+const MARGEN = 600; // ≈1,06 cm
+const ANCHO_PAGINA = 11906 - 2 * MARGEN; // A4
+const LINEAS_PARA_FIRMAR = 4;
+const BORDE = { style: BorderStyle.SINGLE, size: 4, color: M.colores.borde };
 const BORDES = { top: BORDE, bottom: BORDE, left: BORDE, right: BORDE };
 const SIN_BORDE = { style: BorderStyle.NONE };
 const SIN_BORDES = { top: SIN_BORDE, bottom: SIN_BORDE, left: SIN_BORDE, right: SIN_BORDE };
 
 type Bloque = Paragraph | Table;
 
-const texto = (t: string, negrita = false, size = TAMANO) =>
-  new TextRun({ text: t, bold: negrita, font: FUENTE, size });
+const texto = (t: string, negrita = false, color?: string) =>
+  new TextRun({ text: t, bold: negrita, font: FUENTE, size: TAMANO, color });
 const parrafo = (t: string, negrita = false) => new Paragraph({ children: [texto(t, negrita)] });
-const centrado = (t: string, negrita = false, size = TAMANO) =>
-  new Paragraph({ alignment: AlignmentType.CENTER, children: [texto(t, negrita, size)] });
+const centrado = (t: string, negrita = false, color?: string) =>
+  new Paragraph({ alignment: AlignmentType.CENTER, children: [texto(t, negrita, color)] });
 const vinetas = (items: string[]) =>
   items.map(
-    (i) => new Paragraph({ children: [texto(i)], bullet: { level: 0 }, spacing: { after: 40 } }),
+    (i) =>
+      new Paragraph({
+        children: [texto(i)],
+        bullet: { level: 0 },
+        indent: { left: 220, hanging: 180 }, // viñeta pegada al borde, sin desperdiciar la celda
+      }),
   );
-const separador = () => new Paragraph({ spacing: { after: 80 } });
+/** Separación mínima entre tablas: sin ella Word las une. */
+const separador = () =>
+  new Paragraph({ children: [new TextRun({ text: "", size: 4 })], spacing: { line: 120 } });
 
 interface OpcionesCelda {
-  encabezado?: boolean;
+  fondo?: keyof Pick<typeof M.colores, "titulo" | "etiqueta">;
   columnas?: number;
 }
 
-/** Celda con borde; las de encabezado van sombreadas. `twips` es su ancho. */
+/** Celda con borde; títulos, columnas y etiquetas van sombreados. `twips` es su ancho. */
 function celda(hijos: Bloque[], twips: number, opciones: OpcionesCelda = {}): TableCell {
   return new TableCell({
     children: hijos.length > 0 ? hijos : [parrafo(M.vacio)],
     width: { size: twips, type: WidthType.DXA },
     columnSpan: opciones.columnas,
     borders: BORDES,
-    margins: { top: 60, bottom: 60, left: 100, right: 100 },
-    shading: opciones.encabezado
-      ? { type: ShadingType.CLEAR, fill: COLOR_ENCABEZADO, color: "auto" }
+    margins: { top: 20, bottom: 20, left: 80, right: 80 },
+    shading: opciones.fondo
+      ? { type: ShadingType.CLEAR, fill: M.colores[opciones.fondo], color: "auto" }
       : undefined,
   });
 }
@@ -66,8 +75,10 @@ function celda(hijos: Bloque[], twips: number, opciones: OpcionesCelda = {}): Ta
 interface OpcionesTabla {
   /** Título de la sección: fila sombreada que abarca toda la tabla. */
   titulo?: string;
-  columnas?: readonly string[];
+  columnas?: readonly (string | Bloque[])[];
   ancho?: number;
+  /** Columnas sombreadas como etiqueta en las filas de datos. */
+  etiquetas?: readonly number[];
 }
 
 /** Tabla: `anchos` en porcentaje y cada fila con una lista de bloques por celda. */
@@ -80,7 +91,7 @@ function tabla(anchos: readonly number[], filas: Bloque[][][], o: OpcionesTabla 
       new TableRow({
         tableHeader: true,
         children: [
-          celda([parrafo(o.titulo, true)], total, { encabezado: true, columnas: anchos.length }),
+          celda([parrafo(o.titulo, true)], total, { fondo: "titulo", columnas: anchos.length }),
         ],
       }),
     );
@@ -89,8 +100,8 @@ function tabla(anchos: readonly number[], filas: Bloque[][][], o: OpcionesTabla 
     cabeceras.push(
       new TableRow({
         tableHeader: true,
-        children: o.columnas.map((t, i) =>
-          celda([centrado(t, true)], twips[i], { encabezado: true }),
+        children: o.columnas.map((c, i) =>
+          celda(typeof c === "string" ? [centrado(c, true)] : c, twips[i], { fondo: "etiqueta" }),
         ),
       }),
     );
@@ -102,7 +113,13 @@ function tabla(anchos: readonly number[], filas: Bloque[][][], o: OpcionesTabla 
     rows: [
       ...cabeceras,
       ...filas.map(
-        (f) => new TableRow({ cantSplit: false, children: f.map((c, i) => celda(c, twips[i])) }),
+        (f) =>
+          new TableRow({
+            cantSplit: false,
+            children: f.map((c, i) =>
+              celda(c, twips[i], { fondo: o.etiquetas?.includes(i) ? "etiqueta" : undefined }),
+            ),
+          }),
       ),
     ],
   });
@@ -124,7 +141,7 @@ function actividades(d: DatosSesion, momento: string): Bloque[] {
     );
   }
   if (momento === "desarrollo" && d.mapaVisual.length > 0) {
-    const ancho = Math.round((ANCHO_PAGINA * M.momentos.anchos[1]) / 100) - 220;
+    const ancho = Math.round((ANCHO_PAGINA * M.momentos.anchos[1]) / 100) - 180;
     const columnas = d.mapaVisual.length;
     hijos.push(
       separador(),
@@ -147,6 +164,8 @@ function firmas(d: DatosSesion): Table {
     width: { size: ANCHO_PAGINA, type: WidthType.DXA },
     columnWidths: [mitad, mitad],
     layout: TableLayoutType.FIXED,
+    // La tabla solo reparte las dos firmas: no debe verse ningún borde
+    borders: TableBorders.NONE,
     rows: [
       new TableRow({
         cantSplit: true,
@@ -156,6 +175,8 @@ function firmas(d: DatosSesion): Table {
               width: { size: mitad, type: WidthType.DXA },
               borders: SIN_BORDES,
               children: [
+                // Espacio para firmar sobre la línea
+                ...Array.from({ length: LINEAS_PARA_FIRMAR }, () => new Paragraph({})),
                 centrado(M.firmas.linea),
                 ...(nombres[i] ? [centrado(nombres[i])] : []),
                 centrado(rol, true),
@@ -167,16 +188,33 @@ function firmas(d: DatosSesion): Table {
   });
 }
 
+/** Indicador de la lista de cotejo: el criterio y, debajo, su descripción. */
+const indicador = (criterio: string, descripcion: string): Bloque[] => [
+  centrado(criterio, true),
+  ...(descripcion ? [centrado(descripcion, false, M.colores.detalle)] : []),
+];
+
 function anexos(d: DatosSesion): Bloque[] {
   const L = M.listaCotejo;
   return d.listasCotejo.flatMap((lista, n) => [
     new Paragraph({ pageBreakBefore: true }),
     tabla(L.anchos, pares(filasListaCotejo(d, lista.seccion)), {
       titulo: `${L.anexo} ${n + 1}: ${L.titulo}`,
+      etiquetas: [0, 2],
     }),
+    ...(d.finalidad
+      ? [
+          separador(),
+          tabla(
+            [L.anchos[0], 100 - L.anchos[0]],
+            [[[parrafo(L.filas.finalidad, true)], lineasDe(d.finalidad).map((l) => parrafo(l))]],
+            { etiquetas: [0] },
+          ),
+        ]
+      : []),
     new Paragraph({
       children: [texto(L.instrucciones)],
-      spacing: { before: 100, after: 100 },
+      spacing: { before: 60, after: 60 },
     }),
     tabla(
       anchosListaCotejo(d.criterios.length),
@@ -185,25 +223,45 @@ function anexos(d: DatosSesion): Bloque[] {
         [parrafo(nombre)],
         ...d.criterios.map(() => [new Paragraph({})]),
       ]),
-      { columnas: [...L.columnas, ...d.criterios] },
+      {
+        columnas: [
+          ...L.columnas,
+          ...d.criterios.map((c, i) => indicador(c, d.criteriosDescripcion[i] ?? "")),
+        ],
+      },
     ),
   ]);
 }
 
-/** Sesión de aprendizaje en Word (.docx) con el modelo del colegio (RF-024 V2, HU4). */
+/** Sesión de aprendizaje en Word (.docx) con el modelo del colegio (RF-024 V3, HU4). */
 export async function generarSesionDocx(d: DatosSesion): Promise<Buffer> {
   const hijos: Bloque[] = [];
   if (d.borrador) hijos.push(parrafo(M.borrador, true));
   if (d.lema) hijos.push(centrado(`"${d.lema}"`, true));
   hijos.push(
-    centrado(d.institucion, true, 24),
-    centrado(`"${M.encabezado} ${numeroSesion(d.numero)}"`, true, 28),
+    new Paragraph({
+      alignment: AlignmentType.CENTER,
+      children: [
+        new TextRun({
+          text: d.institucion,
+          bold: true,
+          underline: {},
+          font: FUENTE,
+          size: TAMANO,
+          color: M.colores.institucion,
+        }),
+      ],
+    }),
+    centrado(`"${M.encabezado} ${numeroSesion(d.numero)}"`, true),
     separador(),
     tabla(M.datosInformativos.anchos, pares(filasInformativas(d)), {
       titulo: M.datosInformativos.titulo,
+      etiquetas: [0, 2],
     }),
     separador(),
-    tabla(M.tituloSesion.anchos, [[[parrafo(M.tituloSesion.titulo, true)], [parrafo(d.titulo)]]]),
+    tabla(M.tituloSesion.anchos, [[[parrafo(M.tituloSesion.titulo, true)], [parrafo(d.titulo)]]], {
+      etiquetas: [0],
+    }),
     separador(),
     tabla(
       M.propositos.anchos,
@@ -262,7 +320,7 @@ export async function generarSesionDocx(d: DatosSesion): Promise<Buffer> {
       [[vinetas(d.materiales.recursos), vinetas(d.materiales.comunidad)]],
       { titulo: M.materiales.titulo, columnas: M.materiales.columnas },
     ),
-    new Paragraph({ spacing: { before: 800 } }),
+    new Paragraph({ spacing: { before: 600 } }),
     firmas(d),
     ...anexos(d),
   );
@@ -271,7 +329,9 @@ export async function generarSesionDocx(d: DatosSesion): Promise<Buffer> {
     styles: { default: { document: { run: { font: FUENTE, size: TAMANO } } } },
     sections: [
       {
-        properties: { page: { margin: { top: 1000, bottom: 1000, left: 1000, right: 1000 } } },
+        properties: {
+          page: { margin: { top: MARGEN, bottom: MARGEN, left: MARGEN, right: MARGEN } },
+        },
         children: hijos,
       },
     ],

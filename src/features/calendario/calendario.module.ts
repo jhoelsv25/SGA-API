@@ -4,9 +4,10 @@ import { AnioEscolarModule } from "../anio-escolar/anio-escolar.module";
 import { CalendarioController } from "./calendario.controller";
 import { CalendarioService } from "./calendario.service";
 import { CalendarioRepository } from "./repositories";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
-  imports: [AnioEscolarModule],
+  imports: [CierreBimestreModule, AnioEscolarModule],
   controllers: [CalendarioController],
   providers: [CalendarioService, CalendarioRepository, AuditService],
   exports: [CalendarioService],

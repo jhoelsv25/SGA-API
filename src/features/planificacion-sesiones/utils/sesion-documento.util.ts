@@ -23,6 +23,9 @@ export interface DatosSesion {
   momentos: MomentoPlanificado[];
   mapaVisual: ConceptoMapa[];
   criterios: string[];
+  /** Mismo orden que `criterios`; cadena vacía si no se escribió. */
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   evidencia: string | null;
   producto: string | null;
   instrumento: string | null;

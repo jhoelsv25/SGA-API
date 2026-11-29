@@ -43,6 +43,7 @@ import {
   type TareaResponse,
 } from "../dto";
 import { AulaCalificacionesService, AulaEntregasService, AulaTareasService } from "../services";
+import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 const OPCIONES_SUBIDA = { limits: { fileSize: LIMITE_DURO_SUBIDA_BYTES } };
 
@@ -76,6 +77,10 @@ export class AulaTareasController {
     });
   }
 
+  @BimestreAbierto(
+    { entidad: "periodo", body: "periodoId" },
+    { entidad: "unidad", body: "unidadId" },
+  )
   @Post("cursos/:cursoSeccionId/tareas")
   @ApiOperation({ summary: "Crear una tarea o examen (docente)" })
   @ApiParam({ name: "cursoSeccionId", description: "UUID del curso de la sección" })
@@ -98,6 +103,7 @@ export class AulaTareasController {
     return this.tareasSvc.obtenerDetalleTarea(usuario, id, estudianteId);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" }, { entidad: "unidad", body: "unidadId" })
   @Patch("tareas/:id")
   @ApiOperation({ summary: "Actualizar una tarea o examen borrador (docente)" })
   @ApiParam({ name: "id", description: "UUID de la tarea" })
@@ -109,6 +115,7 @@ export class AulaTareasController {
     return this.tareasSvc.actualizarTarea(usuario, id, dto);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Post("tareas/:id/publicar")
   @ApiOperation({ summary: "Publicar una tarea o evaluación para que sea visible (docente)" })
   @ApiParam({ name: "id", description: "UUID de la tarea" })
@@ -119,6 +126,7 @@ export class AulaTareasController {
     return this.tareasSvc.publicarTarea(usuario, id);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Post("tareas/:id/cerrar")
   @ApiOperation({ summary: "Cerrar manualmente una tarea o evaluación (docente)" })
   @ApiParam({ name: "id", description: "UUID de la tarea" })
@@ -130,6 +138,7 @@ export class AulaTareasController {
     return this.tareasSvc.cerrarTarea(usuario, id, dto);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Delete("tareas/:id")
   @ApiOperation({ summary: "Eliminar una tarea o examen en borrador (docente)" })
   @ApiParam({ name: "id", description: "UUID de la tarea" })
@@ -140,6 +149,7 @@ export class AulaTareasController {
     return this.tareasSvc.eliminarTarea(usuario, id);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Post("tareas/:id/iniciar-intento")
   @ApiOperation({
     summary: "Iniciar un intento de cuestionario o examen con temporizador (estudiante)",
@@ -152,6 +162,7 @@ export class AulaTareasController {
     return this.entregasSvc.iniciarIntentoExamen(usuario, id);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Post("tareas/:id/progreso")
   @ApiOperation({ summary: "Guardar progreso temporal del intento en curso (estudiante)" })
   @ApiParam({ name: "id", description: "UUID de la tarea" })
@@ -163,6 +174,7 @@ export class AulaTareasController {
     return this.entregasSvc.guardarProgresoIntento(usuario, id, dto.respuestas);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Post("tareas/:id/entregar")
   @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data", "application/json")
@@ -192,6 +204,7 @@ export class AulaTareasController {
     return this.entregasSvc.listarEntregasDeTarea(usuario, id);
   }
 
+  @BimestreAbierto({ entidad: "entrega", param: "entregaId" })
   @Patch("entregas/:entregaId/calificar")
   @ApiOperation({ summary: "Calificar o retroalimentar una entrega (docente)" })
   @ApiParam({ name: "entregaId", description: "UUID de la entrega" })
@@ -203,6 +216,7 @@ export class AulaTareasController {
     return this.entregasSvc.calificarEntrega(usuario, entregaId, dto);
   }
 
+  @BimestreAbierto({ entidad: "tarea", param: "id" })
   @Post("tareas/:id/calificar-directo")
   @ApiOperation({ summary: "Calificar directamente a un estudiante (entrega física o manual)" })
   @ApiParam({ name: "id", description: "UUID de la tarea" })

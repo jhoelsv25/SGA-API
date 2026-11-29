@@ -1,15 +1,23 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, gte, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   alertasSesionEnviadas,
   aniosAcademicos,
   calendarioEventos,
   docentes,
+  justificacionesSesionHistorial,
+  personas,
   sesionesClase,
+  usuarios,
 } from "../../../core/database/schema";
 import type { EstadoJustificacion } from "../constants";
-import type { SesionResponseDto } from "../dto";
+import type {
+  FiltrosHistorialJustificacionesDto,
+  ResolucionJustificacionDto,
+  SesionResponseDto,
+} from "../dto";
 import type { DatosSolicitudJustificacion, MinutosPerdidosDocente } from "../interfaces";
 import {
   consultaBaseSesiones,
@@ -17,6 +25,8 @@ import {
   nombreSql,
   personaDocente,
 } from "./sesiones-shared.helper";
+
+const personaResolutor = alias(personas, "persona_resolutor");
 
 /**
  * Repositorio especializado en justificaciones, días sin clases,
@@ -34,6 +44,7 @@ export class SesionesJustificacionesRepository {
         justificacion: datos.motivo,
         justificacionMotivoCodigo: datos.motivoCodigo,
         justificacionDocumentoUrl: datos.documentoUrl,
+        justificacionArchivoUrl: datos.archivoUrl,
         justificacionSolicitadaEn: sql`CURRENT_TIMESTAMP`,
         justificacionComentario: null,
         justificacionRevisadaEn: null,
@@ -43,23 +54,104 @@ export class SesionesJustificacionesRepository {
       .where(eq(sesionesClase.id, id));
   }
 
+  /** Resuelve la solicitud y, en la misma transacción, la deja en el historial. */
   async resolverJustificacion(
     id: string,
     estado: Extract<EstadoJustificacion, "aprobada" | "rechazada">,
     usuarioId: string,
     comentario: string | null,
+    rol: string | null,
   ): Promise<void> {
-    await this.db
-      .update(sesionesClase)
-      .set({
-        justificacionEstado: estado,
-        justificacionComentario: comentario,
-        justificacionRevisadaPorId: usuarioId,
-        justificacionRevisadaEn: sql`CURRENT_TIMESTAMP`,
-        ...(estado === "aprobada" ? { estado: "justificada" } : {}),
-        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+    await this.db.transaction(async (tx) => {
+      const [sesion] = await tx
+        .update(sesionesClase)
+        .set({
+          justificacionEstado: estado,
+          justificacionComentario: comentario,
+          justificacionRevisadaPorId: usuarioId,
+          justificacionRevisadaEn: sql`CURRENT_TIMESTAMP`,
+          ...(estado === "aprobada" ? { estado: "justificada" } : {}),
+          actualizadoEn: sql`CURRENT_TIMESTAMP`,
+        })
+        .where(and(eq(sesionesClase.id, id), eq(sesionesClase.justificacionEstado, "solicitada")))
+        .returning({
+          motivoCodigo: sesionesClase.justificacionMotivoCodigo,
+          motivo: sesionesClase.justificacion,
+          documentoUrl: sesionesClase.justificacionDocumentoUrl,
+          archivoUrl: sesionesClase.justificacionArchivoUrl,
+          solicitadaEn: sesionesClase.justificacionSolicitadaEn,
+        });
+      if (!sesion) return;
+      await tx.insert(justificacionesSesionHistorial).values({
+        ...sesion,
+        sesionClaseId: id,
+        estado,
+        resueltaPorId: usuarioId,
+        resueltaRol: rol,
+        comentario,
+      });
+    });
+  }
+
+  /** Resoluciones de la más reciente a la más antigua, con fecha y hora de Lima. */
+  async historialJustificaciones(
+    filtros: FiltrosHistorialJustificacionesDto,
+  ): Promise<ResolucionJustificacionDto[]> {
+    const h = justificacionesSesionHistorial;
+    // La columna guarda la hora de la sesión de la base; se convierte a la del colegio.
+    const enLima = sql`((${h.resueltaEn} AT TIME ZONE current_setting('TimeZone')) AT TIME ZONE 'America/Lima')`;
+    const filas = await this.db
+      .select({
+        id: h.id,
+        sesionId: h.sesionClaseId,
+        estado: h.estado,
+        fechaResolucion: sql<string>`to_char(${enLima}, 'YYYY-MM-DD')`,
+        horaResolucion: sql<string>`to_char(${enLima}, 'HH24:MI')`,
+        resueltaPor: sql<
+          string | null
+        >`CASE WHEN ${personaResolutor.id} IS NULL THEN NULL ELSE ${nombreSql(personaResolutor)} END`,
+        rol: h.resueltaRol,
+        motivo: h.motivo,
+        motivoCodigo: h.motivoCodigo,
+        comentario: h.comentario,
+        documentoUrl: h.documentoUrl,
+        archivoUrl: h.archivoUrl,
       })
-      .where(and(eq(sesionesClase.id, id), eq(sesionesClase.justificacionEstado, "solicitada")));
+      .from(h)
+      .innerJoin(sesionesClase, eq(sesionesClase.id, h.sesionClaseId))
+      .leftJoin(usuarios, eq(usuarios.id, h.resueltaPorId))
+      .leftJoin(personaResolutor, eq(personaResolutor.id, usuarios.personaId))
+      .where(
+        and(
+          filtros.estado ? eq(h.estado, filtros.estado) : undefined,
+          filtros.motivo ? eq(h.motivoCodigo, filtros.motivo) : undefined,
+          filtros.docenteId ? eq(sesionesClase.docenteId, filtros.docenteId) : undefined,
+          filtros.desde ? sql`${enLima}::date >= ${filtros.desde}::date` : undefined,
+          filtros.hasta ? sql`${enLima}::date <= ${filtros.hasta}::date` : undefined,
+        ),
+      )
+      .orderBy(desc(h.resueltaEn));
+    if (filas.length === 0) return [];
+    const sesiones = await consultaBaseSesiones(this.db).where(
+      inArray(sesionesClase.id, [...new Set(filas.map((f) => f.sesionId))]),
+    );
+    const porId = new Map(sesiones.map((s) => [s.id, mapearSesionDto(s)]));
+    return filas.flatMap((f) => {
+      const sesion = porId.get(f.sesionId);
+      if (!sesion) return [];
+      return [
+        {
+          ...f,
+          estado: f.estado as "aprobada" | "rechazada",
+          docenteNombre: sesion.docenteNombre,
+          fechaSesion: sesion.fecha,
+          horaInicio: sesion.horaInicio,
+          horaFin: sesion.horaFin,
+          cursoNombre: sesion.cursoNombre,
+          seccionNombre: sesion.seccionNombre,
+        },
+      ];
+    });
   }
 
   async justificacionesPorEstado(estado: EstadoJustificacion): Promise<SesionResponseDto[]> {

@@ -73,6 +73,17 @@ export const VARIABLES_SEGUIMIENTO_DOCENTE: VariableSeedSeguimiento[] = [
     valorMaximo: null,
   },
   {
+    codigo: "sesion.roles_firma_contingencia",
+    descripcion:
+      "Roles que firman por el docente cuando el kiosko no funciona (separados por comas). Vacío lo desactiva",
+    modulo: "sesiones",
+    tipo: "lista",
+    valor: "Director,Subdirector",
+    unidad: null,
+    valorMinimo: null,
+    valorMaximo: null,
+  },
+  {
     codigo: "sesion.permisos_personales_max_anio",
     descripcion:
       "Días de permiso personal por docente y año lectivo; al superarlo se avisa y se pide confirmar, sin bloquear",

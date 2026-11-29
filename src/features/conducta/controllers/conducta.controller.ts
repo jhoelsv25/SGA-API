@@ -23,6 +23,7 @@ import {
   QueryIncidenciasDto,
   QueryObservacionesDto,
 } from "../dto";
+import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 @ApiTags("Convivencia - Conducta y Observaciones del Estudiante")
 @ApiBearerAuth()
@@ -30,6 +31,7 @@ import {
 export class ConductaController {
   constructor(private readonly conductaService: ConductaService) {}
 
+  @BimestreAbierto({ desde: "fecha", hoySiFalta: true })
   @Post("incidencias")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
@@ -63,6 +65,7 @@ export class ConductaController {
     return this.conductaService.listarIncidencias(query, userContext);
   }
 
+  @BimestreAbierto({ entidad: "incidencia", param: "id" })
   @Patch("incidencias/:id")
   @ApiOperation({
     summary: "Corregir incidencia dentro del plazo de 24 horas",
@@ -80,6 +83,7 @@ export class ConductaController {
     return this.conductaService.corregirIncidencia(id, dto, userContext, ip);
   }
 
+  @BimestreAbierto({ entidad: "incidencia", param: "id" })
   @Post("incidencias/:id/anular")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -98,6 +102,7 @@ export class ConductaController {
     return this.conductaService.anularIncidencia(id, dto, userContext, ip);
   }
 
+  @BimestreAbierto({ desde: "fecha", hoySiFalta: true })
   @Post("observaciones")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({

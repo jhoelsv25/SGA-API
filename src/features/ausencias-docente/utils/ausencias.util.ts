@@ -12,6 +12,35 @@ export function calcularMinutosEntre(horaDesde: string, horaHasta: string): numb
 }
 
 /**
+ * Lapso en que el docente tenía firmada su presencia, si el tramo se sale de él; si no, `null`.
+ * Una firma que aún no existe no limita: vale el horario de la sesión.
+ */
+export function tramoFueraDeFirmas(
+  sesion: {
+    horaInicio: string;
+    horaFin: string;
+    horaInicioReal: string | null;
+    horaFinReal: string | null;
+  },
+  horaDesde: string,
+  horaHasta: string,
+): { desde: string; hasta: string } | null {
+  const hhmm = (hora: string) => hora.slice(0, 5);
+  const ingreso = sesion.horaInicioReal ? hhmm(sesion.horaInicioReal) : null;
+  const salida = sesion.horaFinReal ? hhmm(sesion.horaFinReal) : null;
+  const antesDelIngreso = ingreso !== null && hhmm(horaDesde) < ingreso;
+  const despuesDeSalida = salida !== null && hhmm(horaHasta) > salida;
+  if (!antesDelIngreso && !despuesDeSalida) return null;
+
+  const inicio = hhmm(sesion.horaInicio);
+  const fin = hhmm(sesion.horaFin);
+  return {
+    desde: ingreso && ingreso > inicio ? ingreso : inicio,
+    hasta: salida && salida < fin ? salida : fin,
+  };
+}
+
+/**
  * Formatea una fecha a "DD/MM/YYYY" usando valores UTC para evitar desfases de huso horario.
  */
 export function formatearFechaDdMmYyyy(fecha: Date | string): string {

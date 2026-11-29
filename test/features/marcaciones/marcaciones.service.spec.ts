@@ -100,6 +100,8 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
     pinHash: hashSha256(pin),
     activa: true,
     venceEn: null,
+    intentosFallidos: 0,
+    segundosBloqueo: 0,
     ...extra,
   });
 
@@ -110,6 +112,8 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
   beforeEach(() => {
     repo = {
       findCredencialPorCodigo: jest.fn().mockResolvedValue(credencial()),
+      registrarPinFallido: jest.fn().mockResolvedValue(0),
+      limpiarIntentosPin: jest.fn(),
       findPersonaParaMarcar: jest.fn().mockResolvedValue(estudiante),
       tieneMatriculaVigente: jest.fn().mockResolvedValue(true),
       marcacionesDePersonaEnFecha: jest.fn().mockResolvedValue([]),
@@ -334,7 +338,7 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
     expect(r.mensaje).toBe("Hasta luego, Luis. Salida registrada a las 14:03.");
   });
 
-  it("personal que vuelve a marcar tras su salida: la nueva marca es la salida", async () => {
+  it("RF-010 V8: el personal que vuelve a marcar tras su salida no la cambia", async () => {
     horaServidor("15:00:00");
     equipos.validarKiosko!.mockResolvedValue({
       valido: true,
@@ -346,14 +350,11 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
       { id: "a", tipo: "entrada", fechaHora: `${HOY} 07:20:00`, origen: "kiosko" },
       { id: "b", tipo: "salida", fechaHora: `${HOY} 14:03:00`, origen: "kiosko" },
     ]);
-    repo.reemplazar = jest.fn().mockResolvedValue({ id: "b", resultado: "a_tiempo" });
+    repo.reemplazar = jest.fn();
     const r = await service.marcarEnKiosko("tok", { codigo: "CR-1", pin: "1234" });
-    expect(r.registrada).toBe(true);
-    expect(r.tipo).toBe("salida");
-    expect(repo.reemplazar).toHaveBeenCalledWith(
-      "b",
-      expect.objectContaining({ tipo: "salida", fechaHora: `${HOY} 15:00:00` }),
-    );
+    expect(r.registrada).toBe(false);
+    expect(r.mensaje).toBe("Ya registró su entrada y su salida hoy.");
+    expect(repo.reemplazar).not.toHaveBeenCalled();
     expect(repo.insertar).not.toHaveBeenCalled();
   });
 
@@ -382,6 +383,38 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
       "Código o PIN incorrecto.",
     );
     expect(repo.insertar).not.toHaveBeenCalled();
+  });
+
+  it("RF-010 V8: el intento que llega al máximo bloquea y dice cuánto falta", async () => {
+    horaServidor("07:50:00");
+    repo.registrarPinFallido!.mockResolvedValue(300);
+    await expect(service.marcarEnKiosko("tok", { codigo: "CR-1", pin: "9999" })).rejects.toThrow(
+      "Vuelva a intentar en 5 minutos",
+    );
+    expect(repo.registrarPinFallido).toHaveBeenCalledWith("cred-1");
+    expect(repo.insertar).not.toHaveBeenCalled();
+  });
+
+  it("RF-010 V8: bloqueada, ni el PIN correcto marca y no cuenta más intentos", async () => {
+    horaServidor("07:50:00");
+    repo.findCredencialPorCodigo!.mockResolvedValue(
+      credencial("1234", { intentosFallidos: 5, segundosBloqueo: 61 }),
+    );
+    await expect(
+      service.marcarEnKiosko("tok", { codigo: "CR-1", pin: "1234" }),
+    ).rejects.toMatchObject({
+      status: 423,
+      message: expect.stringContaining("1 minuto y 1 segundo") as unknown,
+    });
+    expect(repo.registrarPinFallido).not.toHaveBeenCalled();
+    expect(repo.insertar).not.toHaveBeenCalled();
+  });
+
+  it("RF-010 V8: el PIN correcto reinicia la cuenta de intentos", async () => {
+    horaServidor("07:50:00");
+    repo.findCredencialPorCodigo!.mockResolvedValue(credencial("1234", { intentosFallidos: 3 }));
+    await service.marcarEnKiosko("tok", { codigo: "CR-1", pin: "1234" });
+    expect(repo.limpiarIntentosPin).toHaveBeenCalledWith("cred-1");
   });
 
   it("CP-RF010-08: credencial anulada no registra", async () => {
@@ -464,6 +497,41 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
         ),
       ).rejects.toThrow("Indique el motivo de la marcación manual.");
       expect(repo.insertar).not.toHaveBeenCalled();
+    });
+
+    it("RF-010 V8: la entrada olvidada convierte la marca de la tarde en salida, con autor y sustento", async () => {
+      horaServidor("16:00:00");
+      repo.findPersonaParaMarcar!.mockResolvedValue({
+        ...estudiante,
+        personaId: "per-doc",
+        tipoPersona: "docentes",
+      });
+      repo.marcacionesDePersonaEnFecha!.mockResolvedValue([
+        { id: "m-tarde", tipo: "entrada", fechaHora: `${HOY} 14:03:00`, origen: "kiosko" },
+      ]);
+      repo.findById!.mockResolvedValue(marcacion({ id: "m-tarde" }));
+      repo.reetiquetar = jest.fn();
+
+      await service.registrarManual(
+        { personaId: "per-doc", tipo: "entrada", hora: "07:30", observacion: "Olvidó marcar" },
+        "user-dir",
+        "1.1.1.1",
+      );
+
+      expect(repo.reetiquetar).toHaveBeenCalledWith(
+        "m-tarde",
+        expect.objectContaining({ tipo: "salida" }),
+      );
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "user-dir",
+          registroId: "m-tarde",
+          valorNuevo: expect.objectContaining({
+            tipo: "salida",
+            sustento: "Olvidó marcar",
+          }) as unknown,
+        }),
+      );
     });
 
     it("rechaza una hora futura", async () => {

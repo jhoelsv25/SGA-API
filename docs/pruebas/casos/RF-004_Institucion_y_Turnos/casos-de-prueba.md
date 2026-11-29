@@ -1,6 +1,6 @@
 # Casos de prueba — RF-004: Institución, Turnos y Equipos Autorizados
 
-**Fuente:** [`RF-004` V6](../../../requerimientos/RF-004_Institucion_y_Turnos/V6/RF-004_Institucion_y_Turnos.md) · **Total de casos:** 37 · **Nuevos en V3:** 5
+**Fuente:** [`RF-004` V7](../../../requerimientos/RF-004_Institucion_y_Turnos/V7/RF-004_Institucion_y_Turnos.md) · **Total de casos:** 40 · **Nuevos en V3:** 5
 
 > Generados desde los escenarios Gherkin. Los IDs de la V2 se conservan; los casos marcados `(v3.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -61,3 +61,11 @@
 | Escenario | Verificado con | Resultado |
 |---|---|---|
 | 3T desactivado por defecto (variable en 0) | Migración 0037 en base desechable (desde el estado anterior) y en Supabase de pruebas | Pasa |
+
+## Casos nuevos de la versión 7.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF004-38 | HU3 | Nombre propuesto al registrar un kiosko (v7.0) | que ya existen "Kiosko 1" y "Kiosko 2" | abro "Registrar nuevo equipo" | el sistema propone el nombre "Kiosko 3" y permite cambiarlo. | Front | Pasa (navegador, lista de equipos simulada) |
+| CP-RF004-39 | HU3 | Identificar el kiosko por su función (v7.0) | que el equipo está autorizado | abro la pantalla del kiosko | veo en grande su nombre y su función, con un icono y un color distintos para firma de sesiones, asistencia de estudiantes, asistencia del personal y asistencia general. | Front | Pasa (navegador, equipo simulado) |
+| CP-RF004-40 | HU3 | Actualizar las solicitudes de aprobación (v7.0) | que estoy en "Aprobación de dispositivos" | presiono "Actualizar" | el sistema vuelve a consultar las solicitudes y los equipos, y cada solicitud muestra el nombre del kiosko (o "Kiosko por aprobar") junto a su código de verificación. | Front | Pasa (navegador) |

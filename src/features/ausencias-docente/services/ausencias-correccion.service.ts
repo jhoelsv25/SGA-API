@@ -20,7 +20,7 @@ import type {
 } from "../dto";
 import type { AusenciaConDetalle, DatosCrearVersion } from "../interfaces";
 import { AusenciasDocenteRepository } from "../repositories";
-import { mapearAAusenciaResponseDto } from "../utils";
+import { mapearAAusenciaResponseDto, tramoFueraDeFirmas } from "../utils";
 import {
   guardarFotosEnDisco,
   prepararEvidenciasParaGuardar,
@@ -260,6 +260,13 @@ export class AusenciasCorreccionService {
           `${ausencia.sesion.horaInicio} a ${ausencia.sesion.horaFin}`,
         ),
       );
+    }
+
+    const firmas = tramoFueraDeFirmas(ausencia.sesion, horaDesde, horaHasta);
+    // Solo se exige si se cambian las horas: corregir el motivo de una ausencia antigua sigue permitido.
+    const cambiaHoras = horaDesde !== ausencia.horaDesde || horaHasta !== ausencia.horaHasta;
+    if (cambiaHoras && firmas) {
+      throw new BadRequestException(MENSAJES_AUSENCIA.FUERA_DE_FIRMAS(firmas.desde, firmas.hasta));
     }
 
     const ausenciasVigentes = await this.repository.buscarAusenciasVigentesDeSesion(

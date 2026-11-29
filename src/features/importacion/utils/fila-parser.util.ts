@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { TIPOS_CONTRATO } from "../../docentes/constants";
 import type { JornadaHoras, TipoContrato } from "../../docentes/constants";
 import { PARENTESCOS, type Parentesco } from "../../apoderados/constants";
@@ -96,9 +97,7 @@ export function parsearParentescoApoderado(datos: Record<string, unknown>): Pare
  * Parsea la fecha de ingreso o usa la fecha actual en formato ISO (YYYY-MM-DD).
  */
 export function parsearFechaIngreso(datos: Record<string, unknown>): string {
-  return (
-    getOptStr(datos, "fechaIngreso", "fecha_ingreso") || new Date().toISOString().split("T")[0]
-  );
+  return getOptStr(datos, "fechaIngreso", "fecha_ingreso") || fechaEnColegio();
 }
 
 /**

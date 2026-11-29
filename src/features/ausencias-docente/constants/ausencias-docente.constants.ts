@@ -40,6 +40,8 @@ export const MENSAJES_AUSENCIA = {
   HORAS_INVERTIDAS: "La hora final debe ser posterior a la hora inicial.",
   FUERA_HORARIO_SESION: (horario: string) =>
     `El tramo debe estar dentro del horario de la sesión (${horario}).`,
+  FUERA_DE_FIRMAS: (desde: string, hasta: string) =>
+    `El tramo debe estar entre las firmas del docente (${desde} a ${hasta}): lo anterior al ingreso y lo posterior a la salida ya cuenta como minutos perdidos.`,
   TRAMOS_SUPERPUESTOS: "El tramo se cruza con otra ausencia registrada en esta sesión.",
   FALTA_OBSERVACION: "Describa la situación cuando el motivo es «Otro».",
   FOTO_INVALIDA: "Las fotos deben ser PNG o JPG de hasta 5 MB.",

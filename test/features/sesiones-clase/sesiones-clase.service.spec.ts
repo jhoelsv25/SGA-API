@@ -354,7 +354,13 @@ describe("RF-011: Registro de sesión de clase", () => {
       repo.findById!.mockResolvedValue(conSolicitud);
       const r = await service.aprobarJustificacion("ses-1", "u-sub");
       expect(r.mensaje).toBe("Sesión justificada.");
-      expect(repo.resolverJustificacion).toHaveBeenCalledWith("ses-1", "aprobada", "u-sub", null);
+      expect(repo.resolverJustificacion).toHaveBeenCalledWith(
+        "ses-1",
+        "aprobada",
+        "u-sub",
+        null,
+        null,
+      );
     });
 
     it("CP-RF011-24: rechazar exige comentario y deja la sesión no cumplida", async () => {
@@ -372,6 +378,7 @@ describe("RF-011: Registro de sesión de clase", () => {
         "rechazada",
         "u-sub",
         "No presentó documento",
+        null,
       );
     });
   });
@@ -402,6 +409,7 @@ describe("RF-011: Registro de sesión de clase", () => {
         motivoCodigo: "descanso_medico",
         motivo: "Descanso médico",
         documentoUrl: "https://x/cert.pdf",
+        archivoUrl: null,
       });
     });
 
@@ -603,7 +611,13 @@ describe("RF-011: Registro de sesión de clase", () => {
         confirmarTope: true,
       });
       expect(r.mensaje).toBe("Sesión justificada.");
-      expect(repo.resolverJustificacion).toHaveBeenCalledWith("ses-1", "aprobada", "u-sub", null);
+      expect(repo.resolverJustificacion).toHaveBeenCalledWith(
+        "ses-1",
+        "aprobada",
+        "u-sub",
+        null,
+        null,
+      );
       expect(argumento(audit.log, 0)).toMatchObject({
         valorNuevo: { topePermisosSuperado: true, tope: 3 },
       });
@@ -1044,6 +1058,71 @@ describe("RF-011: Registro de sesión de clase", () => {
       await expect(service.firmarSalidaWeb("ses-1", simulado)).rejects.toThrow(
         "No puede firmar sesiones de clase mientras usa la vista simulada.",
       );
+      expect(repo.firmarIngreso).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("RF-011 V6: firma por contingencia", () => {
+    const encargado = {
+      id: "u-sub",
+      role: "Subdirector",
+      username: "sub",
+    } as unknown as AuthenticatedUser;
+    const motivo = "El kiosko no enciende";
+
+    beforeEach(() => {
+      repo.valoresVariables!.mockResolvedValue(
+        new Map([
+          [VARIABLES_SESION.MINUTOS_ANTES_FIRMA_INGRESO, "15"],
+          [VARIABLES_SESION.TOLERANCIA_INGRESO, "15"],
+          [VARIABLES_SESION.TOLERANCIA_SALIDA, "15"],
+          [VARIABLES_SESION.SALIDA_AUTOMATICA, "true"],
+          ["sesion.roles_firma_contingencia", "Director, Subdirector"],
+        ]),
+      );
+    });
+
+    it("firma el ingreso por el docente y deja el motivo en la bitácora", async () => {
+      await service.firmarPorContingencia(
+        "ses-1",
+        { tipo: "ingreso", tema: "Fracciones", motivo },
+        encargado,
+      );
+      expect(repo.firmarIngreso).toHaveBeenCalledWith(
+        "ses-1",
+        "doc-1",
+        expect.objectContaining({ hora: "08:30:00", equipoId: null }),
+      );
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "u-sub",
+          valorNuevo: expect.objectContaining({ canal: "contingencia", motivo }) as unknown,
+        }),
+      );
+    });
+
+    it("rechaza un rol que no está en la variable", async () => {
+      await expect(
+        service.firmarPorContingencia(
+          "ses-1",
+          { tipo: "ingreso", tema: "x", motivo },
+          { ...encargado, role: "Secretaria" },
+        ),
+      ).rejects.toThrow("Su rol no está habilitado");
+      expect(repo.firmarIngreso).not.toHaveBeenCalled();
+    });
+
+    it("exige motivo", async () => {
+      await expect(
+        service.firmarPorContingencia("ses-1", { tipo: "salida", motivo: "  " }, encargado),
+      ).rejects.toThrow("Indique el motivo");
+    });
+
+    it("solo firma sesiones de hoy", async () => {
+      reloj("08:30", "2028-05-30");
+      await expect(
+        service.firmarPorContingencia("ses-1", { tipo: "ingreso", tema: "x", motivo }, encargado),
+      ).rejects.toThrow();
       expect(repo.firmarIngreso).not.toHaveBeenCalled();
     });
   });

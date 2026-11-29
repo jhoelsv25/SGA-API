@@ -28,6 +28,7 @@ import {
   EventoCalendarioResponseDto,
   UpdateEventoCalendarioDto,
 } from "./dto";
+import { BimestreAbierto } from "../cierre-bimestre/bimestre-abierto.guard";
 
 @ApiTags("Calendario")
 @ApiBearerAuth()
@@ -57,6 +58,7 @@ export class CalendarioController {
     );
   }
 
+  @BimestreAbierto({ desde: "fechaInicio", hasta: "fechaFin" })
   @Post()
   @MenuAccess(MENU_CALENDARIO)
   @ApiOperation({ summary: "Registrar feriado, suspensión o actividad" })
@@ -69,6 +71,7 @@ export class CalendarioController {
     return this.calendarioService.create(dto, user.id, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "evento", param: "id" }, { desde: "fechaInicio", hasta: "fechaFin" })
   @Patch(":id")
   @MenuAccess(MENU_CALENDARIO)
   @ApiOperation({ summary: "Editar un evento del calendario" })
@@ -82,6 +85,7 @@ export class CalendarioController {
     return this.calendarioService.update(id, dto, user.id, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "evento", param: "id" })
   @Delete(":id")
   @MenuAccess(MENU_CALENDARIO)
   @ApiOperation({ summary: "Eliminar un evento del calendario" })

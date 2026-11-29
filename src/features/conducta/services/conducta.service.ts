@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import {
   BadRequestException,
   ForbiddenException,
@@ -40,7 +41,7 @@ export class ConductaService {
     ip?: string,
   ): Promise<{ id: string; message: string }> {
     // 1. Validar fecha no futura
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = fechaEnColegio();
     if (dto.fecha > hoy) {
       throw new BadRequestException(MENSAJES_CONDUCTA.FECHA_FUTURA);
     }
@@ -232,7 +233,7 @@ export class ConductaService {
     user: UserContext,
     ip?: string,
   ): Promise<{ id: string; message: string }> {
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = fechaEnColegio();
     if (dto.fecha > hoy) {
       throw new BadRequestException(MENSAJES_CONDUCTA.FECHA_FUTURA);
     }

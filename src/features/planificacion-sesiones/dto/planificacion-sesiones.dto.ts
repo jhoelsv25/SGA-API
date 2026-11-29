@@ -129,6 +129,21 @@ export class GuardarPlanificacionDto {
   @IsString({ each: true })
   criterios?: string[];
   @ApiPropertyOptional({
+    type: [String],
+    description: "Descripción de cada indicador de la lista de cotejo, en el orden de `criterios`",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  criteriosDescripcion?: string[];
+  @ApiPropertyOptional({ description: "Finalidad de la lista de cotejo" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  finalidad?: string;
+  @ApiPropertyOptional({
     description: "Código de `catalogo_sesion_opciones` (tipo instrumento_evaluacion)",
   })
   @IsOptional()

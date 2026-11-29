@@ -797,6 +797,13 @@ export const credenciales = pgTable(
     venceEn: date("vence_en"),
     anuladaEn: timestamp("anulada_en", { precision: 0, mode: "string" }),
     motivoAnulacion: varchar("motivo_anulacion", { length: 255 }),
+    // RF-010 V8: bloqueo temporal por PIN errado
+    intentosFallidos: smallint("intentos_fallidos").default(0).notNull(),
+    bloqueadaHasta: timestamp("bloqueada_hasta", {
+      precision: 0,
+      withTimezone: true,
+      mode: "string",
+    }),
   },
   (table) => [
     uniqueIndex("ux_credenciales_codigo_activa")
@@ -1538,6 +1545,8 @@ export const sesionesClase = pgTable(
     docenteTitularId: uuid("docente_titular_id"),
     justificacionEstado: varchar("justificacion_estado", { length: 15 }),
     justificacionDocumentoUrl: varchar("justificacion_documento_url", { length: 255 }),
+    // RF-011 V7: archivo adjunto como documento (además del enlace).
+    justificacionArchivoUrl: varchar("justificacion_archivo_url", { length: 255 }),
     // RF-011 V3: motivo catalogado de la justificación (la columna `justificacion` guarda el texto).
     justificacionMotivoCodigo: varchar("justificacion_motivo_codigo", { length: 30 }),
     justificacionSolicitadaEn: timestamp("justificacion_solicitada_en", {
@@ -3277,6 +3286,9 @@ export const planificacionesSesion = pgTable(
     proposito: text(),
     evidencia: text(),
     criterios: jsonb().default([]).notNull(),
+    // RF-024 V3: texto bajo cada indicador de la lista de cotejo, en el mismo orden que `criterios`
+    criteriosDescripcion: jsonb("criterios_descripcion").default([]).notNull(),
+    finalidad: text(),
     instrumentoCodigo: varchar("instrumento_codigo", { length: 60 }),
     competenciasTransversales: jsonb("competencias_transversales").default([]).notNull(),
     enfoques: jsonb().default([]).notNull(),
@@ -3448,5 +3460,149 @@ export const asistenciaNovedades = pgTable(
       "ck_asistencia_novedades_marca",
       sql`(tipo = 'omision_justificada') = (marca_omitida IS NOT NULL) AND (marca_omitida IS NULL OR marca_omitida IN ('ingreso', 'salida'))`,
     ),
+  ],
+);
+
+/** Temporal: lista de pendientes del proyecto y de quién depende cada uno. */
+export const pendientesProyecto = pgTable(
+  "pendientes_proyecto",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    codigo: varchar({ length: 20 }),
+    titulo: varchar({ length: 200 }).notNull(),
+    detalle: text(),
+    responsable: varchar({ length: 100 }).notNull(),
+    estado: varchar({ length: 12 }).default("pendiente").notNull(),
+    respuesta: text(),
+    actualizadoPorId: uuid("actualizado_por_id"),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    actualizadoEn: timestamp("actualizado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("ux_pendientes_proyecto_codigo").on(sql`lower(codigo)`),
+    foreignKey({
+      columns: [table.actualizadoPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_pendientes_proyecto_actualizado_por",
+    }),
+    check(
+      "ck_pendientes_proyecto_estado",
+      sql`estado IN ('pendiente', 'en_curso', 'resuelto', 'descartado')`,
+    ),
+  ],
+);
+
+// RF-005 V4: permisos del Director para modificar un bimestre cerrado, hasta una fecha.
+export const autorizacionesBimestre = pgTable(
+  "autorizaciones_bimestre",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    periodoId: uuid("periodo_id").notNull(),
+    motivo: varchar({ length: 500 }).notNull(),
+    vigenteHasta: date("vigente_hasta").notNull(),
+    otorgadaPorId: uuid("otorgada_por_id").notNull(),
+    otorgadaEn: timestamp("otorgada_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    revocadaEn: timestamp("revocada_en", { precision: 0, mode: "string" }),
+    revocadaPorId: uuid("revocada_por_id"),
+  },
+  (table) => [
+    index("ix_autorizaciones_bimestre_periodo").on(table.periodoId, table.vigenteHasta),
+    foreignKey({
+      columns: [table.periodoId],
+      foreignColumns: [periodosAcademicos.id],
+      name: "fk_autorizaciones_bimestre_periodo",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.otorgadaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_autorizaciones_bimestre_otorgada_por",
+    }),
+    foreignKey({
+      columns: [table.revocadaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_autorizaciones_bimestre_revocada_por",
+    }),
+  ],
+);
+
+/** RF-011 V7: cada resolución de una justificación se conserva, aunque luego se vuelva a pedir. */
+export const justificacionesSesionHistorial = pgTable(
+  "justificaciones_sesion_historial",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    sesionClaseId: uuid("sesion_clase_id").notNull(),
+    estado: varchar({ length: 15 }).notNull(),
+    motivoCodigo: varchar("motivo_codigo", { length: 30 }),
+    motivo: varchar({ length: 500 }),
+    documentoUrl: varchar("documento_url", { length: 255 }),
+    archivoUrl: varchar("archivo_url", { length: 255 }),
+    solicitadaEn: timestamp("solicitada_en", { precision: 0, mode: "string" }),
+    resueltaPorId: uuid("resuelta_por_id"),
+    // Rol con el que actuó; vacío en las resoluciones anteriores a la versión 7.0.
+    resueltaRol: varchar("resuelta_rol", { length: 60 }),
+    resueltaEn: timestamp("resuelta_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    comentario: varchar({ length: 500 }),
+  },
+  (table) => [
+    index("ix_justificaciones_sesion_historial_fecha").using(
+      "btree",
+      table.resueltaEn.desc().nullsFirst().op("timestamp_ops"),
+    ),
+    index("ix_justificaciones_sesion_historial_sesion").using(
+      "btree",
+      table.sesionClaseId.asc().nullsLast().op("uuid_ops"),
+    ),
+    foreignKey({
+      columns: [table.sesionClaseId],
+      foreignColumns: [sesionesClase.id],
+      name: "fk_justificaciones_historial_sesion",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.resueltaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_justificaciones_historial_usuario",
+    }),
+    check(
+      "ck_justificaciones_historial_estado",
+      sql`(estado)::text = ANY ((ARRAY['aprobada'::character varying, 'rechazada'::character varying])::text[])`,
+    ),
+  ],
+);
+
+// RF-010 V9: código y verificación con que marca el personal; se conservan al reemitir el carné.
+export const clavesMarcado = pgTable(
+  "claves_marcado",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    personaId: uuid("persona_id").notNull(),
+    codigo: varchar({ length: 4 }).notNull(),
+    verificacionHash: varchar("verificacion_hash", { length: 64 }).notNull(),
+    longitudVerificacion: smallint("longitud_verificacion").notNull(),
+    asignadaPorId: uuid("asignada_por_id"),
+    asignadaEn: timestamp("asignada_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("uq_claves_marcado_persona").on(table.personaId),
+    uniqueIndex("uq_claves_marcado_codigo").on(table.codigo),
+    foreignKey({
+      columns: [table.personaId],
+      foreignColumns: [personas.id],
+      name: "fk_claves_marcado_persona",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.asignadaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_claves_marcado_asignada_por",
+    }),
   ],
 );

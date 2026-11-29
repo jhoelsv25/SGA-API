@@ -100,7 +100,8 @@ export class IndicadoresApoyoService {
     if (query.fechaInicio && query.fechaFin && query.fechaFin < query.fechaInicio) {
       throw new BadRequestException(MENSAJES_INDICADORES.FECHAS_INCOHERENTES);
     }
-    const anioAcademicoId = this.anioLectivoCls.id() ?? "";
+    const anioAcademicoId = this.anioLectivoCls.id() ?? (await this.repository.anioEnCurso());
+    if (!anioAcademicoId) throw new BadRequestException("No hay un año escolar en curso.");
     const periodos = await this.repository.listarPeriodos(anioAcademicoId);
     const hoy = ahoraEnColegio().fecha;
 

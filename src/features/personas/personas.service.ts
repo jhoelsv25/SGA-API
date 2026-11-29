@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../marcaciones/utils/marcacion-reglas.util";
 import { ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
@@ -298,7 +299,7 @@ export class PersonasService {
       throw new ConflictException(PERSONA_MESSAGES.CARGO_SAME);
     }
 
-    const fecha = fechaInicio ?? new Date().toISOString().slice(0, 10);
+    const fecha = fechaInicio ?? fechaEnColegio();
 
     try {
       await this.repository.changeCargo(id, nuevoCargoId, fecha, actorId);

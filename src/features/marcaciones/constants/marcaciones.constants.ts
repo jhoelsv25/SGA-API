@@ -45,6 +45,10 @@ export const VARIABLE_SEGUNDOS_DOBLE_LECTURA = {
 
 export const MENSAJES_MARCACION = {
   CODIGO_O_PIN_INCORRECTO: "Código o PIN incorrecto.",
+  CODIGO_O_VERIFICACION_INCORRECTOS: "Código o verificación incorrectos.",
+  CODIGO_DE_MARCADO_INCORRECTO: "Código incorrecto.",
+  USE_CODIGO_Y_VERIFICACION:
+    "El personal marca con su código y verificación. Si no los tiene, acérquese a Soporte TI.",
   CREDENCIAL_INACTIVA: "Su credencial no está activa. Acérquese a secretaría.",
   EQUIPO_EQUIVOCADO: "Este kiosko no es para su tipo de usuario.",
   SIN_MATRICULA: "No tiene matrícula vigente. Acérquese a secretaría.",

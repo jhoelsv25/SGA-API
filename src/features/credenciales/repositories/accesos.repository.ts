@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   apoderados,
+  clavesMarcado,
   credenciales,
   docentes,
   estudiantes,
@@ -31,6 +32,7 @@ const columnasPersona = {
 /** Minúsculas y sin tildes en la base, sin depender de la extensión `unaccent`. */
 const sinTildes = (texto: ReturnType<typeof sql>) =>
   sql`translate(lower(${texto}), 'áéíóúü', 'aeiouu')`;
+import { segundosDeBloqueoSql } from "../utils/bloqueo-pin.util";
 
 @Injectable()
 export class AccesosRepository {
@@ -124,20 +126,34 @@ export class AccesosRepository {
     }));
   }
 
-  async credencialActiva(
-    personaId: string,
-  ): Promise<{ codigo: string; tienePin: boolean; emitidaEn: string } | null> {
+  async credencialActiva(personaId: string): Promise<{
+    codigo: string;
+    tienePin: boolean;
+    emitidaEn: string;
+    segundosBloqueo: number;
+    /** RF-010 V9: código de marcado del personal; null si aún no tiene. */
+    codigoMarcado: string | null;
+  } | null> {
     const [fila] = await this.db
       .select({
         codigo: credenciales.codigo,
         pinHash: credenciales.pinHash,
         emitidaEn: credenciales.emitidaEn,
+        segundosBloqueo: segundosDeBloqueoSql,
+        codigoMarcado: clavesMarcado.codigo,
       })
       .from(credenciales)
+      .leftJoin(clavesMarcado, eq(clavesMarcado.personaId, credenciales.personaId))
       .where(and(eq(credenciales.personaId, personaId), eq(credenciales.activa, true)))
       .limit(1);
     return fila
-      ? { codigo: fila.codigo, tienePin: Boolean(fila.pinHash), emitidaEn: fila.emitidaEn }
+      ? {
+          codigo: fila.codigo,
+          tienePin: Boolean(fila.pinHash),
+          emitidaEn: fila.emitidaEn,
+          segundosBloqueo: fila.segundosBloqueo,
+          codigoMarcado: fila.codigoMarcado,
+        }
       : null;
   }
 }

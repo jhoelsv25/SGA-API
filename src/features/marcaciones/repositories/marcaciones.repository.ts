@@ -1,15 +1,21 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, sql, type SQL, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL, notInArray } from "drizzle-orm";
 import {
   CARGOS_ESTUDIANTE_APODERADO,
   esEstudianteSql,
 } from "../../../common/utils/es-estudiante.sql";
 import dayjs from "dayjs";
+import {
+  BLOQUEO_PIN_POR_DEFECTO,
+  VARIABLES_BLOQUEO_PIN,
+  segundosDeBloqueoSql,
+} from "../../credenciales/utils/bloqueo-pin.util";
 import { decodeCursor, encodeCursor } from "../../../common/utils";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   apoderados,
   cargos,
+  clavesMarcado,
   credenciales,
   docentes,
   estudianteApoderados,
@@ -21,6 +27,7 @@ import {
   personas,
   secciones,
   usuarios,
+  variablesSistema,
 } from "../../../core/database/schema";
 import type {
   OrigenMarcacion,
@@ -61,6 +68,18 @@ const tipoPersonaSql = sql<string>`CASE
   WHEN ${esEstudiante} THEN 'estudiantes'
   WHEN EXISTS (SELECT 1 FROM ${docentes} d WHERE d.persona_id = ${personas.id}) THEN 'docentes'
   ELSE 'administrativos' END`;
+
+const columnasCredencial = {
+  id: credenciales.id,
+  personaId: credenciales.personaId,
+  pinHash: credenciales.pinHash,
+  verificacionHash: clavesMarcado.verificacionHash,
+  longitudVerificacion: clavesMarcado.longitudVerificacion,
+  activa: credenciales.activa,
+  venceEn: credenciales.venceEn,
+  intentosFallidos: credenciales.intentosFallidos,
+  segundosBloqueo: segundosDeBloqueoSql,
+};
 
 function siguienteDia(fecha: string): string {
   return dayjs(fecha).add(1, "day").format("YYYY-MM-DD");
@@ -121,29 +140,76 @@ export class MarcacionesRepository implements IMarcacionesRepository {
 
   /** Busca por el código del carné (QR) y, si no existe, por el DNI escrito en el kiosko. */
   async findCredencialPorCodigo(codigo: string): Promise<CredencialParaMarcar | null> {
-    const columnas = {
-      id: credenciales.id,
-      personaId: credenciales.personaId,
-      pinHash: credenciales.pinHash,
-      activa: credenciales.activa,
-      venceEn: credenciales.venceEn,
-    };
-    const [porCodigo] = await this.db
-      .select(columnas)
-      .from(credenciales)
-      .where(eq(credenciales.codigo, codigo))
-      .orderBy(desc(credenciales.activa), desc(credenciales.emitidaEn))
-      .limit(1);
+    const porCodigo = await this.primeraCredencial(eq(credenciales.codigo, codigo));
     if (porCodigo) return porCodigo;
 
     const [porDocumento] = await this.db
-      .select(columnas)
+      .select(columnasCredencial)
       .from(credenciales)
+      .leftJoin(clavesMarcado, eq(clavesMarcado.personaId, credenciales.personaId))
       .innerJoin(personas, eq(personas.id, credenciales.personaId))
       .where(eq(personas.numeroDocumento, codigo))
       .orderBy(desc(credenciales.activa), desc(credenciales.emitidaEn))
       .limit(1);
     return porDocumento ?? null;
+  }
+
+  findCredencialPorClaveMarcado(codigo: string): Promise<CredencialParaMarcar | null> {
+    return this.primeraCredencial(eq(clavesMarcado.codigo, codigo));
+  }
+
+  /** La credencial activa más reciente que cumple la condición; la clave de marcado es de la persona. */
+  private async primeraCredencial(condicion: SQL): Promise<CredencialParaMarcar | null> {
+    const [fila] = await this.db
+      .select(columnasCredencial)
+      .from(credenciales)
+      .leftJoin(clavesMarcado, eq(clavesMarcado.personaId, credenciales.personaId))
+      .where(condicion)
+      .orderBy(desc(credenciales.activa), desc(credenciales.emitidaEn))
+      .limit(1);
+    return fila ?? null;
+  }
+
+  async registrarPinFallido(credencialId: string): Promise<number> {
+    const variables = await this.db
+      .select({ codigo: variablesSistema.codigo, valor: variablesSistema.valor })
+      .from(variablesSistema)
+      .where(
+        and(
+          inArray(variablesSistema.codigo, Object.values(VARIABLES_BLOQUEO_PIN)),
+          eq(variablesSistema.vigente, true),
+        ),
+      );
+    const leer = (codigo: string, porDefecto: number) => {
+      const valor = Number(variables.find((v) => v.codigo === codigo)?.valor ?? porDefecto);
+      return Number.isInteger(valor) && valor >= 0 ? valor : porDefecto;
+    };
+    const maximo = leer(VARIABLES_BLOQUEO_PIN.INTENTOS, BLOQUEO_PIN_POR_DEFECTO.intentos);
+    const minutos = leer(VARIABLES_BLOQUEO_PIN.MINUTOS, BLOQUEO_PIN_POR_DEFECTO.minutos);
+
+    // En una sola sentencia: dos envíos a la vez no pueden contar como uno. Un bloqueo ya vencido
+    // reinicia la cuenta y uno vigente no se alarga.
+    const vencido = sql`${credenciales.bloqueadaHasta} <= now()`;
+    const nuevos = sql`(CASE WHEN ${vencido} THEN 1 ELSE ${credenciales.intentosFallidos} + 1 END)`;
+    const [fila] = await this.db
+      .update(credenciales)
+      .set({
+        intentosFallidos: sql`LEAST(${nuevos}, 32000)`,
+        bloqueadaHasta: sql`CASE
+          WHEN ${credenciales.bloqueadaHasta} > now() THEN ${credenciales.bloqueadaHasta}
+          WHEN ${maximo}::int > 0 AND ${nuevos} >= ${maximo}::int THEN date_trunc('second', now()) + make_interval(mins => ${minutos}::int)
+          ELSE NULL END`,
+      })
+      .where(eq(credenciales.id, credencialId))
+      .returning({ segundos: segundosDeBloqueoSql });
+    return fila?.segundos ?? 0;
+  }
+
+  async limpiarIntentosPin(credencialId: string): Promise<void> {
+    await this.db
+      .update(credenciales)
+      .set({ intentosFallidos: 0, bloqueadaHasta: null })
+      .where(eq(credenciales.id, credencialId));
   }
 
   async findPersonaParaMarcar(personaId: string): Promise<PersonaParaMarcar | null> {

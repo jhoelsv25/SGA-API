@@ -10,9 +10,12 @@ export class CredencialesKioskoDto {
   @MaxLength(50, { message: MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO })
   codigo!: string;
 
-  @ApiProperty({ description: "PIN de 4 dígitos", example: "1234" })
+  @ApiProperty({
+    description: "PIN de 4 dígitos o verificación del código de marcado",
+    example: "1234",
+  })
   @IsString({ message: MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO })
-  @Matches(/^\d{4}$/, { message: MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO })
+  @Matches(/^\S{1,4}$/, { message: MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO })
   pin!: string;
 }
 

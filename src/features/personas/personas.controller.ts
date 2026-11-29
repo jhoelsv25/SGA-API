@@ -1,5 +1,5 @@
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
-import { MENU_PERSONAS } from "../../common/constants/menu-rutas.constants";
+import { MENU_PERSONAS, MENU_MARCACION_MANUAL } from "../../common/constants/menu-rutas.constants";
 import {
   Body,
   Controller,
@@ -38,6 +38,8 @@ export class PersonasController {
   constructor(private readonly personasService: PersonasService) {}
 
   @Get()
+  // RF-010 V8: quien registra una marcación manual necesita buscar a la persona.
+  @MenuAlternativo(MENU_PERSONAS, MENU_MARCACION_MANUAL)
   @ApiOperation({
     summary: "Listar personas del padrón único con paginación por cursor y filtros",
   })

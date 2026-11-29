@@ -28,7 +28,8 @@ function armar(rolesDeCuenta = ["Docente"]) {
     ]),
     credencialActiva: jest.fn().mockResolvedValue(null),
   };
-  return { service: new AccesosService(repo as never), repo };
+  const claves = { esPersonal: jest.fn().mockResolvedValue(true) };
+  return { service: new AccesosService(repo as never, claves as never), repo, claves };
 }
 
 describe("RF-007 V7: accesos y credenciales", () => {
@@ -46,6 +47,13 @@ describe("RF-007 V7: accesos y credenciales", () => {
       codigoBiometrico: null,
       cuenta: { id: "u-1", esAdministrador: true },
     });
+  });
+
+  it("RF-007 V9: la ficha dice si es personal, para mostrar el código de marcado", async () => {
+    const { service, claves } = armar();
+    await expect(service.detalle("p-1")).resolves.toMatchObject({ esPersonal: true });
+    claves.esPersonal.mockResolvedValue(false);
+    await expect(service.detalle("p-1")).resolves.toMatchObject({ esPersonal: false });
   });
 
   it("rechaza una persona que no existe", async () => {

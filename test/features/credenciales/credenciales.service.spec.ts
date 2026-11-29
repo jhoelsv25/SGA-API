@@ -72,7 +72,7 @@ describe("CredencialesService", () => {
       ).rejects.toThrow(NotFoundException);
     });
 
-    it("debe anular la credencial anterior, generar nueva con PIN y auditar", async () => {
+    it("debe anular la anterior, estrenar PIN si no tenía y auditar", async () => {
       personasRepository.findById.mockResolvedValue({
         id: mockPersonaId,
         numeroDocumento: "45678912",
@@ -94,6 +94,7 @@ describe("CredencialesService", () => {
       repository.reemitir.mockResolvedValue({
         nuevaCredencial: nuevaCred,
         anteriorId: mockCredencial.id,
+        pinConservado: false,
       });
 
       const res = await service.reemitir(
@@ -106,6 +107,55 @@ describe("CredencialesService", () => {
       expect(res.codigo).toBe(nuevaCred.codigo);
       expect(res.pin).toMatch(/^[0-9]{4}$/);
       expect(res.mensaje).toBe(CREDENCIAL_MESSAGES.REEMITIDA_EXITO);
+      expect(repository.reemitir).toHaveBeenCalledWith(
+        expect.objectContaining({
+          personaId: mockPersonaId,
+          motivo: "Pérdida de carné",
+        }),
+      );
+      expect(auditService.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          accion: "crear",
+          tabla: "credenciales",
+        }),
+      );
+    });
+
+    it("conserva el PIN anterior y no lo muestra", async () => {
+      personasRepository.findById.mockResolvedValue({
+        id: mockPersonaId,
+        numeroDocumento: "45678912",
+        nombreCompleto: "Carlos Quispe",
+      } as unknown as PersonaResponseDto);
+
+      const nuevaCred = {
+        id: "c2eebc99-9c0b-4ef8-bb6d-6bb9bd380a44",
+        personaId: mockPersonaId,
+        codigo: "CR-45678912-888",
+        activa: true,
+        emitidaEn: "2026-10-09T17:00:00Z",
+        venceEn: null,
+        anuladaEn: null,
+        motivoAnulacion: null,
+        pinHash: "hash-algo",
+      };
+
+      repository.reemitir.mockResolvedValue({
+        nuevaCredencial: nuevaCred,
+        anteriorId: mockCredencial.id,
+        pinConservado: true,
+      });
+
+      const res = await service.reemitir(
+        { personaId: mockPersonaId, motivo: "Pérdida de carné" },
+        mockActorId,
+        "127.0.0.1",
+      );
+
+      expect(res.id).toBe(nuevaCred.id);
+      expect(res.codigo).toBe(nuevaCred.codigo);
+      expect(res.pin).toBeUndefined();
+      expect(res.mensaje).toBe(CREDENCIAL_MESSAGES.REEMITIDA_CON_PIN_CONSERVADO);
       expect(repository.reemitir).toHaveBeenCalledWith(
         expect.objectContaining({
           personaId: mockPersonaId,

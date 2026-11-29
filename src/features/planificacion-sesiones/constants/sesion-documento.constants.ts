@@ -1,5 +1,5 @@
 /**
- * Estructura del documento de la sesión de aprendizaje (RF-024 V2, HU4): títulos, tablas,
+ * Estructura del documento de la sesión de aprendizaje (RF-024 V3, HU4): títulos, tablas,
  * columnas, anchos (en % del ancho útil) y orden. La usan el Word (`sesion-docx.util.ts`) y el
  * PDF (`sesion-pdf.util.ts`).
  *
@@ -7,6 +7,14 @@
  * `SGA-WEB/features/planificacion-sesiones/consts/documento-sesion.ts`: si cambia una, cambie la otra.
  */
 export const DOCUMENTO_SESION = {
+  /** Colores del modelo del colegio (RF-024 V3), en hexadecimal sin «#». */
+  colores: {
+    titulo: "E4F6F9",
+    etiqueta: "BDEAF0",
+    borde: "595959",
+    institucion: "1F4E79",
+    detalle: "595959",
+  },
   borrador: "BORRADOR",
   vacio: "—",
   encabezado: "SESIÓN DE APRENDIZAJE N° -",
@@ -68,9 +76,9 @@ export const DOCUMENTO_SESION = {
     roles: ["Docente de Aula", "Coordinador(a)"],
   },
   listaCotejo: {
-    titulo: "INSTRUMENTO DE EVALUACIÓN — Lista de cotejo",
+    titulo: "INSTRUMENTO DE EVALUACIÓN — LISTA DE COTEJO",
     anexo: "ANEXO",
-    anchos: [18, 37, 18, 27],
+    anchos: [18, 37, 20, 25],
     filas: {
       institucion: "Institución Educativa:",
       area: "Área:",
@@ -80,6 +88,7 @@ export const DOCUMENTO_SESION = {
       numero: "Sesión N°:",
       seccion: "Sección:",
       producto: "Producto/Evidencia a evaluar:",
+      finalidad: "Finalidad:",
     },
     instrucciones:
       "Instrucciones: Marque con una X si el estudiante cumple el indicador (SÍ) o no lo cumple (NO). La lista de cotejo solo constata presencia o ausencia, sin puntos intermedios.",

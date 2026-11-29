@@ -19,6 +19,7 @@ import { AsistenciaUgelService } from "./asistencia-ugel.service";
 import { AnularNovedadDto, CrearNovedadDto, MesQueryDto } from "./dto";
 import { generarAnexosExcel } from "./utils/anexos-excel.util";
 import { generarAnexosPdf } from "./utils/anexos-pdf.util";
+import { BimestreAbierto } from "../cierre-bimestre/bimestre-abierto.guard";
 
 const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -68,6 +69,7 @@ export class AsistenciaUgelController {
     return this.service.listarNovedades(query.mes);
   }
 
+  @BimestreAbierto({ desde: "fechaDesde", hasta: "fechaHasta" })
   @Post("novedades")
   registrar(
     @Body() dto: CrearNovedadDto,
@@ -77,6 +79,7 @@ export class AsistenciaUgelController {
     return this.service.registrarNovedad(dto, usuario.id, cliente.ip);
   }
 
+  @BimestreAbierto({ entidad: "novedad", param: "id" })
   @Patch("novedades/:id/anular")
   anular(
     @Param("id", ParseUUIDPipe) id: string,

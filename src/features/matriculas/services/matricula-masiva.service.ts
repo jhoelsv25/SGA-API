@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { BadRequestException, Injectable, Optional } from "@nestjs/common";
 import { AuditService } from "../../../common/services/audit.service";
 import { LibretasService } from "../../libretas/libretas.service";
@@ -102,7 +103,7 @@ export class MatriculaMasivaService {
 
     // 6. Verificar vacantes disponibles
     const vacantesDisponibles = seccionDestino.vacantesDisponibles;
-    const fecha = dto.fechaMatricula || new Date().toISOString().split("T")[0];
+    const fecha = dto.fechaMatricula || fechaEnColegio();
 
     // Correlativo inicial
     let siguienteNumero = await this.matriculasRepository.getNextCorrelativo(anioDestino.anio);
@@ -241,7 +242,7 @@ export class MatriculaMasivaService {
 
     // 5. Verificar vacantes disponibles
     const vacantesDisponibles = seccionDestino.vacantesDisponibles;
-    const fecha = dto.fechaMatricula || new Date().toISOString().split("T")[0];
+    const fecha = dto.fechaMatricula || fechaEnColegio();
     let siguienteNumero = await this.matriculasRepository.getNextCorrelativo(anioDestino.anio);
 
     for (let i = 0; i < elegibles.length; i++) {

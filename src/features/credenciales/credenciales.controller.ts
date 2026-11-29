@@ -31,7 +31,7 @@ export class CredencialesController {
   @ApiOperation({
     summary: "Anular credencial anterior por pérdida/deterioro y emitir una nueva",
     description:
-      "Anula la credencial activa con motivo y genera nuevo código y PIN mostrado una sola vez.",
+      "Anula la credencial activa con motivo y genera un nuevo código. El PIN se conserva; si la anterior no tenía, se genera uno que se muestra una sola vez.",
   })
   @ApiResponse({ status: 200, type: CredencialResponseDto })
   async reemitir(
@@ -55,6 +55,18 @@ export class CredencialesController {
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<{ mensaje: string }> {
     return this.credencialesService.cambiarPin(dto, personaId, user.id, clientInfo.ip);
+  }
+
+  @Post("personas/:personaId/pin/desbloquear")
+  @Roles(...ROLES_CAMBIO_PIN)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: "Levantar el bloqueo por PIN errado (solo Soporte TI)" })
+  async desbloquearPin(
+    @Param("personaId", ParseUUIDPipe) personaId: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<{ mensaje: string }> {
+    return this.credencialesService.desbloquearPin(personaId, user.id, clientInfo.ip);
   }
 
   @Get("personas/:personaId/carne")

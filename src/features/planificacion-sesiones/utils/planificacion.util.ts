@@ -62,3 +62,14 @@ export function faltantesParaLista(
 export function hayMomentosRepetidos(momentos: { momento: string }[]): boolean {
   return new Set(momentos.map((m) => m.momento)).size !== momentos.length;
 }
+
+/** Quita los criterios vacíos sin separar a cada uno de su descripción (RF-024 V3). */
+export function criteriosConDescripcion(criterios?: string[], descripciones?: string[]) {
+  const pares = (criterios ?? [])
+    .map((c, i) => ({ criterio: c.trim(), descripcion: descripciones?.[i]?.trim() ?? "" }))
+    .filter((p) => p.criterio);
+  return {
+    criterios: pares.map((p) => p.criterio),
+    criteriosDescripcion: pares.map((p) => p.descripcion),
+  };
+}

@@ -12,7 +12,7 @@ import { NotificacionesService } from "../../notificaciones/notificaciones.servi
 import { MENSAJES_AUSENCIA, VALORES_DEFECTO_AUSENCIA, VARIABLES_AUSENCIA } from "../constants";
 import type { AusenciaResponseDto, MensajeAusenciaResponseDto, RegistrarAusenciaDto } from "../dto";
 import { AusenciasDocenteRepository } from "../repositories";
-import { calcularMinutosEntre, mapearAAusenciaResponseDto } from "../utils";
+import { calcularMinutosEntre, mapearAAusenciaResponseDto, tramoFueraDeFirmas } from "../utils";
 import {
   guardarFotosEnDisco,
   prepararEvidenciasParaGuardar,
@@ -90,6 +90,12 @@ export class AusenciasRegistroService {
       throw new BadRequestException(
         MENSAJES_AUSENCIA.FUERA_HORARIO_SESION(`${sesion.horaInicio} a ${sesion.horaFin}`),
       );
+    }
+
+    // El tramo no puede salirse de lo que el docente firmó (RF-012 V5)
+    const firmas = tramoFueraDeFirmas(sesion, dto.horaDesde, dto.horaHasta);
+    if (firmas) {
+      throw new BadRequestException(MENSAJES_AUSENCIA.FUERA_DE_FIRMAS(firmas.desde, firmas.hasta));
     }
 
     // 6. Validar superposición con otros tramos vigentes (CP-RF012-03)

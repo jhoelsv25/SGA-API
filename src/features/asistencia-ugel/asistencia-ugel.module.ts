@@ -8,9 +8,11 @@ import { VariablesSistemaModule } from "../variables-sistema/variables-sistema.m
 import { AsistenciaUgelController } from "./asistencia-ugel.controller";
 import { AsistenciaUgelService } from "./asistencia-ugel.service";
 import { AsistenciaUgelRepository } from "./repositories/asistencia-ugel.repository";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
   imports: [
+    CierreBimestreModule,
     MarcacionesModule,
     TurnosModule,
     CalendarioModule,

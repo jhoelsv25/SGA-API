@@ -4,9 +4,10 @@ import { NotificacionesModule } from "@/features/notificaciones/notificaciones.m
 import { ConductaRepository } from "./repositories/conducta.repository";
 import { ConductaService } from "./services/conducta.service";
 import { ConductaController } from "./controllers/conducta.controller";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
-  imports: [NotificacionesModule],
+  imports: [CierreBimestreModule, NotificacionesModule],
   controllers: [ConductaController],
   providers: [ConductaRepository, ConductaService, AuditService],
   exports: [ConductaService, ConductaRepository],

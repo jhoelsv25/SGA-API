@@ -11,6 +11,7 @@ import {
 } from "../dto";
 import { actorDe } from "./planificacion-sesiones.controller";
 import { SupervisionPlanificacionService } from "../services/supervision-planificacion.service";
+import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 /** Supervisión: ver, comentar y registrar horas reales; sin ninguna ruta de edición (RF-024 HU6). */
 @ApiTags("Supervisión de planificaciones")
@@ -38,6 +39,13 @@ export class SupervisionPlanificacionController {
     return this.service.detalle(id);
   }
 
+  @Get(":id/documento")
+  @ApiOperation({ summary: "Ver el documento de la sesión, en solo lectura" })
+  documento(@Param("id", ParseUUIDPipe) id: string) {
+    return this.service.documento(id);
+  }
+
+  @BimestreAbierto({ entidad: "planificacion", param: "id" })
   @Post(":id/comentarios")
   @ApiOperation({ summary: "Dejar un comentario al docente" })
   comentar(
@@ -48,6 +56,7 @@ export class SupervisionPlanificacionController {
     return this.service.comentar(id, dto.texto, actorDe(usuario));
   }
 
+  @BimestreAbierto({ entidad: "sesion", param: "sesionId" })
   @Put("sesiones/:sesionId/horas-reales")
   @ApiOperation({ summary: "Registrar las horas reales en el aula (o «no estuvo en el aula»)" })
   horasReales(

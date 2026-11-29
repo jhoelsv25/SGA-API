@@ -1,6 +1,6 @@
 # Casos de prueba — RF-012: Supervisión y Ausencias del Docente
 
-**Fuente:** [`RF-012` V3](../../../requerimientos/RF-012_Supervision_y_Ausencias_del_Docente/V3/RF-012_Supervision_y_Ausencias_del_Docente.md) · **Total de casos:** 25 · **Nuevos en V3:** 0 · **Nuevos en V2:** 1
+**Fuente:** [`RF-012` V5](../../../requerimientos/RF-012_Supervision_y_Ausencias_del_Docente/V5/RF-012_Supervision_y_Ausencias_del_Docente.md) · **Total de casos:** 28 · **Nuevos en V3:** 0 · **Nuevos en V2:** 1
 
 > Generados desde los escenarios Gherkin. Los IDs de la V1 se conservan; los casos marcados `(v2.0)` son nuevos o cambiaron. La V3 solo aclara el alcance (lo pedagógico pasa a `RF-023`); los escenarios no cambian y los casos se conservan igual. Las ejecuciones anteriores se conservan.
 
@@ -31,3 +31,16 @@
 | CP-RF012-23 | HU3 | Ausencias de otro docente                  | que soy docente                                                                                  | intento ver las ausencias de otro docente                                                                          | el sistema rechaza el acceso.                                                                                                                                                                              | Back + Front |
 | CP-RF012-24 | HU4 | Listado de ausencias                       | que estoy en "Ausencias docentes"                                                                | filtro por el bimestre II y el docente Quispe                                                                      | el sistema lista cada ausencia con fecha, curso, sección, tramo, minutos, motivo, si tiene fotos, si tiene descargo y si está anulada · muestra el total de minutos, sin contar las anuladas.              | Back + Front |
 | CP-RF012-25 | HU1 | Otro perfil con permiso de registro (v2.0) | que el Administrador dio a un Coordinador el permiso `ausencias.registrar` con alcance `colegio` | el Coordinador registra una ausencia                                                                               | el sistema la guarda igual que si la registrara el Director.                                                                                                                                               | Back + Front |
+
+## Casos nuevos de la versión 4.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF012-26 | HU1 | Tomar la foto con la cámara del equipo (v4.0) | que estoy registrando una ausencia en un equipo con cámara | presiono "Tomar foto" | el navegador pide autorización, el sistema muestra la cámara y al presionar "Capturar foto" la adjunta. | Front | Parcial: capturó con cámara de prueba; falta ver el aviso de permiso en un equipo real |
+| CP-RF012-27 | HU1 | Cámara no disponible o sin permiso (v4.0) | que negué el permiso o el equipo no tiene cámara | presiono "Tomar foto" | el sistema explica el motivo y permite elegir un archivo. | Front | Pasa (navegador, permiso negado y sesión simulada) |
+
+## Casos nuevos de la versión 5.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF012-28 | HU1 | Tramo posterior a la salida firmada (v5.0) | que el docente firmó su ingreso a las 08:28 y su salida a las 09:30, en una sesión de 08:30 a 10:00 | el supervisor registra una ausencia de 09:20 a 09:40 | el sistema no la registra y muestra que el tramo debe estar entre las firmas del docente (08:30 a 09:30). | Back + Front | Pasa (Chrome y prueba unitaria) |

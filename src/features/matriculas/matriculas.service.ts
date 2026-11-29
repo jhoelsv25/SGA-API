@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../marcaciones/utils/marcacion-reglas.util";
 import {
   BadRequestException,
   ConflictException,
@@ -98,7 +99,7 @@ export class MatriculasService {
     // 6. Generar código correlativo YYYY-000001
     const correlativo = await this.matriculasRepository.getNextCorrelativo(anio.anio);
     const codigo = generarCodigoMatricula(anio.anio, correlativo);
-    const fecha = dto.fechaMatricula || new Date().toISOString().split("T")[0];
+    const fecha = dto.fechaMatricula || fechaEnColegio();
 
     // 7. Crear la matrícula
     const matriculaId = await this.matriculasRepository.create({

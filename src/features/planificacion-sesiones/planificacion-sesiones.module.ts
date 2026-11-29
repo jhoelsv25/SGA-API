@@ -9,9 +9,10 @@ import { PlanificacionSesionesService } from "./services/planificacion-sesiones.
 import { PlanificacionSesionesRepository } from "./repositories";
 import { SupervisionPlanificacionController } from "./controllers/supervision-planificacion.controller";
 import { SupervisionPlanificacionService } from "./services/supervision-planificacion.service";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
-  imports: [NotificacionesModule, InstitucionModule],
+  imports: [CierreBimestreModule, NotificacionesModule, InstitucionModule],
   controllers: [
     CatalogoCurricularController,
     PlanificacionSesionesController,
