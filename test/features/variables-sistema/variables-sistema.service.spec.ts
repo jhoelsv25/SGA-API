@@ -285,4 +285,52 @@ describe("VariablesSistemaService (RF-004 HU4 v2.0)", () => {
       ).rejects.toThrow(new BadRequestException(ERROR_MESSAGES.VARIABLE_NO_EDITABLE));
     });
   });
+
+  describe("Pesos de la nota guardados juntos", () => {
+    const pesos = {
+      examen: 40,
+      cuestionario: 20,
+      trabajo: 25,
+      proyecto: 15,
+      motivoCambio: "Acuerdo",
+    };
+
+    beforeEach(() => {
+      mockRepository.findByCodigoVigente = jest.fn((codigo: string) =>
+        Promise.resolve(mockPesosNota.find((peso) => peso.codigo === codigo) ?? null),
+      );
+      mockRepository.crearVersiones = jest.fn((cambios) =>
+        Promise.resolve(
+          cambios.map((cambio, indice) => ({
+            ...mockPesosNota[0],
+            codigo: cambio.codigo,
+            valor: cambio.valor,
+            id: 100 + indice,
+          })),
+        ),
+      );
+    });
+
+    it("versiona en una sola operación solo los pesos que cambian", async () => {
+      await service.actualizarPesosNota(pesos, "user-admin");
+
+      expect(mockRepository.crearVersiones).toHaveBeenCalledTimes(1);
+      const [cambios] = (mockRepository.crearVersiones as jest.Mock).mock.calls[0] as [
+        { codigo: string; valor: string }[],
+      ];
+      expect(cambios.map((c) => [c.codigo, c.valor])).toEqual([
+        ["nota.peso_examen", "40"],
+        ["nota.peso_cuestionario", "20"],
+        ["nota.peso_proyecto", "15"],
+      ]);
+      expect(mockAuditService.log).toHaveBeenCalledTimes(3);
+    });
+
+    it("rechaza pesos que no suman 100", async () => {
+      await expect(
+        service.actualizarPesosNota({ ...pesos, examen: 50 }, "user-admin"),
+      ).rejects.toThrow(ERROR_MESSAGES.PESOS_SUMA_100);
+      expect(mockRepository.crearVersiones).not.toHaveBeenCalled();
+    });
+  });
 });

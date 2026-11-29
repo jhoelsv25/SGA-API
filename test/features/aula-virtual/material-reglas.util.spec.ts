@@ -8,6 +8,7 @@ import {
   formatoPermitido,
   porcentajeATiempo,
   sumarDias,
+  conZonaDelColegio,
 } from "@/features/aula-virtual/utils";
 
 describe("RF-015: reglas puras de materiales", () => {
@@ -63,5 +64,16 @@ describe("RF-015: reglas puras de materiales", () => {
       expect(porcentajeATiempo(3, 4)).toBe(75);
       expect(porcentajeATiempo(0, 0)).toBe(0);
     });
+  });
+});
+
+describe("conZonaDelColegio", () => {
+  it("agrega la zona a una fecha guardada en la hora del colegio", () => {
+    expect(conZonaDelColegio("2026-11-29 01:14:07")).toBe("2026-11-29T01:14:07-05:00");
+  });
+
+  it("no cambia lo que ya trae zona ni los valores vacíos", () => {
+    expect(conZonaDelColegio("2026-11-29T06:14:07.000Z")).toBe("2026-11-29T06:14:07.000Z");
+    expect(conZonaDelColegio(null)).toBeNull();
   });
 });

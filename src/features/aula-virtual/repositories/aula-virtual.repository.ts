@@ -363,6 +363,18 @@ export class AulaVirtualRepository implements IAulaVirtualRepository {
     return this.entregasRepo.listarEstudiantesDeSeccion(seccionId);
   }
 
+  usuarioDeMatricula(matriculaId: string): Promise<string | null> {
+    return this.entregasRepo.usuarioDeMatricula(matriculaId);
+  }
+
+  valorDeVariable(codigo: string): Promise<string | null> {
+    return this.entregasRepo.valorDeVariable(codigo);
+  }
+
+  usuariosConMatriculaActiva(seccionId: string): Promise<string[]> {
+    return this.accesoRepo.usuariosConMatriculaActiva(seccionId);
+  }
+
   obtenerPesosVariables(): Promise<Record<TipoTarea, number>> {
     return this.entregasRepo.obtenerPesosVariables();
   }

@@ -6,6 +6,22 @@ import { VariableTipo } from "../constants";
 import { VariableSistemaResponseDto } from "../dto";
 import { IVariablesSistemaRepository } from "../interfaces";
 
+export interface NuevaVersionVariable {
+  variableActualId: number;
+  codigo: string;
+  descripcion: string;
+  modulo: string;
+  tipo: string;
+  valor: string;
+  unidad: string | null;
+  valorMinimo: number | null;
+  valorMaximo: number | null;
+  editable: boolean;
+  cargaEnAplicacion: boolean;
+  motivoCambio: string;
+  actualizadoPorId: string;
+}
+
 @Injectable()
 export class VariablesSistemaRepository implements IVariablesSistemaRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
@@ -112,63 +128,59 @@ export class VariablesSistemaRepository implements IVariablesSistemaRepository {
     return rows.map((r) => this.mapRow(r));
   }
 
-  async crearNuevaVersion(params: {
-    variableActualId: number;
-    codigo: string;
-    descripcion: string;
-    modulo: string;
-    tipo: string;
-    valor: string;
-    unidad: string | null;
-    valorMinimo: number | null;
-    valorMaximo: number | null;
-    editable: boolean;
-    cargaEnAplicacion: boolean;
-    motivoCambio: string;
-    actualizadoPorId: string;
-  }): Promise<VariableSistemaResponseDto> {
+  async crearNuevaVersion(params: NuevaVersionVariable): Promise<VariableSistemaResponseDto> {
+    const [creada] = await this.crearVersiones([params]);
+    return creada;
+  }
+
+  /** Versiona varias variables en una sola transacción: o cambian todas o ninguna. */
+  async crearVersiones(cambios: NuevaVersionVariable[]): Promise<VariableSistemaResponseDto[]> {
     return await this.db.transaction(async (tx) => {
-      await tx
-        .update(variablesSistema)
-        .set({ vigente: false })
-        .where(eq(variablesSistema.id, params.variableActualId));
+      const creadas: VariableSistemaResponseDto[] = [];
+      for (const params of cambios) {
+        await tx
+          .update(variablesSistema)
+          .set({ vigente: false })
+          .where(eq(variablesSistema.id, params.variableActualId));
 
-      const [inserted] = await tx
-        .insert(variablesSistema)
-        .values({
-          codigo: params.codigo,
-          descripcion: params.descripcion,
-          modulo: params.modulo,
-          tipo: params.tipo,
-          valor: params.valor,
-          unidad: params.unidad,
-          valorMinimo: params.valorMinimo !== null ? String(params.valorMinimo) : null,
-          valorMaximo: params.valorMaximo !== null ? String(params.valorMaximo) : null,
-          editable: params.editable,
-          cargaEnAplicacion: params.cargaEnAplicacion,
-          vigente: true,
-          motivoCambio: params.motivoCambio,
-          actualizadoPorId: params.actualizadoPorId,
-        })
-        .returning();
+        const [inserted] = await tx
+          .insert(variablesSistema)
+          .values({
+            codigo: params.codigo,
+            descripcion: params.descripcion,
+            modulo: params.modulo,
+            tipo: params.tipo,
+            valor: params.valor,
+            unidad: params.unidad,
+            valorMinimo: params.valorMinimo !== null ? String(params.valorMinimo) : null,
+            valorMaximo: params.valorMaximo !== null ? String(params.valorMaximo) : null,
+            editable: params.editable,
+            cargaEnAplicacion: params.cargaEnAplicacion,
+            vigente: true,
+            motivoCambio: params.motivoCambio,
+            actualizadoPorId: params.actualizadoPorId,
+          })
+          .returning();
 
-      return {
-        id: inserted.id,
-        codigo: inserted.codigo,
-        descripcion: inserted.descripcion,
-        modulo: inserted.modulo,
-        tipo: inserted.tipo as VariableTipo,
-        valor: inserted.valor,
-        unidad: inserted.unidad,
-        valorMinimo: inserted.valorMinimo !== null ? Number(inserted.valorMinimo) : null,
-        valorMaximo: inserted.valorMaximo !== null ? Number(inserted.valorMaximo) : null,
-        editable: inserted.editable,
-        cargaEnAplicacion: inserted.cargaEnAplicacion,
-        vigente: inserted.vigente,
-        motivoCambio: inserted.motivoCambio,
-        actualizadoPorId: inserted.actualizadoPorId,
-        creadoEn: inserted.creadoEn,
-      };
+        creadas.push({
+          id: inserted.id,
+          codigo: inserted.codigo,
+          descripcion: inserted.descripcion,
+          modulo: inserted.modulo,
+          tipo: inserted.tipo as VariableTipo,
+          valor: inserted.valor,
+          unidad: inserted.unidad,
+          valorMinimo: inserted.valorMinimo !== null ? Number(inserted.valorMinimo) : null,
+          valorMaximo: inserted.valorMaximo !== null ? Number(inserted.valorMaximo) : null,
+          editable: inserted.editable,
+          cargaEnAplicacion: inserted.cargaEnAplicacion,
+          vigente: inserted.vigente,
+          motivoCambio: inserted.motivoCambio,
+          actualizadoPorId: inserted.actualizadoPorId,
+          creadoEn: inserted.creadoEn,
+        });
+      }
+      return creadas;
     });
   }
 }

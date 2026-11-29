@@ -9,7 +9,7 @@ import {
 } from "@nestjs/swagger";
 import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
-import { UpdateVariableDto, VariableSistemaResponseDto } from "./dto";
+import { PesosNotaDto, UpdateVariableDto, VariableSistemaResponseDto } from "./dto";
 import { VariablesSistemaService } from "./variables-sistema.service";
 
 @ApiTags("Variables del Sistema")
@@ -55,6 +55,18 @@ export class VariablesSistemaController {
   })
   async getHistorial(@Param("codigo") codigo: string): Promise<VariableSistemaResponseDto[]> {
     return this.service.getHistorial(codigo);
+  }
+
+  // Va antes de las rutas con «:codigo» para que no la capturen.
+  @Put("pesos-nota")
+  @Roles("Administrador")
+  @ApiOperation({ summary: "Guardar los cuatro pesos de la nota, que suman 100 %" })
+  async actualizarPesosNota(
+    @Body() dto: PesosNotaDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<VariableSistemaResponseDto[]> {
+    return this.service.actualizarPesosNota(dto, user.id, clientInfo.ip);
   }
 
   @Put(":codigo")

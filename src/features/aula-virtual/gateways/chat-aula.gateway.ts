@@ -3,8 +3,8 @@ import { JwtService } from "@nestjs/jwt";
 import {
   ConnectedSocket,
   MessageBody,
-  OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -14,6 +14,8 @@ import { ConfigService } from "@nestjs/config";
 import type { AuthenticatedUser, JwtPayload } from "../../auth/interfaces/jwt-payload.interface";
 import { AuthRepository } from "../../auth/repositories/auth.repository";
 import { getJwtSecret } from "../../auth/utils/jwt-secret.util";
+import { hashSha256 } from "../../../common/utils";
+import { ROLES_SEGUIMIENTO_MATERIALES } from "../constants";
 import type { MensajeChatFila } from "../interfaces";
 import { AulaVirtualRepository } from "../repositories";
 
@@ -41,7 +43,7 @@ type ChatSocket = Socket<
     credentials: true,
   },
 })
-export class ChatAulaGateway implements OnGatewayConnection, OnGatewayDisconnect {
+export class ChatAulaGateway implements OnGatewayInit, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
@@ -54,42 +56,45 @@ export class ChatAulaGateway implements OnGatewayConnection, OnGatewayDisconnect
     private readonly aulaRepository: AulaVirtualRepository,
   ) {}
 
-  async handleConnection(client: ChatSocket) {
-    try {
-      const token = this.extraerToken(client);
-      if (!token) {
-        this.logger.warn(`Conexión rechazada (sin token): socketId=${client.id}`);
-        client.disconnect();
-        return;
-      }
+  /**
+   * La autenticación corre antes de aceptar la conexión: así el cliente puede pedir la sala
+   * apenas se conecta.
+   */
+  afterInit(server: Server): void {
+    server.use((client, next) => {
+      this.autenticar(client as ChatSocket).then(
+        () => next(),
+        (error: Error) => {
+          this.logger.warn(`Conexión rechazada en /chat-aula: ${error.message}`);
+          next(new Error("No autorizado"));
+        },
+      );
+    });
+  }
 
-      const secret = getJwtSecret(this.configService);
+  private async autenticar(client: ChatSocket): Promise<void> {
+    const token = this.extraerToken(client);
+    if (!token) throw new Error("sin token");
 
-      const payload = await this.jwtService.verifyAsync<JwtPayload>(token, { secret });
-      const user = await this.authRepository.findUserById(payload.sub);
-
-      if (!user || user.estado !== "activo" || user.eliminadoEn !== null) {
-        this.logger.warn(`Conexión rechazada (usuario inactivo): sub=${payload.sub}`);
-        client.disconnect();
-        return;
-      }
-
-      const roles = await this.authRepository.findUserRoles(user.id);
-      const activeRole = roles.find((r) => r.rolId === payload.roleId);
-      const authUser: AuthenticatedUser = {
-        id: user.id,
-        username: user.nombreUsuario,
-        roleId: payload.roleId,
-        role: activeRole?.nombre ?? payload.role,
-        personaId: user.personaId,
-      };
-
-      client.data.user = authUser;
-      this.logger.log(`Cliente conectado a /chat-aula: ${authUser.username} (${client.id})`);
-    } catch (error) {
-      this.logger.warn(`Error de autenticación WebSocket: ${(error as Error).message}`);
-      client.disconnect();
+    const secret = getJwtSecret(this.configService);
+    const payload = await this.jwtService.verifyAsync<JwtPayload>(token, { secret });
+    if (await this.authRepository.isSessionClosed(hashSha256(token))) {
+      throw new Error("la sesión fue cerrada");
     }
+    const user = await this.authRepository.findUserById(payload.sub);
+    if (!user || user.estado !== "activo" || user.eliminadoEn !== null) {
+      throw new Error("usuario inactivo");
+    }
+
+    const roles = await this.authRepository.findUserRoles(user.id);
+    const activeRole = roles.find((r) => r.rolId === payload.roleId);
+    client.data.user = {
+      id: user.id,
+      username: user.nombreUsuario,
+      roleId: payload.roleId,
+      role: activeRole?.nombre ?? payload.role,
+      personaId: user.personaId,
+    };
   }
 
   handleDisconnect(client: ChatSocket) {
@@ -111,8 +116,7 @@ export class ChatAulaGateway implements OnGatewayConnection, OnGatewayDisconnect
       return { ok: false, mensaje: "Curso no encontrado" };
     }
 
-    const esDirectivo = ["Administrador", "Director", "Subdirector"].includes(user.role);
-    let tieneAcceso = esDirectivo;
+    let tieneAcceso = this.esDirectivo(user.role);
     if (!tieneAcceso && curso.docenteId) {
       const docenteId = await this.aulaRepository.findDocenteIdPorPersona(user.personaId);
       tieneAcceso = docenteId === curso.docenteId;
@@ -149,13 +153,37 @@ export class ChatAulaGateway implements OnGatewayConnection, OnGatewayDisconnect
   }
 
   /**
-   * Emite un mensaje nuevo a todos los usuarios conectados en la sala del curso.
+   * Emite un mensaje nuevo a quienes siguen participando del curso; quien dejó de hacerlo
+   * (por ejemplo, un estudiante retirado) sale de la sala.
    */
-  emitirNuevoMensaje(cursoSeccionId: string, mensaje: MensajeChatFila) {
+  async emitirNuevoMensaje(cursoSeccionId: string, mensaje: MensajeChatFila): Promise<void> {
     if (!this.server) return;
     const roomName = `curso_${cursoSeccionId}`;
-    this.server.to(roomName).emit("chat:nuevo_mensaje", mensaje);
-    this.logger.log(`Mensaje emitido vía WebSocket a ${roomName} (id: ${mensaje.id})`);
+    try {
+      const conectados = await this.server.in(roomName).fetchSockets();
+      if (conectados.length === 0) return;
+      const curso = await this.aulaRepository.findCurso(cursoSeccionId);
+      if (!curso) return;
+      const [estudiantes, docente] = await Promise.all([
+        this.aulaRepository.usuariosConMatriculaActiva(curso.seccionId),
+        this.aulaRepository.obtenerDocenteUsuarioId(cursoSeccionId),
+      ]);
+      const participantes = new Set([...estudiantes, docente]);
+      for (const socket of conectados) {
+        const user = (socket.data as SocketData).user;
+        if (user && (participantes.has(user.id) || this.esDirectivo(user.role))) {
+          socket.emit("chat:nuevo_mensaje", mensaje);
+        } else {
+          socket.leave(roomName);
+        }
+      }
+    } catch (error) {
+      this.logger.error(`No se pudo emitir a ${roomName}: ${(error as Error).message}`);
+    }
+  }
+
+  private esDirectivo(rol: string): boolean {
+    return (ROLES_SEGUIMIENTO_MATERIALES as readonly string[]).includes(rol);
   }
 
   /**

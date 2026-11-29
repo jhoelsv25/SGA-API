@@ -263,6 +263,26 @@ export class AulaEntregasRepository {
       .orderBy(asc(personas.apellidoPaterno), asc(personas.nombres));
   }
 
+  async usuarioDeMatricula(matriculaId: string): Promise<string | null> {
+    const [fila] = await this.db
+      .select({ usuarioId: usuarios.id })
+      .from(matriculas)
+      .innerJoin(estudiantes, eq(estudiantes.id, matriculas.estudianteId))
+      .innerJoin(usuarios, eq(usuarios.personaId, estudiantes.personaId))
+      .where(and(eq(matriculas.id, matriculaId), isNull(usuarios.eliminadoEn)))
+      .limit(1);
+    return fila?.usuarioId ?? null;
+  }
+
+  async valorDeVariable(codigo: string): Promise<string | null> {
+    const [fila] = await this.db
+      .select({ valor: variablesSistema.valor })
+      .from(variablesSistema)
+      .where(and(eq(variablesSistema.codigo, codigo), eq(variablesSistema.vigente, true)))
+      .limit(1);
+    return fila?.valor ?? null;
+  }
+
   async obtenerPesosVariables(): Promise<Record<TipoTarea, number>> {
     const vars = await this.db
       .select({ codigo: variablesSistema.codigo, valor: variablesSistema.valor })

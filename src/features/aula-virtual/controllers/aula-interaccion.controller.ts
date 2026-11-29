@@ -184,7 +184,7 @@ export class AulaInteraccionController {
       usuario,
       archivo,
     );
-    this.chatGateway.emitirNuevoMensaje(cursoSeccionId, mensaje);
+    void this.chatGateway.emitirNuevoMensaje(cursoSeccionId, mensaje);
     return mensaje;
   }
 

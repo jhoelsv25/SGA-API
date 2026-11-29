@@ -2,6 +2,7 @@ import {
   calcularNotaDeIntentos,
   calcularNotaFinalPonderada,
   convertirNotaALiteral,
+  puedeVerRespuestasCorrectas,
   evaluarIntentoPreguntas,
   puedenRevelarseRespuestas,
   validarExtensionArchivo,
@@ -255,5 +256,48 @@ describe("tarea-reglas.util (RF-016)", () => {
       expect(convertirNotaALiteral(10.5)).toBe("C");
       expect(convertirNotaALiteral(0)).toBe("C");
     });
+  });
+});
+
+describe("puedeVerRespuestasCorrectas (CP-RF016-16)", () => {
+  const tarea = {
+    revelarRespuestas: "al_terminar_intentos" as const,
+    intentosMaximos: 1,
+    fechaLimite: "2027-05-20T10:00:00Z",
+    permiteEntregaTardia: false,
+  };
+  const antes = "2027-05-10T10:00:00Z";
+  const despues = "2027-05-21T10:00:00Z";
+
+  it("no revela mientras el último intento sigue abierto", () => {
+    expect(puedeVerRespuestasCorrectas(tarea, [{ estado: "en_progreso" }], antes)).toBe(false);
+    expect(
+      puedeVerRespuestasCorrectas(
+        { ...tarea, revelarRespuestas: "inmediato" },
+        [{ estado: "en_progreso" }],
+        antes,
+      ),
+    ).toBe(false);
+  });
+
+  it("revela al enviar el último intento", () => {
+    expect(puedeVerRespuestasCorrectas(tarea, [{ estado: "calificada" }], antes)).toBe(true);
+  });
+
+  it("con «inmediato» exige al menos un intento enviado", () => {
+    const inmediata = { ...tarea, revelarRespuestas: "inmediato" as const };
+    expect(puedeVerRespuestasCorrectas(inmediata, [], antes)).toBe(false);
+    expect(puedeVerRespuestasCorrectas(inmediata, [{ estado: "calificada" }], antes)).toBe(true);
+  });
+
+  it("un intento que quedó abierto no bloquea cuando ya no se aceptan envíos", () => {
+    expect(puedeVerRespuestasCorrectas(tarea, [{ estado: "en_progreso" }], despues)).toBe(true);
+    expect(
+      puedeVerRespuestasCorrectas(
+        { ...tarea, permiteEntregaTardia: true },
+        [{ estado: "en_progreso" }],
+        despues,
+      ),
+    ).toBe(false);
   });
 });

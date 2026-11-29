@@ -10,7 +10,12 @@ import { AuditService } from "../../../common/services/audit.service";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
-import { CARPETA_INTERACCION, MENSAJES_INTERACCION, type TipoModeracion } from "../constants";
+import {
+  CARPETA_INTERACCION,
+  MENSAJES_AULA_VIRTUAL,
+  MENSAJES_INTERACCION,
+  type TipoModeracion,
+} from "../constants";
 import type {
   CrearComentarioDto,
   CrearPublicacionDto,
@@ -29,6 +34,7 @@ import type {
 } from "../interfaces";
 import { AulaVirtualRepository } from "../repositories";
 import {
+  esEnlaceValido,
   estaDentroDePlazoEdicion,
   validarFormatoAdjuntoInteraccion,
   validarMotivoOcultamiento,
@@ -120,7 +126,8 @@ export class AulaInteraccionService {
     }
 
     let adjuntoUrl = pub.adjuntoUrl;
-    if (archivo || dto.enlaceAdjunto !== undefined) {
+    const cambiaEnlace = dto.enlaceAdjunto !== undefined && dto.enlaceAdjunto !== pub.adjuntoUrl;
+    if (archivo || cambiaEnlace) {
       adjuntoUrl = await this.guardarAdjuntoInteraccion(archivo, dto.enlaceAdjunto);
     }
 
@@ -180,7 +187,11 @@ export class AulaInteraccionService {
     if (!pub) throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
 
     const curso = await this.ctx.requerirCurso(pub.cursoSeccionId);
-    await this.ctx.verificarParticipante(curso, usuario, true);
+    const participante = await this.ctx.verificarParticipante(curso, usuario, true);
+    const revisaOcultos = participante.esDocente || this.ctx.esRolDeSeguimiento(usuario);
+    if (!pub.vigente && !revisaOcultos) {
+      throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
+    }
     return this.repository.listarComentarios(publicacionId, false);
   }
 
@@ -196,6 +207,9 @@ export class AulaInteraccionService {
     const curso = await this.ctx.requerirCurso(pub.cursoSeccionId);
     await this.ctx.verificarParticipante(curso, usuario);
     await this.ctx.verificarAnioAbierto(pub.cursoSeccionId);
+    if (!pub.vigente) {
+      throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
+    }
 
     const validacionTexto = validarTextoOAdjunto(dto.contenido, false);
     if (!validacionTexto.valido) throw new BadRequestException(validacionTexto.mensaje);
@@ -272,7 +286,8 @@ export class AulaInteraccionService {
     archivo?: Express.Multer.File,
   ): Promise<MensajeChatFila> {
     const curso = await this.ctx.requerirCurso(cursoSeccionId);
-    await this.ctx.verificarParticipante(curso, usuario, true);
+    // Escriben solo el docente asignado y los estudiantes; Dirección únicamente lee.
+    await this.ctx.verificarParticipante(curso, usuario);
     await this.ctx.verificarAnioAbierto(cursoSeccionId);
 
     const adjuntoUrl = await this.guardarAdjuntoInteraccion(archivo, dto.enlaceAdjunto);
@@ -412,8 +427,12 @@ export class AulaInteraccionService {
       const guardado = await this.ctx.guardarArchivoLocal(CARPETA_INTERACCION, archivo, true);
       return guardado.url;
     }
-    if (enlace && enlace.trim().length > 0) return enlace.trim();
-    return null;
+    const direccion = enlace?.trim();
+    if (!direccion) return null;
+    if (!esEnlaceValido(direccion)) {
+      throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ENLACE_INVALIDO);
+    }
+    return direccion;
   }
 
   private async avisarPublicacionMuro(

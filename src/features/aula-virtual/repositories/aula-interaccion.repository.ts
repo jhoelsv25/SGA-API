@@ -246,10 +246,12 @@ export class AulaInteraccionRepository {
       condiciones.push(eq(mensajesChat.vigente, true));
     }
 
-    return this.consultaMensajesChat()
+    // Los últimos mensajes, devueltos en orden de envío.
+    const recientes = await this.consultaMensajesChat()
       .where(and(...condiciones))
-      .orderBy(asc(mensajesChat.enviadoEn))
+      .orderBy(desc(mensajesChat.enviadoEn))
       .limit(limite);
+    return recientes.reverse();
   }
 
   async obtenerMensajeChat(id: string): Promise<MensajeChatFila | null> {

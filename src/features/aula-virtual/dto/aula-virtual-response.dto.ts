@@ -99,6 +99,8 @@ export interface SolicitudCambioResponse {
   solicitadoEn: string;
   resueltoEn: string | null;
   respuesta: string | null;
+  /** El usuario que consulta puede aprobar o rechazar esta solicitud. */
+  puedeResolver: boolean;
 }
 
 export interface SeguimientoFilaResponse {

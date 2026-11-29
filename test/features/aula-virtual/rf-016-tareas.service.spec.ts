@@ -162,6 +162,7 @@ describe("RF-016: Aula Virtual - Tareas, Entregas y Calificación", () => {
         proyecto: 15,
       }),
       usuariosEstudiantesDeSeccion: jest.fn().mockResolvedValue(["u-est1", "u-est2"]),
+      usuarioDeMatricula: jest.fn().mockResolvedValue("u-est1"),
       findEntregasDeTarea: jest.fn().mockResolvedValue([]),
     };
 
@@ -504,6 +505,153 @@ describe("RF-016: Aula Virtual - Tareas, Entregas y Calificación", () => {
       });
       expect(Buffer.isBuffer(buffer)).toBe(true);
       expect(buffer.length).toBeGreaterThan(100);
+    });
+  });
+
+  describe("Avisos, cierre y entrega", () => {
+    const abierta = (parcial: Partial<TareaConPreguntas> = {}) =>
+      tareaEjemplo({ estado: "publicada", fechaLimite: "2099-08-01T10:00:00Z", ...parcial });
+
+    it("el aviso de calificación llega a la cuenta del estudiante (CP-RF016-22)", async () => {
+      await service.calificarEntrega(docente, "ent-1", { nota: 14 });
+
+      expect(repo.usuarioDeMatricula).toHaveBeenCalledWith("mat-1");
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({ usuarioId: "u-est1" }),
+      );
+    });
+
+    it("el aviso de la calificación directa llega al estudiante", async () => {
+      await service.calificarDirecto(docente, "tar-1", { matriculaId: "mat-1", nota: 13 });
+
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({ usuarioId: "u-est1" }),
+      );
+    });
+
+    it("al cerrar con 0 registra un texto cuando no hubo nada entregado (CP-RF016-21)", async () => {
+      repo.findTarea!.mockResolvedValue(abierta());
+
+      await service.cerrarTarea(docente, "tar-1", { asignarCeroSinEntrega: true });
+
+      expect(repo.guardarEntrega).toHaveBeenCalledWith(
+        expect.objectContaining({ nota: 0, texto: "Sin entrega al cierre del plazo." }),
+      );
+    });
+
+    it("al cerrar con 0 conserva el borrador del estudiante", async () => {
+      repo.findTarea!.mockResolvedValue(abierta());
+      repo.findEntregasDeEstudiante!.mockResolvedValue([
+        { id: "ent-1", intento: 1, estado: "borrador", texto: "Mi avance" },
+      ]);
+
+      await service.cerrarTarea(docente, "tar-1", { asignarCeroSinEntrega: true });
+
+      expect(repo.guardarEntrega).toHaveBeenCalledWith(
+        expect.objectContaining({ nota: 0, texto: undefined }),
+      );
+    });
+
+    it("al cerrar con 0 no castiga una entrega devuelta", async () => {
+      repo.findTarea!.mockResolvedValue(abierta());
+      repo.findEntregasDeEstudiante!.mockResolvedValue([
+        { id: "ent-1", intento: 1, estado: "devuelta", texto: "Mi trabajo" },
+      ]);
+
+      await service.cerrarTarea(docente, "tar-1", { asignarCeroSinEntrega: true });
+
+      expect(repo.guardarEntrega).not.toHaveBeenCalled();
+    });
+
+    it.each(["@example.com/x", "javascript:alert(1)", "//example.com"])(
+      "rechaza el enlace %s (CP-RF016-12)",
+      async (enlaceUrl) => {
+        repo.findTarea!.mockResolvedValue(abierta());
+
+        await expect(service.entregarTarea(estudiante, "tar-1", { enlaceUrl })).rejects.toThrow(
+          "Ingrese un enlace válido",
+        );
+        expect(repo.guardarEntrega).not.toHaveBeenCalled();
+      },
+    );
+
+    it("al reenviar sin archivo nuevo conserva el anterior", async () => {
+      repo.findTarea!.mockResolvedValue(abierta());
+      repo.findEntregaActiva!.mockResolvedValue({
+        id: "ent-1",
+        intento: 1,
+        estado: "devuelta",
+        archivoUrl: "/uploads/materiales/a.pdf",
+        archivoNombre: "informe.pdf",
+        archivoTamanoBytes: 10,
+      });
+
+      await service.entregarTarea(estudiante, "tar-1", { texto: "Corregido" });
+
+      expect(repo.guardarEntrega).toHaveBeenCalledWith(
+        expect.objectContaining({
+          archivoUrl: "/uploads/materiales/a.pdf",
+          archivoNombre: "informe.pdf",
+        }),
+      );
+    });
+
+    it("rechaza un puntaje mayor al de la pregunta", async () => {
+      repo.findTarea!.mockResolvedValue(
+        tareaEjemplo({
+          tipo: "examen",
+          preguntas: [
+            {
+              id: "p1",
+              tareaId: "tar-1",
+              enunciado: "Explique",
+              tipo: "respuesta_corta",
+              puntaje: 5,
+              orden: 1,
+              opciones: [],
+            },
+          ],
+        }),
+      );
+
+      await expect(
+        service.calificarEntrega(docente, "ent-1", {
+          calificacionesPreguntas: { p1: { puntajeObtenido: 6 } },
+        }),
+      ).rejects.toThrow("El puntaje de la pregunta debe estar entre 0 y 5.");
+      expect(repo.calificarEntrega).not.toHaveBeenCalled();
+    });
+
+    it("con un intento abierto no muestra respuestas ni puntajes (CP-RF016-16)", async () => {
+      repo.findTarea!.mockResolvedValue(
+        abierta({
+          tipo: "examen",
+          preguntas: [
+            {
+              id: "p1",
+              tareaId: "tar-1",
+              enunciado: "¿2+2?",
+              tipo: "opcion_unica",
+              puntaje: 20,
+              orden: 1,
+              opciones: [{ id: "o1", texto: "4", esCorrecta: true, orden: 1 }],
+            },
+          ],
+        }),
+      );
+      repo.findEntregasDeEstudiante!.mockResolvedValue([
+        {
+          id: "ent-1",
+          intento: 1,
+          estado: "en_progreso",
+          respuestas: { p1: { respuesta: "o1", esCorrecta: true, puntajeObtenido: 20 } },
+        },
+      ]);
+
+      const detalle = await service.obtenerDetalleTarea(estudiante, "tar-1");
+
+      expect(detalle.preguntas?.[0].opciones?.[0]).not.toHaveProperty("esCorrecta", true);
+      expect(detalle.miEntrega?.respuestas).toEqual({ p1: { respuesta: "o1" } });
     });
   });
 });

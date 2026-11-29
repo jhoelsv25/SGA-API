@@ -248,24 +248,10 @@ export class ActualizarTareaDto {
 }
 
 export class CrearEntregaDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({ description: "Enlace http:// o https://. El archivo se envía aparte." })
   @IsOptional()
   @IsString()
-  archivoUrl?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
-  archivoNombre?: string;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsInt()
-  archivoTamanoBytes?: number;
-
-  @ApiPropertyOptional()
-  @IsOptional()
-  @IsString()
+  @MaxLength(1000)
   enlaceUrl?: string;
 
   @ApiPropertyOptional()

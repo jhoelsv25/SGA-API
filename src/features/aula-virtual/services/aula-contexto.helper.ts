@@ -28,7 +28,7 @@ import type {
   UnidadFila,
 } from "../interfaces";
 import { AulaVirtualRepository } from "../repositories";
-import { estadoPlazo, validarAnioParaInteraccion } from "../utils";
+import { estadoPlazo, validarAnioParaInteraccion, conZonaDelColegio } from "../utils";
 
 /**
  * Helper compartido para validaciones de contexto (año académico, periodo, curso,
@@ -218,7 +218,8 @@ export class AulaContextoHelper {
       vigente: material.vigente,
       fechaProgramada: material.fechaProgramada,
       fechaCongelada: material.fechaCongelada,
-      publicadoEn: material.publicadoEn,
+      // Se guarda en la hora del colegio: se entrega con su zona para que no se corra.
+      publicadoEn: conZonaDelColegio(material.publicadoEn),
       plazo:
         material.esPlanificado && material.fechaProgramada
           ? estadoPlazo(material.fechaProgramada, material.publicadoEn, hoy)

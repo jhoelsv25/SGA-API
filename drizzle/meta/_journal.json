@@ -358,6 +358,13 @@
       "when": 1795833057925,
       "tag": "0051_rf026_tablas_del_sistema",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795935600000,
+      "tag": "0052_rf015_aprobadores_cambio_fecha",
+      "breakpoints": true
     }
   ]
 }

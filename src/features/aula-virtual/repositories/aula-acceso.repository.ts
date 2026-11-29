@@ -359,6 +359,23 @@ export class AulaAccesoRepository {
     return filas.map((fila) => fila.id);
   }
 
+  /** Usuarios de la sección que hoy pueden entrar al aula (los retirados quedan fuera). */
+  async usuariosConMatriculaActiva(seccionId: string): Promise<string[]> {
+    const filas = await this.db
+      .selectDistinct({ id: usuarios.id })
+      .from(matriculas)
+      .innerJoin(estudiantes, eq(estudiantes.id, matriculas.estudianteId))
+      .innerJoin(usuarios, eq(usuarios.personaId, estudiantes.personaId))
+      .where(
+        and(
+          eq(matriculas.seccionId, seccionId),
+          inArray(matriculas.estado, ["matriculado", "vigente"]),
+          isNull(usuarios.eliminadoEn),
+        ),
+      );
+    return filas.map((fila) => fila.id);
+  }
+
   async obtenerAnioPorCursoSeccion(
     cursoSeccionId: string,
   ): Promise<{ id: string; anio: number; estado: string } | null> {

@@ -219,12 +219,12 @@ export class IndicadoresCalculoRepository implements IIndicadoresCalculoReposito
         publicadosATiempo: sql<number>`COALESCE(COUNT(*) FILTER (
           WHERE ${materiales.esPlanificado} = true
             AND ${materiales.publicadoEn} IS NOT NULL
-            AND (${materiales.publicadoEn} AT TIME ZONE 'America/Lima')::date <= ${materiales.fechaProgramada}
+            AND (${materiales.publicadoEn})::date <= ${materiales.fechaProgramada}
         ), 0)::int`,
         publicadosFueraDePlazo: sql<number>`COALESCE(COUNT(*) FILTER (
           WHERE ${materiales.esPlanificado} = true
             AND ${materiales.publicadoEn} IS NOT NULL
-            AND (${materiales.publicadoEn} AT TIME ZONE 'America/Lima')::date > ${materiales.fechaProgramada}
+            AND (${materiales.publicadoEn})::date > ${materiales.fechaProgramada}
         ), 0)::int`,
         pendientes: sql<number>`COALESCE(COUNT(*) FILTER (
           WHERE ${materiales.esPlanificado} = true

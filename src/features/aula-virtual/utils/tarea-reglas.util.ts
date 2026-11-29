@@ -225,7 +225,7 @@ export function puedenRevelarseRespuestas(
 ): boolean {
   switch (politica) {
     case "inmediato":
-      return true;
+      return intentoActual > 0;
     case "nunca":
       return false;
     case "despues_fecha_limite":
@@ -308,4 +308,48 @@ export function convertirNotaALiteral(nota: number): "AD" | "A" | "B" | "C" {
   if (red >= 14) return "A";
   if (red >= 11) return "B";
   return "C";
+}
+
+/**
+ * Visibilidad para quien consulta su tarea: cuentan solo los intentos ya enviados y nunca se
+ * revela mientras haya un intento abierto que todavía se pueda enviar (CP-RF016-16).
+ */
+export function puedeVerRespuestasCorrectas(
+  tarea: {
+    revelarRespuestas: RevelarRespuestas;
+    intentosMaximos: number;
+    fechaLimite: string;
+    permiteEntregaTardia: boolean;
+  },
+  intentos: ReadonlyArray<{ estado: string }>,
+  ahoraIso: string = new Date().toISOString(),
+): boolean {
+  const abierto = intentos.some((intento) => intento.estado === "en_progreso");
+  const aceptaEnvios = tarea.permiteEntregaTardia || !esPosterior(ahoraIso, tarea.fechaLimite);
+  if (abierto && aceptaEnvios) return false;
+  const enviados = intentos.filter((intento) => intento.estado !== "en_progreso").length;
+  return puedenRevelarseRespuestas(
+    tarea.revelarRespuestas,
+    enviados,
+    tarea.intentosMaximos,
+    tarea.fechaLimite,
+    ahoraIso,
+  );
+}
+
+/** Quita de la entrega qué preguntas se acertaron y cuánto puntaje dio cada una. */
+export function ocultarCalificacionPorPregunta<
+  T extends { respuestas: Record<string, unknown> | null },
+>(entrega: T): T {
+  if (!entrega.respuestas) return entrega;
+  const respuestas = Object.fromEntries(
+    Object.entries(entrega.respuestas).map(([preguntaId, valor]) => {
+      if (!valor || typeof valor !== "object" || Array.isArray(valor)) return [preguntaId, valor];
+      const visibles = Object.entries(valor).filter(
+        ([campo]) => campo !== "esCorrecta" && campo !== "puntajeObtenido",
+      );
+      return [preguntaId, Object.fromEntries(visibles)];
+    }),
+  );
+  return { ...entrega, respuestas };
 }

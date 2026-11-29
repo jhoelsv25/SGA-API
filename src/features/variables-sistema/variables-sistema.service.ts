@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
-import { ERROR_MESSAGES } from "./constants";
-import { UpdateVariableDto, VariableSistemaResponseDto } from "./dto";
+import { ERROR_MESSAGES, PREFIJO_PESO_NOTA, TIPOS_PESO_NOTA } from "./constants";
+import { PesosNotaDto, UpdateVariableDto, VariableSistemaResponseDto } from "./dto";
 import { VariablesSistemaRepository } from "./repositories";
 
 @Injectable()
@@ -126,6 +126,61 @@ export class VariablesSistemaService {
     });
 
     return created;
+  }
+
+  /** Guarda los cuatro pesos de la nota a la vez; solo versiona los que cambian. */
+  async actualizarPesosNota(
+    dto: PesosNotaDto,
+    actorId: string,
+    ip?: string,
+  ): Promise<VariableSistemaResponseDto[]> {
+    const motivo = dto.motivoCambio?.trim();
+    if (!motivo) throw new BadRequestException(ERROR_MESSAGES.MOTIVO_REQUERIDO);
+
+    const suma = TIPOS_PESO_NOTA.reduce((total, tipo) => total + dto[tipo], 0);
+    if (Math.abs(suma - 100) > 0.001) {
+      throw new BadRequestException(ERROR_MESSAGES.PESOS_SUMA_100);
+    }
+
+    const cambios: { actual: VariableSistemaResponseDto; valor: string }[] = [];
+    for (const tipo of TIPOS_PESO_NOTA) {
+      const actual = await this.getByCodigo(`${PREFIJO_PESO_NOTA}${tipo}`);
+      if (!actual.editable) throw new BadRequestException(ERROR_MESSAGES.VARIABLE_NO_EDITABLE);
+      if (Number(actual.valor) === dto[tipo]) continue;
+      this.validarRango(actual.valorMinimo, actual.valorMaximo, dto[tipo]);
+      cambios.push({ actual, valor: String(dto[tipo]) });
+    }
+
+    const creadas = await this.repository.crearVersiones(
+      cambios.map(({ actual, valor }) => ({
+        variableActualId: actual.id,
+        codigo: actual.codigo,
+        descripcion: actual.descripcion,
+        modulo: actual.modulo,
+        tipo: actual.tipo,
+        valor,
+        unidad: actual.unidad,
+        valorMinimo: actual.valorMinimo,
+        valorMaximo: actual.valorMaximo,
+        editable: actual.editable,
+        cargaEnAplicacion: actual.cargaEnAplicacion,
+        motivoCambio: motivo,
+        actualizadoPorId: actorId,
+      })),
+    );
+
+    for (const [indice, creada] of creadas.entries()) {
+      await this.auditService.log({
+        usuarioId: actorId,
+        accion: "actualizar",
+        tabla: "variables_sistema",
+        registroId: String(creada.id),
+        valorAnterior: { codigo: creada.codigo, valor: cambios[indice].actual.valor },
+        valorNuevo: { codigo: creada.codigo, valor: creada.valor, motivo },
+        direccionIp: ip,
+      });
+    }
+    return creadas;
   }
 
   private validarTipo(tipo: string, valor: string): void {
