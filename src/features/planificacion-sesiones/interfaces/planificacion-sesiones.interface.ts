@@ -124,3 +124,12 @@ export interface DatosGuardarPlanificacion {
   competencias: Omit<CompetenciaPlanificada, "orden">[];
   momentos: MomentoPlanificado[];
 }
+
+/** Elementos del catálogo curricular que se dan de alta y de baja (RF-026). */
+export type NivelCurricular = "competencia" | "capacidad" | "enfoque" | "valor";
+
+export type NuevoElementoCurricular = { nombre: string } & (
+  | { nivel: "competencia"; areaId: string | null }
+  | { nivel: "enfoque" }
+  | { nivel: "capacidad" | "valor"; padreId: string }
+);

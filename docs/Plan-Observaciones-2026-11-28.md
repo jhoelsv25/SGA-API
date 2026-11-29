@@ -3,7 +3,7 @@
 Fuente: «corregir las obseviaon en sga.pdf» (13 páginas). La numeración respeta la del documento;
 el 18 aparece dos veces (18a y 18b).
 
-**Estado:** aprobado el 2026-11-28 con las respuestas de abajo. Fase 1 programada y revisada en Google Chrome el 2026-11-28 (rama `fix/observaciones-fase-1`). Por probar con datos reales: aviso de permiso de la cámara (1) y carga de libretas con un bimestre programado (11). Fase 2 (obs. 4, 5 y 6) programada y revisada en Google Chrome el 2026-11-28: `RF-024` V3 y migración 0050 aplicada en la base de pruebas.
+**Estado:** aprobado el 2026-11-28 con las respuestas de abajo. Fase 1 programada y revisada en Google Chrome el 2026-11-28 (rama `fix/observaciones-fase-1`). Por probar con datos reales: aviso de permiso de la cámara (1) y carga de libretas con un bimestre programado (11). Fase 2 (obs. 4, 5 y 6) programada y revisada en Google Chrome el 2026-11-28: `RF-024` V3 y migración 0050 aplicada en la base de pruebas. Fase 5 (obs. 10, 21 y 22) programada y revisada en Google Chrome el 2026-11-28: `RF-026` V1 y migración 0051 aplicada en la base de pruebas.
 
 Tamaño: **S** menos de medio día · **M** uno o dos días · **L** más de dos días (referencial).
 

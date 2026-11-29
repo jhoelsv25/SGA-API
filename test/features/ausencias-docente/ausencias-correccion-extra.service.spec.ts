@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { ConflictException } from "@nestjs/common";
 import { AuditService } from "@/common/services/audit.service";
 import { MENSAJES_AUSENCIA } from "@/features/ausencias-docente/constants";
@@ -79,6 +80,7 @@ describe("RF-012: AusenciasCorreccionService - Pruebas defensivas (HU2 - Extra)"
     service = new AusenciasCorreccionService(
       repo as unknown as AusenciasDocenteRepository,
       audit as unknown as AuditService,
+      catalogosFake(),
     );
   });
 

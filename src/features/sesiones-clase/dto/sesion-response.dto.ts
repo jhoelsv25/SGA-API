@@ -160,6 +160,7 @@ export class ResolucionJustificacionDto {
 export class MotivoJustificacionDto {
   @ApiProperty() codigo!: string;
   @ApiProperty() etiqueta!: string;
+  @ApiProperty({ description: "Se puede elegir hoy (RF-026)" }) disponible!: boolean;
   @ApiProperty() requiereDocumento!: boolean;
   @ApiProperty() requiereObservacion!: boolean;
   @ApiPropertyOptional({ nullable: true, description: "Aviso de la norma para este motivo" })

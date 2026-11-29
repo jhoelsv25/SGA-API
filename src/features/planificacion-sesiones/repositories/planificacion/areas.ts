@@ -1,3 +1,5 @@
+import { fechaHoyLima } from "../../../../common/utils/fecha-lima.util";
+import { estaDisponible } from "../../../catalogos/utils";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   areasCurriculares,
@@ -26,21 +28,19 @@ export async function competencias(deps: PlanificacionSesionesRepositoryDeps, ar
       nombre: competenciasCurriculares.nombre,
       areaId: competenciasCurriculares.areaId,
       areaCodigo: areasCurriculares.codigo,
+      activo: competenciasCurriculares.activo,
     })
     .from(competenciasCurriculares)
     .leftJoin(areasCurriculares, eq(areasCurriculares.id, competenciasCurriculares.areaId))
-    .where(
-      and(
-        eq(competenciasCurriculares.activo, true),
-        areaCodigo ? eq(areasCurriculares.codigo, areaCodigo) : undefined,
-      ),
-    )
+    .where(areaCodigo ? eq(areasCurriculares.codigo, areaCodigo) : undefined)
     .orderBy(asc(competenciasCurriculares.numero));
   if (competencias.length === 0) return [];
   const capacidades = await deps.db
     .select({
+      id: capacidadesCurriculares.id,
       competenciaId: capacidadesCurriculares.competenciaId,
       nombre: capacidadesCurriculares.nombre,
+      activo: capacidadesCurriculares.activo,
     })
     .from(capacidadesCurriculares)
     .where(
@@ -50,10 +50,15 @@ export async function competencias(deps: PlanificacionSesionesRepositoryDeps, ar
       ),
     )
     .orderBy(asc(capacidadesCurriculares.orden));
-  return competencias.map((c) => ({
-    ...c,
-    capacidades: capacidades.filter((x) => x.competenciaId === c.id).map((x) => x.nombre),
-  }));
+  // Van todas, también las de baja, para nombrar lo ya planificado; `capacidades` solo las activas
+  return competencias.map((c) => {
+    const propias = capacidades.filter((x) => x.competenciaId === c.id);
+    return {
+      ...c,
+      capacidades: propias.filter((x) => x.activo).map((x) => x.nombre),
+      todasLasCapacidades: propias.map(({ id, nombre, activo }) => ({ id, nombre, activo })),
+    };
+  });
 }
 
 export async function competenciasPorIds(deps: PlanificacionSesionesRepositoryDeps, ids: string[]) {
@@ -164,8 +169,10 @@ export async function enfoques(deps: PlanificacionSesionesRepositoryDeps) {
     .select({
       enfoqueId: enfoquesTransversales.id,
       enfoque: enfoquesTransversales.nombre,
+      enfoqueActivo: enfoquesTransversales.activo,
       valorId: enfoquesValores.id,
       valor: enfoquesValores.nombre,
+      valorActivo: enfoquesValores.activo,
     })
     .from(enfoquesTransversales)
     .leftJoin(enfoquesValores, eq(enfoquesValores.enfoqueId, enfoquesTransversales.id))
@@ -182,15 +189,22 @@ export async function enfoques(deps: PlanificacionSesionesRepositoryDeps) {
     {
       id: string;
       nombre: string;
-      valores: { id: string; nombre: string; acciones: string[] }[];
+      activo: boolean;
+      valores: { id: string; nombre: string; activo: boolean; acciones: string[] }[];
     }
   >();
   for (const f of filas) {
-    const e = mapa.get(f.enfoqueId) ?? { id: f.enfoqueId, nombre: f.enfoque, valores: [] };
+    const e = mapa.get(f.enfoqueId) ?? {
+      id: f.enfoqueId,
+      nombre: f.enfoque,
+      activo: f.enfoqueActivo,
+      valores: [],
+    };
     if (f.valorId && f.valor) {
       e.valores.push({
         id: f.valorId,
         nombre: f.valor,
+        activo: f.valorActivo ?? true,
         acciones: acciones.filter((a) => a.valorId === f.valorId).map((a) => a.texto),
       });
     }
@@ -199,21 +213,28 @@ export async function enfoques(deps: PlanificacionSesionesRepositoryDeps) {
   return [...mapa.values()];
 }
 
-export function opciones(deps: PlanificacionSesionesRepositoryDeps, tipo?: TipoOpcionCatalogo) {
-  return deps.db
+/** Todas, también las dadas de baja (para nombrar lo ya planificado), con su disponibilidad. */
+export async function opciones(
+  deps: PlanificacionSesionesRepositoryDeps,
+  tipo?: TipoOpcionCatalogo,
+) {
+  const filas = await deps.db
     .select({
       tipo: catalogoSesionOpciones.tipo,
       codigo: catalogoSesionOpciones.codigo,
       nombre: catalogoSesionOpciones.nombre,
+      activo: catalogoSesionOpciones.activo,
+      vigenteDesde: catalogoSesionOpciones.vigenteDesde,
+      vigenteHasta: catalogoSesionOpciones.vigenteHasta,
     })
     .from(catalogoSesionOpciones)
-    .where(
-      and(
-        eq(catalogoSesionOpciones.activo, true),
-        tipo ? eq(catalogoSesionOpciones.tipo, tipo) : undefined,
-      ),
-    )
+    .where(tipo ? eq(catalogoSesionOpciones.tipo, tipo) : undefined)
     .orderBy(asc(catalogoSesionOpciones.tipo), asc(catalogoSesionOpciones.orden));
+  const hoy = fechaHoyLima();
+  return filas.map(({ activo, vigenteDesde, vigenteHasta, ...opcion }) => ({
+    ...opcion,
+    disponible: estaDisponible({ activo, vigenteDesde, vigenteHasta }, hoy),
+  }));
 }
 
 export async function docenteDePersona(

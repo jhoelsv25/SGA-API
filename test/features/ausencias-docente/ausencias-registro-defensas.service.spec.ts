@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import * as fs from "node:fs";
 import { BadRequestException, InternalServerErrorException } from "@nestjs/common";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
@@ -110,6 +111,7 @@ describe("AusenciasDocente - Pruebas defensivas del registro de ausencias", () =
       notificaciones as unknown as NotificacionesService,
       audit as unknown as AuditService,
       anioCls as unknown as AnioLectivoCls,
+      catalogosFake(),
     );
   });
 

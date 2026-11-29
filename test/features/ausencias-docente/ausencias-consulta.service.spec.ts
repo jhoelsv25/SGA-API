@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import { AuditService } from "@/common/services/audit.service";
@@ -165,6 +166,7 @@ describe("RF-012: Consultas, privacidad y descargo docente (HU3 y HU4)", () => {
       notificaciones as unknown as NotificacionesService,
       audit as unknown as AuditService,
       anioCls as unknown as AnioLectivoCls,
+      catalogosFake(),
     );
   });
 

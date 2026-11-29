@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { AuditService } from "@/common/services/audit.service";
 import { AniosAcademicosService } from "@/features/anio-escolar/anios.service";
@@ -133,6 +134,7 @@ describe("RF-011: Registro de sesión de clase", () => {
       anios as unknown as AniosAcademicosService,
       calendario as unknown as CalendarioService,
       audit as unknown as AuditService,
+      catalogosFake(),
     );
   });
 
@@ -415,7 +417,7 @@ describe("RF-011: Registro de sesión de clase", () => {
 
     it("CP-RF011-27: sin motivo no se envía", async () => {
       await expect(
-        service.solicitarJustificacion("ses-1", { motivo: "" as never }, docenteUsuario),
+        service.solicitarJustificacion("ses-1", { motivo: "" }, docenteUsuario),
       ).rejects.toThrow("Elija el motivo de la justificación.");
     });
 
@@ -669,6 +671,7 @@ describe("RF-011: Registro de sesión de clase", () => {
         anios as unknown as AniosAcademicosService,
         calendario as unknown as CalendarioService,
         audit as unknown as AuditService,
+        catalogosFake(),
         undefined,
         undefined,
         notificaciones as unknown as NotificacionesService,
@@ -836,6 +839,7 @@ describe("RF-011: Registro de sesión de clase", () => {
           anios as unknown as AniosAcademicosService,
           calendario as unknown as CalendarioService,
           audit as unknown as AuditService,
+          catalogosFake(),
           undefined,
           undefined,
           undefined,
@@ -955,6 +959,7 @@ describe("RF-011: Registro de sesión de clase", () => {
         anios as unknown as AniosAcademicosService,
         calendario as unknown as CalendarioService,
         audit as unknown as AuditService,
+        catalogosFake(),
         undefined,
         undefined,
         undefined,
@@ -1025,6 +1030,7 @@ describe("RF-011: Registro de sesión de clase", () => {
         anios as unknown as AniosAcademicosService,
         calendario as unknown as CalendarioService,
         audit as unknown as AuditService,
+        catalogosFake(),
         undefined,
         undefined,
         undefined,

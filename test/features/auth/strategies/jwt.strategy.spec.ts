@@ -1,6 +1,7 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Test, TestingModule } from "@nestjs/testing";
+import { hashSha256 } from "@/common/utils";
 import type {
   AuthenticatedUser,
   JwtPayload,
@@ -187,6 +188,7 @@ describe("JwtStrategy (RF-001: Validación de Token y Sesión)", () => {
             roles: [
               { rolId: mockPayload.roleId, nombre: "Docente", esSistema: false, esPrincipal: true },
             ],
+            sesiones: [hashSha256("jwt_de_prueba")],
           });
         }),
         set: jest.fn(),

@@ -1,3 +1,5 @@
+import { CatalogosService } from "@/features/catalogos/catalogos.service";
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { getQueueToken } from "@nestjs/bullmq";
 import { Test, TestingModule } from "@nestjs/testing";
@@ -98,6 +100,7 @@ describe("ImportacionService", () => {
         ApoderadosImportService,
         { provide: PersonasRepository, useValue: mockPersonasRepo },
         { provide: PersonasService, useValue: mockPersonasService },
+        { provide: CatalogosService, useValue: catalogosFake() },
         { provide: EstudiantesRepository, useValue: mockEstudiantesRepo },
         { provide: EstudiantesService, useValue: mockEstudiantesService },
         { provide: DocentesRepository, useValue: mockDocentesRepo },

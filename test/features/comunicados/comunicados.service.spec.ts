@@ -309,4 +309,33 @@ describe("ComunicadosService", () => {
       ).rejects.toThrow(ForbiddenException);
     });
   });
+
+  describe("quién publica (RF-019)", () => {
+    const borrador = {
+      titulo: "Aviso",
+      contenido: "Detalle del aviso",
+      dirigidoA: "apoderados" as const,
+      publicar: false,
+    };
+
+    it.each(["Soporte TI", "Auxiliar", "Apoderado", "Estudiante"])(
+      "%s no puede emitir comunicados",
+      async (rol) => {
+        await expect(service.crear(borrador, { id: "u-1", rol })).rejects.toThrow(
+          ForbiddenException,
+        );
+        expect(repo.insert).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["Administrador", "Director", "Subdirector", "Secretaria"])(
+      "%s sí puede",
+      async (rol) => {
+        repo.insert.mockResolvedValue({ id: "com-1" });
+        await expect(service.crear(borrador, { id: "u-1", rol })).resolves.toEqual(
+          expect.objectContaining({ id: "com-1" }),
+        );
+      },
+    );
+  });
 });

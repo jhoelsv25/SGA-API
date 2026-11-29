@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -25,6 +26,7 @@ export class AusenciasRegistroService {
     private readonly notificacionesService: NotificacionesService,
     private readonly auditService: AuditService,
     private readonly anioLectivoCls: AnioLectivoCls,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   /**
@@ -113,6 +115,8 @@ export class AusenciasRegistroService {
     if (dto.motivo === "otro" && (!dto.observacion || !dto.observacion.trim())) {
       throw new BadRequestException(MENSAJES_AUSENCIA.FALTA_OBSERVACION);
     }
+
+    await this.catalogos.exigirDisponible("motivo_ausencia", dto.motivo);
 
     // 8. Preparar evidencias fotográficas y validar metadatos (CP-RF012-07, 08)
     const { evidencias, nombresArchivos, listaFotos } = prepararEvidenciasParaGuardar(

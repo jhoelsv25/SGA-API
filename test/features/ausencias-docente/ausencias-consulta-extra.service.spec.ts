@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import { AuditService } from "@/common/services/audit.service";
@@ -102,6 +103,7 @@ describe("RF-012: Pruebas adicionales de defensa para AusenciasConsultaService (
       notificaciones as unknown as NotificacionesService,
       audit as unknown as AuditService,
       anioCls as unknown as AnioLectivoCls,
+      catalogosFake(),
     );
   });
 

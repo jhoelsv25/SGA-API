@@ -70,7 +70,8 @@ export class SesionesJustificacionesRepository {
           justificacionComentario: comentario,
           justificacionRevisadaPorId: usuarioId,
           justificacionRevisadaEn: sql`CURRENT_TIMESTAMP`,
-          ...(estado === "aprobada" ? { estado: "justificada" } : {}),
+          // La justificación aprobada quita los minutos que se perdieron por no firmar.
+          ...(estado === "aprobada" ? { estado: "justificada", minutosPerdidos: 0 } : {}),
           actualizadoEn: sql`CURRENT_TIMESTAMP`,
         })
         .where(and(eq(sesionesClase.id, id), eq(sesionesClase.justificacionEstado, "solicitada")))

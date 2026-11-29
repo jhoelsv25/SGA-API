@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import {
   BadRequestException,
   ConflictException,
@@ -140,6 +141,7 @@ describe("RF-012: Registro de ausencias docentes (HU1)", () => {
       notificaciones as unknown as NotificacionesService,
       audit as unknown as AuditService,
       anioCls as unknown as AnioLectivoCls,
+      catalogosFake(),
     );
   });
 

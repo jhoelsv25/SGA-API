@@ -427,6 +427,13 @@ describe("ExportacionService (RF-020: Exportación oficial a Excel y PDF)", () =
       );
     });
 
+    it("sin bimestre pide elegir uno en vez de fallar en la base", async () => {
+      await expect(service.exportarPdf({}, idActorMock, "Director", undefined)).rejects.toThrow(
+        "Seleccione un bimestre para generar el informe en PDF.",
+      );
+      expect(comparacionService.obtenerComparacion).not.toHaveBeenCalled();
+    });
+
     it("debe generar el PDF adecuadamente incluso si no se provee IP", async () => {
       // Dado que se solicita PDF sin IP de cliente
       const query: ExportarIndicadoresQueryDto = {

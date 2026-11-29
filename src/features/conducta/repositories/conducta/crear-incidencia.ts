@@ -1,5 +1,6 @@
-import { and, desc, eq, gte, lte, sql, SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql, SQL } from "drizzle-orm";
 import {
+  docentes,
   estudiantes,
   incidenciasConducta,
   matriculas,
@@ -7,6 +8,7 @@ import {
   periodosAcademicos,
   personas,
   secciones,
+  usuarios,
 } from "@/core/database/schema";
 import { decodeCursor, encodeCursor } from "@/common/utils";
 import { IncidenciaItem } from "../../interfaces";
@@ -146,6 +148,7 @@ export async function eliminarIncidencia(deps: ConductaRepositoryDeps, id: strin
 export async function listarIncidencias(
   deps: ConductaRepositoryDeps,
   dto: QueryIncidenciasDto,
+  visibleParaUsuarioId?: string,
 ): Promise<{ data: IncidenciaItem[]; nextCursor: string | null; hasMore: boolean }> {
   const limit = dto.limit || 20;
 
@@ -162,6 +165,17 @@ export async function listarIncidencias(
 
   const conditions: SQL[] = [];
 
+  if (visibleParaUsuarioId) {
+    const seccionesQueTutora = deps.db
+      .select({ id: secciones.id })
+      .from(secciones)
+      .innerJoin(docentes, eq(docentes.id, secciones.tutorId))
+      .innerJoin(usuarios, eq(usuarios.personaId, docentes.personaId))
+      .where(eq(usuarios.id, visibleParaUsuarioId));
+    conditions.push(
+      sql`(${eq(incidenciasConducta.registradoPorId, visibleParaUsuarioId)} OR ${inArray(matriculas.seccionId, seccionesQueTutora)})`,
+    );
+  }
   if (dto.matriculaId) {
     conditions.push(eq(incidenciasConducta.matriculaId, dto.matriculaId));
   }

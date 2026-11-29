@@ -10,9 +10,10 @@ import {
   MaxLength,
 } from "class-validator";
 import {
-  CODIGOS_MOTIVO_JUSTIFICACION,
   MENSAJES_CONTINGENCIA,
+  MENSAJES_SALIDA_REAL,
   MENSAJES_SESION,
+  SUSTENTO_SALIDA_MAXIMO,
   type MotivoJustificacion,
 } from "../constants";
 
@@ -38,6 +39,18 @@ export class FirmaContingenciaDto {
   @IsNotEmpty({ message: MENSAJES_CONTINGENCIA.FALTA_MOTIVO })
   @MaxLength(500)
   motivo!: string;
+}
+
+export class SalidaRealDto {
+  @ApiProperty({ example: "13:25", description: "Hora en que el docente salió del aula" })
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/, { message: MENSAJES_SALIDA_REAL.HORA_INVALIDA })
+  hora!: string;
+
+  @ApiProperty({ example: "El portero confirma que salió al terminar la clase" })
+  @IsString({ message: MENSAJES_SALIDA_REAL.FALTA_SUSTENTO })
+  @IsNotEmpty({ message: MENSAJES_SALIDA_REAL.FALTA_SUSTENTO })
+  @MaxLength(SUSTENTO_SALIDA_MAXIMO)
+  sustento!: string;
 }
 
 export class TemaSesionDto {
@@ -68,9 +81,10 @@ export class SugerirTemaDto {
 }
 
 export class SolicitarJustificacionDto {
-  @ApiProperty({ enum: CODIGOS_MOTIVO_JUSTIFICACION, example: "descanso_medico" })
+  @ApiProperty({ example: "descanso_medico" })
   @IsString({ message: MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO })
-  @IsIn(CODIGOS_MOTIVO_JUSTIFICACION, { message: MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO })
+  @IsNotEmpty({ message: MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO })
+  @MaxLength(30)
   motivo!: MotivoJustificacion;
 
   @ApiPropertyOptional({ description: "Obligatoria solo con el motivo «Otro»" })
@@ -96,9 +110,10 @@ export class AprobarJustificacionDto {
 }
 
 export class FiltrosBandejaJustificacionesDto {
-  @ApiPropertyOptional({ enum: CODIGOS_MOTIVO_JUSTIFICACION })
+  @ApiPropertyOptional({})
   @IsOptional()
-  @IsIn(CODIGOS_MOTIVO_JUSTIFICACION)
+  @IsString()
+  @MaxLength(30)
   motivo?: MotivoJustificacion;
 
   @ApiPropertyOptional({ description: "true para ver solo las solicitudes vencidas" })
@@ -123,9 +138,10 @@ export class FiltrosHistorialJustificacionesDto {
   @IsIn(["aprobada", "rechazada"])
   estado?: "aprobada" | "rechazada";
 
-  @ApiPropertyOptional({ enum: CODIGOS_MOTIVO_JUSTIFICACION })
+  @ApiPropertyOptional({})
   @IsOptional()
-  @IsIn(CODIGOS_MOTIVO_JUSTIFICACION)
+  @IsString()
+  @MaxLength(30)
   motivo?: MotivoJustificacion;
 
   @ApiPropertyOptional()

@@ -1,7 +1,6 @@
 import {
   IsBoolean,
   IsDateString,
-  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -9,7 +8,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { TIPOS_OBSERVACION, TipoObservacion } from "../constants";
+import { TipoObservacion } from "../constants";
 
 export class CrearObservacionDto {
   @ApiProperty({
@@ -31,10 +30,10 @@ export class CrearObservacionDto {
   @ApiProperty({
     description:
       "Tipo de observación: 'academica' | 'conductual' | 'socioemocional' | 'salud' | 'familiar'",
-    enum: TIPOS_OBSERVACION,
     example: "familiar",
   })
-  @IsIn(TIPOS_OBSERVACION)
+  @IsString()
+  @MaxLength(30)
   @IsNotEmpty()
   tipo!: TipoObservacion;
 

@@ -576,10 +576,6 @@ export const calendarioEventos = pgTable(
       name: "fk_calendario_eventos_usuario",
     }),
     check("ck_calendario_eventos_fechas", sql`fecha_fin >= fecha_inicio`),
-    check(
-      "ck_calendario_eventos_tipo",
-      sql`(tipo)::text = ANY ((ARRAY['feriado'::character varying, 'suspension'::character varying, 'jornada_pedagogica'::character varying, 'reunion'::character varying, 'actividad'::character varying, 'examen'::character varying])::text[])`,
-    ),
   ],
 );
 
@@ -776,10 +772,6 @@ export const apoderados = pgTable(
       foreignColumns: [personas.id],
       name: "fk_apoderados_persona",
     }),
-    check(
-      "ck_apoderados_instruccion",
-      sql`(grado_instruccion IS NULL) OR ((grado_instruccion)::text = ANY ((ARRAY['sin_estudios'::character varying, 'primaria'::character varying, 'secundaria'::character varying, 'tecnica'::character varying, 'universitaria'::character varying, 'posgrado'::character varying])::text[]))`,
-    ),
   ],
 );
 
@@ -1687,10 +1679,6 @@ export const ausenciasSesion = pgTable(
     check("ck_ausencias_sesion_descargo", sql`(descargo IS NULL) OR (descargo_en IS NOT NULL)`),
     check("ck_ausencias_sesion_horas", sql`hora_hasta > hora_desde`),
     check(
-      "ck_ausencias_sesion_motivo",
-      sql`(motivo)::text = ANY ((ARRAY['fuera_del_aula'::character varying, 'desayunando'::character varying, 'servicios_higienicos'::character varying, 'uso_celular'::character varying, 'otro'::character varying])::text[])`,
-    ),
-    check(
       "ck_ausencias_sesion_otro",
       sql`((motivo)::text <> 'otro'::text) OR (observacion IS NOT NULL)`,
     ),
@@ -1934,10 +1922,6 @@ export const observacionesEstudiante = pgTable(
       foreignColumns: [usuarios.id],
       name: "fk_observaciones_registrado_por",
     }),
-    check(
-      "ck_observaciones_tipo",
-      sql`(tipo)::text = ANY ((ARRAY['academica'::character varying, 'conductual'::character varying, 'socioemocional'::character varying, 'salud'::character varying, 'familiar'::character varying])::text[])`,
-    ),
   ],
 );
 
@@ -2738,10 +2722,6 @@ export const estudianteApoderados = pgTable(
       columns: [table.estudianteId, table.apoderadoId],
       name: "pk_estudiante_apoderados",
     }),
-    check(
-      "ck_estudiante_apoderados_parentesco",
-      sql`(parentesco)::text = ANY ((ARRAY['padre'::character varying, 'madre'::character varying, 'abuelo'::character varying, 'abuela'::character varying, 'hermano'::character varying, 'hermana'::character varying, 'tio'::character varying, 'tia'::character varying, 'tutor_legal'::character varying, 'otro'::character varying])::text[])`,
-    ),
   ],
 );
 
@@ -3189,6 +3169,8 @@ export const capacidadesCurriculares = pgTable(
       .references(() => competenciasCurriculares.id),
     orden: smallint().notNull(),
     nombre: varchar({ length: 500 }).notNull(),
+    // RF-026: se da de baja sin borrar
+    activo: boolean().default(true).notNull(),
   },
   (table) => [unique("uq_capacidades_curriculares_orden").on(table.competenciaId, table.orden)],
 );
@@ -3216,6 +3198,8 @@ export const enfoquesTransversales = pgTable(
     id: uuid().defaultRandom().primaryKey().notNull(),
     orden: smallint().notNull(),
     nombre: varchar({ length: 150 }).notNull(),
+    // RF-026: se da de baja sin borrar
+    activo: boolean().default(true).notNull(),
   },
   (table) => [unique("uq_enfoques_transversales_nombre").on(table.nombre)],
 );
@@ -3229,6 +3213,8 @@ export const enfoquesValores = pgTable(
       .references(() => enfoquesTransversales.id),
     orden: smallint().notNull(),
     nombre: varchar({ length: 150 }).notNull(),
+    // RF-026: se da de baja sin borrar
+    activo: boolean().default(true).notNull(),
   },
   (table) => [unique("uq_enfoques_valores_orden").on(table.enfoqueId, table.orden)],
 );
@@ -3255,6 +3241,9 @@ export const catalogoSesionOpciones = pgTable(
     nombre: varchar({ length: 300 }).notNull(),
     orden: smallint().default(0).notNull(),
     activo: boolean().default(true).notNull(),
+    // RF-026: vigencia opcional del valor
+    vigenteDesde: date("vigente_desde"),
+    vigenteHasta: date("vigente_hasta"),
   },
   (table) => [
     unique("uq_catalogo_sesion_opciones").on(table.tipo, table.codigo),
@@ -3604,5 +3593,37 @@ export const clavesMarcado = pgTable(
       foreignColumns: [usuarios.id],
       name: "fk_claves_marcado_asignada_por",
     }),
+  ],
+);
+
+// RF-026: valores de las tablas del sistema que antes estaban fijos en el código.
+export const valoresCatalogo = pgTable(
+  "valores_catalogo",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    lista: varchar({ length: 40 }).notNull(),
+    // Lo asigna el sistema y no cambia: es lo que guardan los registros
+    codigo: varchar({ length: 40 }).notNull(),
+    nombre: varchar({ length: 150 }).notNull(),
+    orden: smallint().default(0).notNull(),
+    vigenteDesde: date("vigente_desde"),
+    vigenteHasta: date("vigente_hasta"),
+    activo: boolean().default(true).notNull(),
+    /** Solo en los tipos de evento: si suspende clases por defecto. */
+    suspendeClases: boolean("suspende_clases"),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    actualizadoEn: timestamp("actualizado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    unique("uq_valores_catalogo_codigo").on(table.lista, table.codigo),
+    uniqueIndex("ux_valores_catalogo_nombre").on(table.lista, sql`lower(nombre)`),
+    check(
+      "ck_valores_catalogo_vigencia",
+      sql`vigente_hasta IS NULL OR vigente_desde IS NULL OR vigente_hasta >= vigente_desde`,
+    ),
   ],
 );

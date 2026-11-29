@@ -1,6 +1,6 @@
-import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsOptional, IsString, MaxLength } from "class-validator";
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { GRAVEDADES_FALTA, GravedadFalta } from "../constants";
+import { GravedadFalta } from "../constants";
 
 export class ActualizarIncidenciaDto {
   @ApiPropertyOptional({
@@ -14,11 +14,11 @@ export class ActualizarIncidenciaDto {
 
   @ApiPropertyOptional({
     description: "Gravedad de la falta",
-    enum: GRAVEDADES_FALTA,
     example: "leve",
   })
   @IsOptional()
-  @IsIn(GRAVEDADES_FALTA)
+  @IsString()
+  @MaxLength(30)
   gravedad?: GravedadFalta;
 
   @ApiPropertyOptional({

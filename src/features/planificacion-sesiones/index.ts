@@ -4,6 +4,8 @@ export * from "./interfaces";
 export * from "./utils";
 export * from "./repositories";
 export * from "./services/catalogo-curricular.service";
+export * from "./services/catalogo-curricular-altas.service";
+export * from "./controllers/catalogo-curricular-altas.controller";
 export * from "./services/planificacion-sesiones.service";
 export * from "./services/supervision-planificacion.service";
 export * from "./controllers/catalogo-curricular.controller";

@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
+import { esPosterior, isoDeInstanteUtc } from "../../../common/utils/instante-utc.util";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
@@ -132,7 +133,7 @@ export class AulaEntregasService {
     if (!matricula) throw new ForbiddenException("No está matriculado en este curso.");
 
     const ahora = new Date().toISOString();
-    const pasadaLimite = ahora > tarea.fechaLimite;
+    const pasadaLimite = esPosterior(ahora, tarea.fechaLimite);
     if (pasadaLimite && !tarea.permiteEntregaTardia) {
       throw new BadRequestException(MENSAJES_TAREA.FUERA_DE_PLAZO);
     }
@@ -199,7 +200,8 @@ export class AulaEntregasService {
 
     let tiempoAgotado = false;
     if (tarea.limiteTiempoMinutos && intentoEnProgreso) {
-      const ms = new Date(ahora).getTime() - new Date(intentoEnProgreso.iniciadoEn).getTime();
+      const ms =
+        new Date(ahora).getTime() - Date.parse(isoDeInstanteUtc(intentoEnProgreso.iniciadoEn));
       if (ms > tarea.limiteTiempoMinutos * 60 * 1000) tiempoAgotado = true;
     }
 

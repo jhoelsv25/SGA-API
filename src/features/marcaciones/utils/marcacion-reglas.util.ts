@@ -17,6 +17,8 @@ export interface TurnoParaEvaluar {
   ventanaSalidaFin: string;
   toleranciaMin: number;
   diasLaborables: string;
+  /** false: turno pausado. */
+  activo?: boolean;
 }
 
 export interface EvaluacionMarcacion {
@@ -88,6 +90,11 @@ export function evaluarMarcacion(
   hora: string,
   diaConClases: boolean,
 ): EvaluacionMarcacion {
+  // RF-004: con el turno pausado se marca sin calcular tardanza ni salida anticipada
+  if (turno.activo === false && diaConClases) {
+    return { resultado: "puntual", minutosTardanza: 0 };
+  }
+  if (turno.activo === false) return { resultado: "fuera_de_turno", minutosTardanza: 0 };
   return tipo === "entrada"
     ? evaluarEntrada(turno, hora, diaConClases)
     : evaluarSalida(turno, hora, diaConClases);

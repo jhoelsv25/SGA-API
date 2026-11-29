@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import {
   BadRequestException,
@@ -24,12 +25,15 @@ import {
   QueryObservacionesDto,
 } from "../dto";
 
+/** Roles (en minúsculas) con alcance de todo el colegio (RF-018). */
+const ROLES_ALCANCE_COLEGIO = ["admin", "administrador", "director", "subdirector"];
 @Injectable()
 export class ConductaService {
   constructor(
     private readonly repository: ConductaRepository,
     private readonly auditService: AuditService,
     private readonly notificacionesService: NotificacionesService,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   /**
@@ -52,6 +56,10 @@ export class ConductaService {
     }
     if (dto.tipo === "merito" && dto.gravedad) {
       throw new BadRequestException(MENSAJES_CONDUCTA.MERITO_CON_GRAVEDAD);
+    }
+
+    if (dto.gravedad) {
+      await this.catalogos.exigirDisponible("gravedad_falta", dto.gravedad);
     }
 
     // 3. Validar existencia de matrícula
@@ -158,6 +166,10 @@ export class ConductaService {
       throw new ForbiddenException("Solo quien registró la incidencia puede corregirla.");
     }
 
+    if (dto.gravedad) {
+      await this.catalogos.exigirDisponible("gravedad_falta", dto.gravedad, incidencia.gravedad);
+    }
+
     await this.repository.actualizarIncidencia(id, dto);
 
     await this.auditService.log({
@@ -257,6 +269,8 @@ export class ConductaService {
       }
     }
 
+    await this.catalogos.exigirDisponible("tipo_observacion", dto.tipo);
+
     const id = await this.repository.crearObservacion(dto, user.id);
 
     await this.auditService.log({
@@ -302,7 +316,7 @@ export class ConductaService {
     const rol = (user.rol || "").toLowerCase();
 
     // Directores, subdirectores y administradores siempre ven todas las observaciones
-    if (["admin", "administrador", "director", "subdirector"].includes(rol)) {
+    if (ROLES_ALCANCE_COLEGIO.includes(rol)) {
       return true;
     }
 
@@ -395,7 +409,8 @@ export class ConductaService {
       }
     }
 
-    return this.repository.listarIncidencias(dto);
+    // Otros docentes y perfiles solo ven lo que registraron o lo de la sección que tutoran.
+    return this.repository.listarIncidencias(dto, this.veTodaLaConducta(rol) ? undefined : user.id);
   }
 
   /**
@@ -484,6 +499,18 @@ export class ConductaService {
       }
     }
 
+    if (!this.veTodaLaConducta(rol)) {
+      const matricula = await this.repository.obtenerInfoMatricula(matriculaId);
+      if (matricula?.tutorUsuarioId !== user.id) {
+        throw new ForbiddenException(MENSAJES_CONDUCTA.SIN_ACCESO_ESTUDIANTE);
+      }
+    }
+
     return this.repository.obtenerResumenConducta(matriculaId);
+  }
+
+  /** Dirección ve todo el colegio; estudiante y apoderado ya quedaron limitados a lo suyo. */
+  private veTodaLaConducta(rol: string): boolean {
+    return ["estudiante", "apoderado", ...ROLES_ALCANCE_COLEGIO].includes(rol);
   }
 }

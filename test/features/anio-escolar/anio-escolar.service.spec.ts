@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import {
   BadRequestException,
   ConflictException,
@@ -498,6 +499,7 @@ describe("CalendarioService (RF-005)", () => {
       anios as unknown as AniosAcademicosService,
       audit as unknown as AuditService,
       anioLectivo as unknown as AnioLectivoCls,
+      catalogosFake(),
     );
   });
 

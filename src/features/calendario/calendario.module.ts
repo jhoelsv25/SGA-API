@@ -1,3 +1,4 @@
+import { CatalogosModule } from "../catalogos/catalogos.module";
 import { Module } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
 import { AnioEscolarModule } from "../anio-escolar/anio-escolar.module";
@@ -7,7 +8,7 @@ import { CalendarioRepository } from "./repositories";
 import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
-  imports: [CierreBimestreModule, AnioEscolarModule],
+  imports: [CatalogosModule, CierreBimestreModule, AnioEscolarModule],
   controllers: [CalendarioController],
   providers: [CalendarioService, CalendarioRepository, AuditService],
   exports: [CalendarioService],

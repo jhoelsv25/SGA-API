@@ -164,7 +164,7 @@ export async function turnoDePersona(
 }
 
 export function exigirTurno(turno: TurnoResponseDto | null | undefined): TurnoResponseDto {
-  if (!turno || !turno.activo) {
+  if (!turno) {
     throw new BadRequestException(MENSAJES_MARCACION.SIN_TURNO);
   }
   return turno;

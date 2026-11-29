@@ -1,7 +1,17 @@
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from "class-validator";
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
 import { Type } from "class-transformer";
 import { ApiPropertyOptional } from "@nestjs/swagger";
-import { GRAVEDADES_FALTA, GravedadFalta, TIPOS_INCIDENCIA, TipoIncidencia } from "../constants";
+import { GravedadFalta, TIPOS_INCIDENCIA, TipoIncidencia } from "../constants";
 
 export class QueryIncidenciasDto {
   @ApiPropertyOptional({
@@ -35,10 +45,10 @@ export class QueryIncidenciasDto {
 
   @ApiPropertyOptional({
     description: "Filtrar por gravedad de la falta",
-    enum: GRAVEDADES_FALTA,
   })
   @IsOptional()
-  @IsIn(GRAVEDADES_FALTA)
+  @IsString()
+  @MaxLength(30)
   gravedad?: GravedadFalta;
 
   @ApiPropertyOptional({

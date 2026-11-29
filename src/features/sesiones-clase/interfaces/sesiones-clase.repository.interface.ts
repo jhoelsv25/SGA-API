@@ -17,6 +17,13 @@ export interface DatosFirmaSalida {
   equipoId: string | null;
 }
 
+export interface DatosSalidaReal {
+  hora: string;
+  minutosPerdidos: number;
+  estado: Extract<EstadoSesion, "cumplida" | "parcial">;
+  observaciones: string;
+}
+
 export interface DatosSolicitudJustificacion {
   motivoCodigo: string;
   motivo: string;
@@ -61,6 +68,8 @@ export interface ISesionesClaseRepository {
   cursoSeccionDeSesion(sesionId: string): Promise<string | null>;
   firmarIngreso(id: string, docenteId: string, datos: DatosFirmaIngreso): Promise<boolean>;
   firmarSalida(id: string, docenteId: string, datos: DatosFirmaSalida): Promise<boolean>;
+  registrarSalidaReal(id: string, datos: DatosSalidaReal): Promise<boolean>;
+  sesionesSinSalida(anioAcademicoId: string): Promise<SesionResponseDto[]>;
   actualizarTema(id: string, tema: string): Promise<void>;
   reemplazar(id: string, docenteId: string): Promise<boolean>;
   solicitarJustificacion(id: string, datos: DatosSolicitudJustificacion): Promise<void>;

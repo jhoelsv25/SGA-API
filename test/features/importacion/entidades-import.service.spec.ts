@@ -1,3 +1,5 @@
+import { CatalogosService } from "@/features/catalogos/catalogos.service";
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { Test, TestingModule } from "@nestjs/testing";
 import { ApoderadosService } from "@/features/apoderados/apoderados.service";
 import { DocentesService } from "@/features/docentes/docentes.service";
@@ -41,6 +43,7 @@ describe("EntidadesImportServices (Especializados)", () => {
         DocentesImportService,
         ApoderadosImportService,
         { provide: PersonasService, useValue: mockPersonasService },
+        { provide: CatalogosService, useValue: catalogosFake() },
         { provide: EstudiantesRepository, useValue: mockEstudiantesRepo },
         { provide: EstudiantesService, useValue: mockEstudiantesService },
         { provide: DocentesRepository, useValue: mockDocentesRepo },

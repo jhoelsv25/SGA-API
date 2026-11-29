@@ -1,6 +1,6 @@
 # Casos de prueba — RF-004: Institución, Turnos y Equipos Autorizados
 
-**Fuente:** [`RF-004` V7](../../../requerimientos/RF-004_Institucion_y_Turnos/V7/RF-004_Institucion_y_Turnos.md) · **Total de casos:** 40 · **Nuevos en V3:** 5
+**Fuente:** [`RF-004` V8](../../../requerimientos/RF-004_Institucion_y_Turnos/V8/RF-004_Institucion_y_Turnos.md) · **Total de casos:** 43 · **Nuevos en V3:** 5
 
 > Generados desde los escenarios Gherkin. Los IDs de la V2 se conservan; los casos marcados `(v3.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -68,4 +68,7 @@
 |---|---|---|---|---|---|---|---|
 | CP-RF004-38 | HU3 | Nombre propuesto al registrar un kiosko (v7.0) | que ya existen "Kiosko 1" y "Kiosko 2" | abro "Registrar nuevo equipo" | el sistema propone el nombre "Kiosko 3" y permite cambiarlo. | Front | Pasa (navegador, lista de equipos simulada) |
 | CP-RF004-39 | HU3 | Identificar el kiosko por su función (v7.0) | que el equipo está autorizado | abro la pantalla del kiosko | veo en grande su nombre y su función, con un icono y un color distintos para firma de sesiones, asistencia de estudiantes, asistencia del personal y asistencia general. | Front | Pasa (navegador, equipo simulado) |
-| CP-RF004-40 | HU3 | Actualizar las solicitudes de aprobación (v7.0) | que estoy en "Aprobación de dispositivos" | presiono "Actualizar" | el sistema vuelve a consultar las solicitudes y los equipos, y cada solicitud muestra el nombre del kiosko (o "Kiosko por aprobar") junto a su código de verificación. | Front | Pasa (navegador) |
+| CP-RF004-40 | HU3 | Actualizar las solicitudes de aprobación (v7.0) | que estoy en "Aprobación de dispositivos" | presiono "Actualizar" | el sistema vuelve a consultar las solicitudes y los equipos. | Front | Pasa (navegador) |
+| CP-RF004-41 | HU3 | Reconocer cada equipo por su número (v8.0) | que dos equipos sin autorizar abrieron la pantalla del kiosko | miro sus pantallas y "Aprobación de dispositivos" | cada uno se ve como "Kiosko N", con su asignación y el código como dato secundario; el número no cambia. | Back y Front | Pasa (Chrome, 2026-11-28: «Kiosko 8» y «Kiosko 9» en sus pantallas y en la aprobación; unitaria `solicitudes-kiosko.service.spec.ts`) |
+| CP-RF004-42 | HU3 | Confirmar antes de pausar o desactivar (v8.0) | un turno o un equipo activo | lo pauso o desactivo desde la lista o el formulario | pregunta en una ventana; con «Sí» continúa y con «No» no cambia nada. | Front | Pasa (Chrome, 2026-11-28: «No» en turno y en los formularios de turno y equipo; «Sí» sin guardar en el de equipo) |
+| CP-RF004-43 | HU2 | Marcar con el turno pausado (v8.0) | que el turno está pausado | una persona marca tarde en un día de asistencia | queda "A tiempo", con 0 minutos. | Back | Pasa (unitarias; API en la base de pruebas el 2026-11-28 con registro manual. Kiosko y reloj, solo unitarias de reglas y reloj) |

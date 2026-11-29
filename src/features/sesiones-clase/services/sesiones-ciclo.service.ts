@@ -50,6 +50,11 @@ export class SesionesCicloService {
     return creadas;
   }
 
+  async anioVigenteId(): Promise<string | null> {
+    const anio = await this.aniosService.anioVigente();
+    return anio?.id ?? null;
+  }
+
   /** Cierre del día: pendiente → no_cumplida; en_curso → parcial "Sin firma de salida". */
   async cerrarDelDia(fecha = ahoraEnColegio().fecha): Promise<void> {
     const { salidaAutomatica } = await this.ctx.configuracion();

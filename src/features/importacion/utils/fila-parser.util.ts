@@ -1,7 +1,7 @@
 import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { TIPOS_CONTRATO } from "../../docentes/constants";
 import type { JornadaHoras, TipoContrato } from "../../docentes/constants";
-import { PARENTESCOS, type Parentesco } from "../../apoderados/constants";
+import { type Parentesco } from "../../apoderados/constants";
 import type { TipoDocumento } from "../../personas/constants";
 import type { CreatePersonaDto } from "../../personas/dto";
 import type { Sexo } from "../interfaces";
@@ -88,9 +88,12 @@ export function parsearJornadaHorasDocente(datos: Record<string, unknown>): Jorn
 /**
  * Parsea el parentesco del apoderado con fallback a "madre".
  */
-export function parsearParentescoApoderado(datos: Record<string, unknown>): Parentesco {
-  // El valor ya se validó contra la lista en el análisis de la fila
-  return (normalizarOpcion(getStr(datos, "parentesco"), PARENTESCOS) ?? "madre") as Parentesco;
+export function parsearParentescoApoderado(
+  datos: Record<string, unknown>,
+  parentescos: readonly string[],
+): Parentesco {
+  // El valor ya se validó contra la tabla en el análisis de la fila
+  return normalizarOpcion(getStr(datos, "parentesco"), parentescos) ?? "madre";
 }
 
 /**

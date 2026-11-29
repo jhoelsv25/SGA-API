@@ -1,4 +1,3 @@
-import { resolve } from "node:path";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import type { NextFunction, Request, Response } from "express";
@@ -6,6 +5,21 @@ import { getJwtSecret } from "../features/auth/utils/jwt-secret.util";
 
 const PREFIJO_UPLOADS = "/uploads/";
 const PREFIJO_LOGOS = "/uploads/logos/";
+const SEGMENTOS_RELATIVOS = new Set([".", ".."]);
+
+function decodificarRuta(ruta: string): string | null {
+  try {
+    return decodeURIComponent(ruta);
+  } catch {
+    return null;
+  }
+}
+
+/** Sin saltos de carpeta: lo que se autoriza es exactamente lo que se va a servir. */
+function esRutaDirecta(ruta: string): boolean {
+  if (ruta.includes("\\") || ruta.includes("\0")) return false;
+  return !ruta.split("/").some((segmento) => SEGMENTOS_RELATIVOS.has(segmento));
+}
 
 /**
  * Protege la carpeta `/uploads/` exigiendo JWT válido (por cookie `access_token` o header Bearer),
@@ -15,25 +29,24 @@ export function crearMiddlewareUploads(configService: ConfigService) {
   const jwtService = new JwtService({
     secret: getJwtSecret(configService),
   });
-  const raizUploads = resolve(process.cwd(), "uploads");
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const ruta = req.path || "";
-    if (!ruta.startsWith(PREFIJO_UPLOADS)) {
+    // El servidor de archivos no distingue mayúsculas en el prefijo: `/Uploads/` también llega a la carpeta.
+    if (!ruta.toLowerCase().startsWith(PREFIJO_UPLOADS)) {
       next();
       return;
     }
 
-    const relativo = ruta.slice(PREFIJO_UPLOADS.length);
-    const destino = resolve(raizUploads, relativo);
-    if (!destino.startsWith(`${raizUploads}/`) && destino !== raizUploads) {
+    const decodificada = decodificarRuta(ruta);
+    if (decodificada === null || !esRutaDirecta(decodificada)) {
       res.status(400).json({ message: "Ruta de archivo inválida." });
       return;
     }
 
     res.setHeader("X-Content-Type-Options", "nosniff");
 
-    if (ruta.startsWith(PREFIJO_LOGOS)) {
+    if (decodificada.startsWith(PREFIJO_LOGOS)) {
       next();
       return;
     }

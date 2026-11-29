@@ -321,3 +321,37 @@ export class HistorialSupervisionQueryDto extends HistorialQueryDto {
   @IsUUID()
   docenteId?: string;
 }
+
+export class NombreCurricularDto {
+  @ApiProperty({ maxLength: 150 })
+  @IsString()
+  @Matches(/\S/, { message: "Escriba el nombre." })
+  @MaxLength(150)
+  nombre!: string;
+}
+
+export class NombreCapacidadDto {
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @Matches(/\S/, { message: "Escriba el nombre." })
+  @MaxLength(500)
+  nombre!: string;
+}
+
+export class CrearCompetenciaDto {
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @Matches(/\S/, { message: "Escriba el nombre." })
+  @MaxLength(500)
+  nombre!: string;
+
+  @ApiPropertyOptional({ description: "Código del área; vacío si es transversal" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  areaCodigo?: string;
+}
+
+export class ActivoCurricularDto {
+  @ApiProperty() @IsBoolean() activo!: boolean;
+}

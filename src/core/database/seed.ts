@@ -29,6 +29,7 @@ import {
   NOMBRE_INSTRUMENTO_INICIAL,
 } from "./seed-instrumento-observacion";
 import { sembrarCatalogoCurricular } from "./seed-catalogo-curricular";
+import { rutaDeTabla, TABLAS_SISTEMA } from "../../features/catalogos/constants";
 import { MENUS_SEGUIMIENTO_DOCENTE } from "./seed-menu-seguimiento-docente";
 import { VARIABLES_SEGUIMIENTO_DOCENTE } from "./seed-variables-seguimiento-docente";
 import { MENU_PENDIENTES_PROYECTO } from "../../features/pendientes-proyecto/constants";
@@ -1194,6 +1195,39 @@ WHERE m.codigo = 'configuracion'
     [MENU_AUTORIZACIONES_BIMESTRE],
   );
 
+  // RF-026: sección «Tablas del sistema» (en una base ya creada la agrega la migración 0051)
+  await pool.query(`INSERT INTO menus (modulo_id, nombre, orden, es_contenedor)
+SELECT m.id, 'Tablas del sistema', 3, true FROM modulos m
+WHERE m.codigo = 'configuracion'
+  AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.modulo_id = m.id AND x.es_contenedor AND x.nombre = 'Tablas del sistema');`);
+  const opcionesTablas = [
+    ...TABLAS_SISTEMA.map((t) => ({
+      nombre: t.nombre,
+      ruta: rutaDeTabla(t.slug),
+      roles: ["Administrador", "Director"],
+    })),
+    // Los cargos solo los administra el Administrador (RF-002)
+    { nombre: "Cargos", ruta: "/admin/cargos", roles: ["Administrador"] },
+  ];
+  for (const [i, opcion] of opcionesTablas.entries()) {
+    await pool.query(
+      `INSERT INTO menus (modulo_id, menu_padre_id, nombre, ruta, icono, orden, es_contenedor)
+       SELECT c.modulo_id, c.id, $1::varchar, $2::varchar, 'ListViewIcon', $3::int, false
+       FROM menus c JOIN modulos m ON m.id = c.modulo_id
+       WHERE m.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Tablas del sistema'
+         AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.ruta = $2::varchar);`,
+      [opcion.nombre, opcion.ruta, i + 1],
+    );
+    await pool.query(
+      `INSERT INTO rol_menus (rol_id, menu_id)
+       SELECT r.id, m.id FROM roles r, menus m
+       WHERE r.nombre = ANY($2::text[]) AND m.ruta = $1
+       ON CONFLICT DO NOTHING;`,
+      [opcion.ruta, opcion.roles],
+    );
+  }
+  console.log("✔ Sección 'Tablas del sistema' registrada.");
+
   // RF-010: menús de Asistencia bajo el contenedor "Asistencia"
   await pool.query(
     `INSERT INTO menus (modulo_id, nombre, orden, es_contenedor)
@@ -1323,6 +1357,14 @@ WHERE mo.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Kiosko y s
   }
   console.log(
     "✔ Opciones de Seguimiento docente registradas (RF-011, RF-012, RF-013, RF-020, RF-023).",
+  );
+
+  // RF-026: el catálogo curricular pasa a «Tablas del sistema» y conserva sus roles
+  await pool.query(
+    `UPDATE menus SET modulo_id = c.modulo_id, menu_padre_id = c.id, orden = 15
+     FROM (SELECT x.id, x.modulo_id FROM menus x JOIN modulos m ON m.id = x.modulo_id
+           WHERE m.codigo = 'configuracion' AND x.es_contenedor AND x.nombre = 'Tablas del sistema') c
+     WHERE menus.ruta = '/admin/catalogo-curricular';`,
   );
 
   // RF-023 V1: versión inicial del instrumento de observación (vigente solo si no hay otra).

@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsIn, IsOptional, IsString, IsUUID, Matches, MaxLength } from "class-validator";
-import { TIPOS_EVENTO, TipoEvento } from "../constants";
+import { IsBoolean, IsOptional, IsString, IsUUID, Matches, MaxLength } from "class-validator";
+import { TipoEvento } from "../constants";
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_INVALIDA = "Indique una fecha válida (AAAA-MM-DD).";
@@ -17,8 +17,9 @@ export class CreateEventoCalendarioDto {
   @MaxLength(500)
   descripcion?: string;
 
-  @ApiProperty({ enum: TIPOS_EVENTO, example: "feriado" })
-  @IsIn(TIPOS_EVENTO)
+  @ApiProperty({ example: "feriado" })
+  @IsString()
+  @MaxLength(30)
   tipo!: TipoEvento;
 
   @ApiProperty({ example: "2027-07-28" })

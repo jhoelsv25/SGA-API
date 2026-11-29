@@ -351,6 +351,13 @@
       "when": 1795746657925,
       "tag": "0050_rf024_v3_lista_cotejo",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795833057925,
+      "tag": "0051_rf026_tablas_del_sistema",
+      "breakpoints": true
     }
   ]
 }

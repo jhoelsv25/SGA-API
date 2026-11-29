@@ -1,3 +1,4 @@
+import { CatalogosService } from "../catalogos/catalogos.service";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable, Logger, OnModuleInit, Optional } from "@nestjs/common";
 import { Queue } from "bullmq";
@@ -51,6 +52,7 @@ export class SesionesClaseService implements OnModuleInit {
     aniosService: AniosAcademicosService,
     calendarioService: CalendarioService,
     auditService: AuditService,
+    catalogos: CatalogosService,
     @Optional() consolidadoService?: ConsolidadoDocenteService,
     @Optional() @InjectQueue(QUEUES.SESIONES_CLASE) private readonly cola?: Queue,
     @Optional() notificacionesService?: NotificacionesService,
@@ -73,6 +75,7 @@ export class SesionesClaseService implements OnModuleInit {
         aniosService,
         calendarioService,
         auditService,
+        catalogos,
         consolidadoService,
         notificacionesService,
         variablesService,
@@ -191,6 +194,14 @@ export class SesionesClaseService implements OnModuleInit {
 
   contingenciaDisponible(...args: Parameters<SesionesFirmasService["contingenciaDisponible"]>) {
     return this.subs.firmasSvc.contingenciaDisponible(...args);
+  }
+
+  sesionesSinSalida() {
+    return this.subs.firmasSvc.sesionesSinSalida();
+  }
+
+  registrarSalidaReal(...args: Parameters<SesionesFirmasService["registrarSalidaReal"]>) {
+    return this.subs.firmasSvc.registrarSalidaReal(...args);
   }
 
   firmarPorContingencia(...args: Parameters<SesionesFirmasService["firmarPorContingencia"]>) {

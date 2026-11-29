@@ -1,3 +1,4 @@
+import { CatalogosService } from "../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -35,6 +36,7 @@ export class ApoderadosService {
     private readonly cargosRepository: CargosRepository,
     private readonly rolesRepository: RolesRepository,
     private readonly auditService: AuditService,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   async findAll(query?: ApoderadoQueryDto): Promise<PaginatedApoderadosResponseDto> {
@@ -103,6 +105,13 @@ export class ApoderadosService {
       );
     }
 
+    if (dto.gradoInstruccion) {
+      await this.catalogos.exigirDisponible("grado_instruccion", dto.gradoInstruccion);
+    }
+    if (dto.estudianteId && dto.parentesco) {
+      await this.catalogos.exigirDisponible("parentesco", dto.parentesco);
+    }
+
     // 2. Resolver cargo Apoderado(a)
     const cargoApoderado = await this.cargosRepository.findByName(CARGO_APODERADO_DEFAULT);
     if (!cargoApoderado) {
@@ -156,6 +165,13 @@ export class ApoderadosService {
     ip?: string,
   ): Promise<ApoderadoResponseDto> {
     const existing = await this.findById(id);
+    if (dto.gradoInstruccion) {
+      await this.catalogos.exigirDisponible(
+        "grado_instruccion",
+        dto.gradoInstruccion,
+        existing.gradoInstruccion,
+      );
+    }
 
     const updated = await this.repository.update(id, dto);
     if (!updated) {
@@ -210,6 +226,9 @@ export class ApoderadosService {
     actorId: string,
     ip?: string,
   ): Promise<VinculoFamiliarResponseDto> {
+    const anterior = await this.repository.getVinculo(dto.estudianteId, dto.apoderadoId);
+    await this.catalogos.exigirDisponible("parentesco", dto.parentesco, anterior?.parentesco);
+
     const vinculo = await this.repository.vincularEstudiante(dto);
 
     await this.auditService.log({

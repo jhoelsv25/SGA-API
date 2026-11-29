@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import {
   MENSAJES_PLANIFICACION,
@@ -108,6 +109,7 @@ function armar() {
     repo as never,
     audit as never,
     institucion as never,
+    catalogosFake(),
   );
   const supervision = new SupervisionPlanificacionService(
     repo as never,
@@ -266,9 +268,10 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
       bloque,
       { ...bloque, horarioId: "h-2", cursoSeccionId: "cs-2", seccionNombre: "B", diaSemana: 2 },
     ]);
-    repo.opciones.mockResolvedValue([{ codigo: "lc", nombre: "Lista de cotejo" }]);
+    // El anexo depende del código: el nombre se puede cambiar en las tablas del sistema (RF-026)
+    repo.opciones.mockResolvedValue([{ codigo: "lista_de_cotejo", nombre: "Lista de cotejo" }]);
     repo.planificacion.mockResolvedValue(
-      fila({ instrumentoCodigo: "lc", seccionesAdicionales: ["cs-2"] }),
+      fila({ instrumentoCodigo: "lista_de_cotejo", seccionesAdicionales: ["cs-2"] }),
     );
     repo.estudiantesDeCursosSeccion.mockResolvedValue([
       { cursoSeccionId: "cs-2", nombre: "Quispe, Ana" },

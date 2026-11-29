@@ -90,6 +90,7 @@ export const MENSAJES_INDICADORES = {
   NUEVA_VERSION_SIN_MOTIVO: "Indique el motivo de la nueva versión.",
   SIN_DATOS: "No hay datos para el periodo y los filtros elegidos.",
   SIN_PRETEST: "Registre el pretest para ver la comparación.",
+  PDF_SIN_BIMESTRE: "Seleccione un bimestre para generar el informe en PDF.",
   ROL_NO_AUTORIZADO:
     "Su rol no tiene autorización para registrar o modificar mediciones ni pretests.",
   DOCENTE_ACCESO_AJENO: "No tiene acceso a los indicadores de otro docente.",

@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -15,7 +16,6 @@ import { NotificacionesService } from "../../notificaciones/notificaciones.servi
 import {
   MENSAJES_SESION,
   MOTIVOS_CON_AVISO_NORMA,
-  MOTIVOS_JUSTIFICACION,
   MOTIVO_OTRO,
   MOTIVO_PERMISO_PERSONAL,
   ROLES_APROBADOR_JUSTIFICACION,
@@ -57,6 +57,7 @@ export class SesionesJustificacionesService {
     private readonly repository: SesionesClaseRepository,
     private readonly auditService: AuditService,
     private readonly ctx: SesionesContextoHelper,
+    private readonly catalogos: CatalogosService,
     @Optional() private readonly notificacionesService?: NotificacionesService,
   ) {}
 
@@ -120,9 +121,11 @@ export class SesionesJustificacionesService {
 
   async motivosJustificacion(): Promise<MotivoJustificacionDto[]> {
     const conDocumento = await this.motivosConDocumento();
-    return MOTIVOS_JUSTIFICACION.map((m) => ({
+    const motivos = await this.catalogos.valores("motivo_justificacion");
+    return motivos.map((m) => ({
       codigo: m.codigo,
-      etiqueta: m.etiqueta,
+      etiqueta: m.nombre,
+      disponible: m.disponible,
       requiereDocumento: conDocumento.has(m.codigo),
       requiereObservacion: m.codigo === MOTIVO_OTRO,
       aviso: MOTIVOS_CON_AVISO_NORMA.includes(m.codigo) ? MENSAJES_SESION.AVISO_NORMA : null,
@@ -205,7 +208,8 @@ export class SesionesJustificacionesService {
     ip?: string,
     archivo?: Express.Multer.File,
   ): Promise<MensajeSesionResponseDto> {
-    const catalogo = MOTIVOS_JUSTIFICACION.find((m) => m.codigo === dto.motivo);
+    if (!dto.motivo) throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO);
+    const catalogo = await this.catalogos.exigirDisponible("motivo_justificacion", dto.motivo);
     if (!catalogo) throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO);
     const documentoUrl = dto.documentoUrl?.trim() || null;
     const observacion = dto.observacion?.trim() || null;
@@ -216,7 +220,7 @@ export class SesionesJustificacionesService {
     if (!documentoUrl && !adjunto && (await this.motivosConDocumento()).has(catalogo.codigo)) {
       throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_DOCUMENTO);
     }
-    const motivo = catalogo.codigo === MOTIVO_OTRO ? (observacion as string) : catalogo.etiqueta;
+    const motivo = catalogo.codigo === MOTIVO_OTRO ? (observacion as string) : catalogo.nombre;
     const docenteId = await this.ctx.docenteDelUsuario(usuario);
     const sesion = await this.ctx.requireSesion(sesionId);
     if (sesion.docenteId !== docenteId) {

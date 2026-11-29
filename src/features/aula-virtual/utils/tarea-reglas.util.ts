@@ -1,4 +1,5 @@
 import * as path from "path";
+import { esPosterior } from "../../../common/utils/instante-utc.util";
 import {
   MENSAJES_TAREA,
   type CalculoNotaIntentos,
@@ -39,7 +40,7 @@ export function validarPublicacionTarea(
   },
   ahoraIso: string = new Date().toISOString(),
 ): ValidacionPublicacionResult {
-  if (tarea.fechaLimite <= ahoraIso) {
+  if (!esPosterior(tarea.fechaLimite, ahoraIso)) {
     return { valida: false, error: MENSAJES_TAREA.FECHA_LIMITE_INVALIDA };
   }
 
@@ -228,10 +229,10 @@ export function puedenRevelarseRespuestas(
     case "nunca":
       return false;
     case "despues_fecha_limite":
-      return ahoraIso > fechaLimiteIso;
+      return esPosterior(ahoraIso, fechaLimiteIso);
     case "al_terminar_intentos":
     default:
-      return intentoActual >= intentosMaximos || ahoraIso > fechaLimiteIso;
+      return intentoActual >= intentosMaximos || esPosterior(ahoraIso, fechaLimiteIso);
   }
 }
 

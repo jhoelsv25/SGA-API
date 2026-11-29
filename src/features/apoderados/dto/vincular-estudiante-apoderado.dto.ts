@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsUUID } from "class-validator";
-import { PARENTESCOS, type Parentesco } from "../constants";
+import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { type Parentesco } from "../constants";
 
 export class VincularEstudianteApoderadoDto {
   @ApiProperty({
@@ -21,14 +21,13 @@ export class VincularEstudianteApoderadoDto {
 
   @ApiProperty({
     description: "Parentesco o vínculo familiar",
-    enum: PARENTESCOS,
     example: "madre",
   })
   @IsNotEmpty({ message: "El parentesco es obligatorio." })
-  @IsIn(PARENTESCOS, {
-    message:
-      "Parentesco no válido. Valores permitidos: padre, madre, abuelo, abuela, hermano, hermana, tio, tia, tutor_legal, otro.",
+  @IsString({
+    message: "Parentesco no válido.",
   })
+  @MaxLength(30)
   parentesco!: Parentesco;
 
   @ApiPropertyOptional({

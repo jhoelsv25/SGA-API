@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import * as fs from "node:fs";
 import {
   borrarArchivoJustificacion,
@@ -57,6 +58,7 @@ describe("RF-011 V7: archivo de la justificación", () => {
       repo as never,
       audit as never,
       ctx as never,
+      catalogosFake(),
     );
     const usuario = { id: "u-doc" } as never;
     let escribir: jest.SpyInstance;

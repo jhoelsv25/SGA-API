@@ -13,6 +13,7 @@ import {
 import type { ActualizarDecisionDto, CerrarConsolidadoDto, SolicitarRevisionDto } from "../../dto";
 import type { ActorConsolidado } from "../../interfaces";
 import { calcularHorasPedagogicas, formatearMinutosAHrsMin } from "../../utils";
+import { exigirAccesoAlConsolidado } from "./exigir-acceso";
 import type { ConsolidadoDocenteServiceDeps, ConsolidadoDocenteServiceCalls } from "./deps";
 
 export async function obtenerDetalle(
@@ -25,13 +26,7 @@ export async function obtenerDetalle(
     throw new NotFoundException(MENSAJES_CONSOLIDADO.NO_ENCONTRADO);
   }
 
-  // Docente sin permiso sobre consolidado de otro - CP-RF013-20
-  if (actor.role === "Docente") {
-    const docenteActor = await deps.repository.obtenerDocenteDePersona(actor.personaId);
-    if (!docenteActor || docenteActor.id !== consolidado.docenteId) {
-      throw new ForbiddenException(MENSAJES_CONSOLIDADO.NO_TIENE_PERMISO);
-    }
-  }
+  await exigirAccesoAlConsolidado(deps, consolidado.docenteId, actor);
 
   const periodo = await deps.repository.obtenerPeriodo(consolidado.periodoId);
   if (!periodo) {

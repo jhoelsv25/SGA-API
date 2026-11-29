@@ -14,7 +14,7 @@ import {
 } from "class-validator";
 import { DarBajaFichaActualDto } from "../../personas/dto/baja-ficha.dto";
 import { CreatePersonaDto } from "../../personas/dto/create-persona.dto";
-import { JORNADAS_HORAS, type JornadaHoras, TIPOS_CONTRATO, type TipoContrato } from "../constants";
+import { JORNADAS_HORAS, type JornadaHoras, type TipoContrato } from "../constants";
 
 export class CreateDocenteDto {
   @ApiPropertyOptional({
@@ -74,14 +74,13 @@ export class CreateDocenteDto {
 
   @ApiProperty({
     description: "Régimen o tipo de contrato laboral",
-    enum: TIPOS_CONTRATO,
     example: "nombrado",
   })
   @IsNotEmpty({ message: "El tipo de contrato es obligatorio." })
-  @IsIn(TIPOS_CONTRATO, {
-    message:
-      "El tipo de contrato debe ser nombrado, contratado, destacado, encargado o practicante.",
+  @IsString({
+    message: "El tipo de contrato no es válido.",
   })
+  @MaxLength(30)
   tipoContrato: TipoContrato;
 
   @ApiProperty({

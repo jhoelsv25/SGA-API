@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from "class-validator";
-import { GRADOS_INSTRUCCION, type GradoInstruccion } from "../constants";
+import { IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from "class-validator";
+import { type GradoInstruccion } from "../constants";
 
 export class ApoderadoQueryDto {
   @ApiPropertyOptional({
@@ -22,11 +22,11 @@ export class ApoderadoQueryDto {
 
   @ApiPropertyOptional({
     description: "Filtrar por grado de instrucción",
-    enum: GRADOS_INSTRUCCION,
     example: "universitaria",
   })
   @IsOptional()
-  @IsIn(GRADOS_INSTRUCCION)
+  @IsString()
+  @MaxLength(30)
   gradoInstruccion?: GradoInstruccion;
 
   @ApiPropertyOptional({

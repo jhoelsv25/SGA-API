@@ -1,6 +1,6 @@
 # Casos de prueba — RF-013: Consolidado y Ficha de Seguimiento Docente
 
-**Fuente:** [`RF-013` V2](../../../requerimientos/RF-013_Consolidado_y_Ficha_de_Seguimiento_Docente/V2/RF-013_Consolidado_y_Ficha_de_Seguimiento_Docente.md) · **Total de casos:** 53 · **Nuevos en V2:** 33 · **Actualizados en V2:** 1 (CP-RF013-05)
+**Fuente:** [`RF-013` V3](../../../requerimientos/RF-013_Consolidado_y_Ficha_de_Seguimiento_Docente/V3/RF-013_Consolidado_y_Ficha_de_Seguimiento_Docente.md) · **Total de casos:** 55 · **Nuevos en V3:** 2 · **Nuevos en V2:** 33 · **Actualizados en V2:** 1 (CP-RF013-05)
 
 > Generados desde los escenarios Gherkin de la versión 2.0. Se conservaron los IDs de la versión 1.0 y los escenarios nuevos (marcados `(v2.0)`) tomaron IDs nuevos. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -59,3 +59,10 @@
 | CP-RF013-51 | HU7 | Exportar los pendientes a Excel (v2.0)                | que filtré por el II Bimestre                                                                                                                                                  | presiono "Exportar a Excel"                                                                         | el sistema descarga el listado filtrado con tipo, docente, bimestre, fecha de origen y días de atraso.                                                                                                                                            | Back + Front |
 | CP-RF013-52 | HU7 | Sin pendientes (v2.0)                                 | que no hay nada pendiente                                                                                                                                                      | abro la pantalla                                                                                    | el sistema muestra "No hay pendientes de seguimiento." con los conteos en cero.                                                                                                                                                                   | Back + Front |
 | CP-RF013-53 | HU7 | Rol sin acceso (v2.0)                                 | que soy docente                                                                                                                                                                | intento abrir "Pendientes de seguimiento"                                                           | el sistema rechaza el acceso.                                                                                                                                                                                                                     | Back + Front |
+
+## Casos de la versión 3.0 (2026-11-28)
+
+| ID | HU | Escenario (v3.0) | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-RF013-54 | HU1 | Sesiones sin firmar en los minutos perdidos | sesiones `no_cumplida` y `parcial` en el mes | exporto el informe mensual | los minutos perdidos por firma suman ambas | Pasa: el informe coincide con la suma en la base (190 y 245 minutos) |
+| CP-RF013-55 | HU1 | El mismo tiempo no se cuenta dos veces | una sesión sin firmar con una ausencia | se calcula el total fuera de clase | la sesión no aporta más que su duración | Pasa en `salida-real.spec.ts`; no se vio en pantalla |

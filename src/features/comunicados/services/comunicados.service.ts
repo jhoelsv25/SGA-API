@@ -15,6 +15,14 @@ export interface UserContext {
   rol?: string;
 }
 
+/** Roles (en minúsculas) que publican con alcance de todo el colegio (RF-019). */
+const ROLES_PUBLICAN_A_TODO_EL_COLEGIO = [
+  "admin",
+  "administrador",
+  "director",
+  "subdirector",
+  "secretaria",
+];
 @Injectable()
 export class ComunicadosService {
   constructor(
@@ -257,9 +265,7 @@ export class ComunicadosService {
   ): Promise<void> {
     const rol = (user.rol || "").toLowerCase();
 
-    if (rol === "estudiante" || rol === "apoderado") {
-      throw new ForbiddenException("No tiene permisos para emitir comunicados.");
-    }
+    if (ROLES_PUBLICAN_A_TODO_EL_COLEGIO.includes(rol)) return;
 
     // Si es docente / tutor con alcance de tutoría:
     if (rol === "docente" || rol.includes("tutor")) {
@@ -271,7 +277,10 @@ export class ComunicadosService {
       if (!esTutor) {
         throw new ForbiddenException("Solo puede enviar comunicados a su sección.");
       }
+      return;
     }
+
+    throw new ForbiddenException("No tiene permisos para emitir comunicados.");
   }
 
   private async despacharNotificaciones(

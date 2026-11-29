@@ -173,6 +173,10 @@ export class AulaCalificacionesService {
       }
     }
 
+    // El docente que no es estudiante, apoderado ni de seguimiento ve solo los cursos que dicta.
+    const soloSusCursos =
+      !["Estudiante", "Apoderado"].includes(usuario.role) && !this.ctx.esRolDeSeguimiento(usuario);
+
     const anioId = await this.ctx.anioDeTrabajo();
     const periodoTarget = periodoId
       ? await this.ctx.requerirPeriodo(periodoId)
@@ -181,8 +185,14 @@ export class AulaCalificacionesService {
     const cursosEstudiante = await this.repository.cursosDelEstudiante(estudianteId, anioId);
     const resultado: Record<string, unknown>[] = [];
 
+    let dictaAlguno = false;
+
     for (const c of cursosEstudiante) {
       const curso = await this.ctx.requerirCurso(c.cursoSeccionId);
+      if (soloSusCursos) {
+        if (!(await this.ctx.esDocenteDelCurso(curso, usuario))) continue;
+        dictaAlguno = true;
+      }
       const tareas = await this.repository.listarTareas(c.cursoSeccionId, {
         periodoId: periodoTarget.id,
         soloPublicadas: true,
@@ -233,6 +243,9 @@ export class AulaCalificacionesService {
       });
     }
 
+    if (soloSusCursos && !dictaAlguno) {
+      throw new ForbiddenException(MENSAJES_AULA_VIRTUAL.SIN_ACCESO_AULA);
+    }
     return resultado;
   }
 }

@@ -51,6 +51,10 @@ export class SesionesClaseRepository implements ISesionesClaseRepository {
     return this.lecturaRepo.sesionesDelDia(...args);
   }
 
+  sesionesSinSalida(...args: Parameters<SesionesLecturaRepository["sesionesSinSalida"]>) {
+    return this.lecturaRepo.sesionesSinSalida(...args);
+  }
+
   sesionesDeDocente(...args: Parameters<SesionesLecturaRepository["sesionesDeDocente"]>) {
     return this.lecturaRepo.sesionesDeDocente(...args);
   }
@@ -69,6 +73,10 @@ export class SesionesClaseRepository implements ISesionesClaseRepository {
 
   firmarSalida(...args: Parameters<SesionesFirmasRepository["firmarSalida"]>) {
     return this.firmasRepo.firmarSalida(...args);
+  }
+
+  registrarSalidaReal(...args: Parameters<SesionesFirmasRepository["registrarSalidaReal"]>) {
+    return this.firmasRepo.registrarSalidaReal(...args);
   }
 
   actualizarTema(...args: Parameters<SesionesFirmasRepository["actualizarTema"]>) {

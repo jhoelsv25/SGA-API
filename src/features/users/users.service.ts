@@ -7,6 +7,8 @@ import {
   Optional,
 } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
+import { CacheService } from "../../core/cache/cache.service";
+import { claveCacheUsuario } from "../auth/utils/cache-usuario.util";
 import { hashPassword } from "../../common/utils";
 import {
   DEFAULT_LONGITUD_CONTRASENA,
@@ -42,7 +44,14 @@ export class UsersService {
     private readonly auditService: AuditService,
     private readonly userRolesService: UserRolesService,
     @Optional() private readonly variablesRepository?: VariablesSistemaRepository,
+    @Optional() private readonly cacheService?: CacheService,
   ) {}
+
+  /** Cierra las sesiones y borra lo guardado en caché, para que se rechacen desde el pedido siguiente. */
+  private async cerrarSesiones(usuarioId: string): Promise<void> {
+    await this.usersRepository.closeAllUserSessions(usuarioId);
+    await this.cacheService?.del(claveCacheUsuario(usuarioId));
+  }
 
   async findUsers(query: UserQueryDto): Promise<PaginatedUsersResponseDto> {
     return this.usersRepository.findUsers(query);
@@ -255,7 +264,7 @@ export class UsersService {
     const updated = await this.usersRepository.update(id, { estado: "inactivo" });
 
     // Cierra todas sus sesiones abiertas
-    await this.usersRepository.closeAllUserSessions(id);
+    await this.cerrarSesiones(id);
 
     await this.auditService.log({
       usuarioId: actorUser.id,
@@ -319,7 +328,7 @@ export class UsersService {
     });
 
     // Cierra todas las sesiones abiertas
-    await this.usersRepository.closeAllUserSessions(id);
+    await this.cerrarSesiones(id);
 
     await this.auditService.log({
       usuarioId: actorId,

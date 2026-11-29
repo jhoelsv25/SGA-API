@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
+import { fechaHoyLima } from "../../../common/utils/fecha-lima.util";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
@@ -346,21 +347,44 @@ export class AulaTareasService {
       throw new NotFoundException(MENSAJES_TAREA.TAREA_NO_ENCONTRADA);
     }
 
-    const matriculaId =
-      usuario.role === "Apoderado"
-        ? await this.ctx.resolverHijoApoderado(
-            usuario.personaId,
-            curso.seccionId,
-            estudiantePersonaId,
-          )
-        : (
-            await this.repository.findMatriculaDeEstudiante(
-              curso.seccionId,
-              estudiantePersonaId || usuario.personaId,
-            )
-          )?.id;
+    const matriculaId = await this.matriculaDelDetalle(
+      usuario,
+      curso.seccionId,
+      esDocente || esAdmin,
+      estudiantePersonaId,
+    );
 
     return this.armarTarea(tarea, usuario, matriculaId);
+  }
+
+  /**
+   * Matrícula cuya entrega acompaña al detalle (RF-016, «Quién ve qué»): el estudiante, solo la suya;
+   * el apoderado, la de su hijo; el docente del curso y los roles de seguimiento, la que pidan.
+   * Cualquier otra persona no accede a la tarea.
+   */
+  private async matriculaDelDetalle(
+    usuario: AuthenticatedUser,
+    seccionId: string,
+    supervisaElCurso: boolean,
+    estudiantePersonaId?: string,
+  ): Promise<string | undefined> {
+    if (supervisaElCurso) {
+      if (!estudiantePersonaId) return undefined;
+      const consultada = await this.repository.findMatriculaDeEstudiante(
+        seccionId,
+        estudiantePersonaId,
+      );
+      return consultada?.id;
+    }
+    if (usuario.role === "Apoderado") {
+      return this.ctx.resolverHijoApoderado(usuario.personaId, seccionId, estudiantePersonaId);
+    }
+    const propia =
+      usuario.role === "Estudiante"
+        ? await this.repository.findMatriculaDeEstudiante(seccionId, usuario.personaId)
+        : null;
+    if (!propia) throw new ForbiddenException(MENSAJES_AULA_VIRTUAL.SIN_ACCESO_AULA);
+    return propia.id;
   }
 
   private mapearPreguntas(
@@ -453,7 +477,7 @@ export class AulaTareasService {
         this.notificaciones.enviar({
           usuarioId,
           titulo: `Nueva tarea en ${curso.cursoNombre}`,
-          mensaje: `Se publicó la tarea «${tarea.titulo}». Fecha límite: ${formatearFecha(tarea.fechaLimite.slice(0, 10))}.`,
+          mensaje: `Se publicó la tarea «${tarea.titulo}». Fecha límite: ${formatearFecha(fechaHoyLima(tarea.fechaLimite))}.`,
           tipo: "informacion",
           enlaceUrl: `/admin/aula-virtual/${curso.id}`,
         }),

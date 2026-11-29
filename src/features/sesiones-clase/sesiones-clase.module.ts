@@ -1,3 +1,4 @@
+import { CatalogosModule } from "../catalogos/catalogos.module";
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
@@ -32,6 +33,7 @@ import { SesionesClaseService } from "./sesiones-clase.service";
 
 @Module({
   imports: [
+    CatalogosModule,
     QueuesModule,
     BullModule.registerQueue({ name: QUEUES.SESIONES_CLASE }),
     EquiposModule,

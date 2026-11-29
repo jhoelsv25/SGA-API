@@ -1,6 +1,6 @@
 # Casos de prueba — RF-011: Registro de Sesión de Clase
 
-**Fuente:** [`RF-011` V7](../../../requerimientos/RF-011_Registro_de_Sesion_de_Clase/V7/RF-011_Registro_de_Sesion_de_Clase.md) · **Total de casos:** 54 · **Nuevos en V3:** 18 · **Nuevos en V2:** 1
+**Fuente:** [`RF-011` V8](../../../requerimientos/RF-011_Registro_de_Sesion_de_Clase/V8/RF-011_Registro_de_Sesion_de_Clase.md) · **Total de casos:** 63 · **Nuevos en V8:** 9 · **Actualizados en V8:** CP-RF011-05 y 06 · **Nuevos en V3:** 18 · **Nuevos en V2:** 1
 
 > Generados desde los escenarios Gherkin. Los IDs de la V1 y la V2 se conservan; los casos marcados `(v2.0)` o `(v3.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -81,6 +81,22 @@
 | CP-RF011-52 | HU4 | Adjuntar un archivo como documento (v7.0) | que elegí el motivo "Descanso médico" | subo un PDF, una imagen o un documento Word de menos de 10 MB y envío | la justificación queda `solicitada` y quien la revisa puede abrir el archivo. | — |
 | CP-RF011-53 | HU4 | Archivo y enlace a la vez (v7.0) | que estoy solicitando una justificación | subo un archivo, pego además un enlace y envío | el sistema guarda ambos. | — |
 | CP-RF011-54 | HU4 | Archivo no permitido (v7.0) | que estoy solicitando una justificación | elijo un archivo de otro formato o de 10 MB o más | el sistema impide el envío y muestra "Adjunte un PDF, una imagen o un documento Word menor de 10 MB." | — |
+
+## Casos de la versión 8.0 (2026-11-28)
+
+Cambian CP-RF011-05 y 06: el cierre deja como minutos perdidos toda la duración de la sesión (comprobado ejecutando el cierre en la base de pruebas y visto en Chrome).
+
+| ID | HU | Escenario (v8.0) | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Back | Pantalla |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-RF011-55 | HU3 | Justificación aprobada quita los minutos | una `no_cumplida` con justificación solicitada | la apruebo | queda `justificada` con 0 minutos perdidos. | API: pasa | Por ver |
+| CP-RF011-56 | HU3 | Ver las sesiones sin firma de salida | que hay sesiones de hoy y de días anteriores sin firma de salida | abro «Sesiones de hoy» como Director | las veo con docente, fecha, bloque, ingreso y minutos. | `salida-real.spec.ts` y API: pasa | Chrome: pasa |
+| CP-RF011-57 | HU3 | Registrar la salida real | una sesión sin firma de salida | registro la hora con sustento | se recalculan los minutos, sale de la lista y queda en la bitácora. | `salida-real.spec.ts` y API: pasa | Chrome: pasa |
+| CP-RF011-58 | HU3 | Salida real antes de tiempo | una sesión sin firma de salida | registro una hora antes de la tolerancia | suma la salida anticipada al retraso. | `salida-real.spec.ts` y API: pasa | Por ver |
+| CP-RF011-59 | HU3 | Hora de salida no válida | una sesión con ingreso | registro una hora anterior al ingreso o futura | no se guarda y se muestra el mensaje. | `salida-real.spec.ts` y API: pasa | Chrome: pasa (hora anterior) |
+| CP-RF011-60 | HU3 | Salida real sin sustento | el formulario de salida real | no escribo el sustento | no se puede registrar. | `salida-real.spec.ts` y API: pasa | Chrome: pasa |
+| CP-RF011-61 | HU3 | Sesión que ya tiene salida | una sesión con salida firmada o registrada, o `no_cumplida` | intento registrar su salida | no está en la lista y el servidor lo rechaza. | `salida-real.spec.ts` y API: pasa | Chrome: pasa |
+| CP-RF011-62 | HU3 | Salida real con el periodo cerrado | un bimestre o consolidado cerrado | intento registrar la salida | se rechaza. | `salida-real.spec.ts` y API: pasa | Chrome: pasa (consolidado) |
+| CP-RF011-63 | HU3 | Rol que no registra la salida | un rol distinto de Director o Subdirector | entra a «Sesiones de hoy» o llama al servidor | no ve la lista y recibe 403. | API: pasa | Chrome: pasa |
 
 ## Ejecución en Chrome (2026-11-28, base de pruebas)
 

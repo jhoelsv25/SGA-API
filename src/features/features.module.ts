@@ -6,6 +6,7 @@ import { AuthModule } from "./auth";
 import { CalendarioModule } from "./calendario";
 import { CargaAcademicaModule } from "./carga-academica";
 import { CargosModule } from "./cargos";
+import { CatalogosModule } from "./catalogos";
 import { CierreBimestreModule } from "./cierre-bimestre/cierre-bimestre.module";
 import { PendientesProyectoModule } from "./pendientes-proyecto";
 import { CredencialesModule } from "./credenciales";
@@ -71,6 +72,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     CursosModule,
     PlanEstudiosModule,
     CargosModule,
+    CatalogosModule,
     PendientesProyectoModule,
     PersonasModule,
     DocentesModule,
@@ -118,6 +120,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     CursosModule,
     PlanEstudiosModule,
     CargosModule,
+    CatalogosModule,
     PendientesProyectoModule,
     PersonasModule,
     DocentesModule,

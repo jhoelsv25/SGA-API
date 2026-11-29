@@ -54,11 +54,14 @@ export function validarCamposEstudianteFila(datos: Record<string, unknown>): Val
 }
 
 /** Apoderado: parentesco de la lista y «principal» SI/NO. */
-export function validarCamposApoderadoFila(datos: Record<string, unknown>): ValidacionFilaBasica {
+export function validarCamposApoderadoFila(
+  datos: Record<string, unknown>,
+  parentescos: readonly string[],
+): ValidacionFilaBasica {
   const parentesco = getStr(datos, "parentesco");
   if (!parentesco) return error("El parentesco es obligatorio.");
-  if (!normalizarOpcion(parentesco, LISTAS_PLANTILLA.parentesco)) {
-    return error(`El parentesco debe ser: ${LISTAS_PLANTILLA.parentesco.join(", ")}.`);
+  if (!normalizarOpcion(parentesco, parentescos)) {
+    return error(`El parentesco debe ser: ${parentescos.join(", ")}.`);
   }
 
   if (normalizarSiNo(getStr(datos, "esPrincipal", "es_principal")) === null) {

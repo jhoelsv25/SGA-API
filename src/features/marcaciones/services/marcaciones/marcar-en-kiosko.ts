@@ -230,7 +230,7 @@ export async function registrarDesdeReloj(
         if (decision.accion === "ignorar") {
           return { estado: "descartada" as const, decision };
         }
-        if (!turno || !turno.activo) {
+        if (!turno) {
           return { estado: "sin_turno" as const };
         }
         const evaluacion = evaluarMarcacion(decision.tipo, turno, hora, diaConClases);

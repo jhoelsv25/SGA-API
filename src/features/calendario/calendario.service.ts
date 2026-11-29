@@ -1,7 +1,8 @@
+import { CatalogosService } from "../catalogos/catalogos.service";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { AnioLectivoCls } from "../../common/anio-lectivo";
 import { AuditService } from "../../common/services/audit.service";
-import { MENSAJES, TIPOS_SUSPENDEN_POR_DEFECTO } from "./constants";
+import { MENSAJES } from "./constants";
 import {
   CalendarioConsultaResponseDto,
   CreateEventoCalendarioDto,
@@ -27,6 +28,7 @@ export class CalendarioService {
     private readonly aniosService: AniosAcademicosService,
     private readonly auditService: AuditService,
     private readonly anioLectivo: AnioLectivoCls,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   async consultar(mes?: number, anio?: number): Promise<CalendarioConsultaResponseDto> {
@@ -59,7 +61,8 @@ export class CalendarioService {
   ): Promise<EventoCalendarioResponseDto> {
     this.assertRangoEvento(dto.fechaInicio, dto.fechaFin);
     const anio = await this.resolverAnio(dto.anioAcademicoId);
-    const suspendeClases = dto.suspendeClases ?? TIPOS_SUSPENDEN_POR_DEFECTO.has(dto.tipo);
+    const tipoElegido = await this.catalogos.exigirDisponible("tipo_evento", dto.tipo);
+    const suspendeClases = dto.suspendeClases ?? Boolean(tipoElegido?.suspendeClases);
 
     const creado = await this.calendarioRepository.create({
       anioAcademicoId: anio.id,
@@ -98,11 +101,13 @@ export class CalendarioService {
     this.assertRangoEvento(fechaInicio, fechaFin);
 
     const tipo = dto.tipo ?? actual.tipo;
+    const tipoElegido = dto.tipo
+      ? await this.catalogos.exigirDisponible("tipo_evento", dto.tipo, actual.tipo)
+      : undefined;
+    // Al indicar el tipo sin decidir la suspensión, manda la del tipo
     const suspendeClases =
       dto.suspendeClases ??
-      (dto.tipo && dto.suspendeClases === undefined
-        ? TIPOS_SUSPENDEN_POR_DEFECTO.has(tipo)
-        : actual.suspendeClases);
+      (tipoElegido ? Boolean(tipoElegido.suspendeClases) : actual.suspendeClases);
 
     const actualizado = await this.calendarioRepository.update(id, {
       ...(dto.titulo !== undefined ? { titulo: dto.titulo.trim() } : {}),

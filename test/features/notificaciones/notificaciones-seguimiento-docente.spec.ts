@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import type { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { ROLES_KEY } from "@/common/decorators/roles.decorator";
@@ -74,6 +75,7 @@ describe("RF-019 V2: notificaciones del seguimiento docente", () => {
       } as unknown as AniosAcademicosService,
       { suspendeClasesEn: jest.fn().mockResolvedValue(false) } as unknown as CalendarioService,
       { log: jest.fn() } as unknown as AuditService,
+      catalogosFake(),
       undefined,
       undefined,
       notificaciones as unknown as NotificacionesService,

@@ -53,6 +53,7 @@ import {
   ReemplazoSesionDto,
   SesionResponseDto,
   SesionesKioskoResponseDto,
+  SalidaRealDto,
   SolicitarJustificacionDto,
   SolicitudJustificacionDto,
   SugerirTemaDto,
@@ -61,7 +62,7 @@ import {
   FiltrosHistorialJustificacionesDto,
   ResolucionJustificacionDto,
 } from "./dto";
-import { JUSTIFICACION_ARCHIVO_MAX_BYTES } from "./constants";
+import { JUSTIFICACION_ARCHIVO_MAX_BYTES, ROLES_REGISTRAN_SALIDA_REAL } from "./constants";
 import { FirmadoPorKiosko, LlaveKiosko } from "../equipos/decorators/llave-kiosko.decorator";
 import { SesionesClaseService } from "./sesiones-clase.service";
 
@@ -153,6 +154,31 @@ export class SesionesClaseController {
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<FirmaSesionResponseDto> {
     return this.service.firmarPorContingencia(id, dto, usuario, clientInfo.ip);
+  }
+
+  @Get("sin-salida")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @Roles(...ROLES_REGISTRAN_SALIDA_REAL)
+  @ApiOperation({ summary: "Sesiones que quedaron sin firma de salida" })
+  @ApiResponse({ status: 200, type: [SesionResponseDto] })
+  async sesionesSinSalida(): Promise<SesionResponseDto[]> {
+    return this.service.sesionesSinSalida();
+  }
+
+  @Patch(":id/salida-real")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @Roles(...ROLES_REGISTRAN_SALIDA_REAL)
+  @ApiOperation({ summary: "Registrar con sustento la hora real de una salida sin firma" })
+  @ApiResponse({ status: 200, type: FirmaSesionResponseDto })
+  async registrarSalidaReal(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SalidaRealDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<FirmaSesionResponseDto> {
+    return this.service.registrarSalidaReal(id, dto, usuario, clientInfo.ip);
   }
 
   @Get("justificaciones")

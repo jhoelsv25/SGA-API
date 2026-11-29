@@ -3,15 +3,8 @@
  */
 
 /** Motivos válidos para registrar una ausencia docente. */
-export const MOTIVOS_AUSENCIA = [
-  "fuera_del_aula",
-  "desayunando",
-  "servicios_higienicos",
-  "uso_celular",
-  "otro",
-] as const;
-
-export type MotivoAusencia = (typeof MOTIVOS_AUSENCIA)[number];
+/** Los valores están en la tabla del sistema `motivo_ausencia` (RF-026). */
+export type MotivoAusencia = string;
 
 /** Parámetros y límites de evidencias fotográficas. */
 export const FOTO_TAMANO_MAXIMO_BYTES = 5 * 1024 * 1024; // 5 MB

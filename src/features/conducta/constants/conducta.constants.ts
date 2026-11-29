@@ -4,14 +4,8 @@ export type TipoIncidencia = (typeof TIPOS_INCIDENCIA)[number];
 export const GRAVEDADES_FALTA = ["leve", "grave", "muy_grave"] as const;
 export type GravedadFalta = (typeof GRAVEDADES_FALTA)[number];
 
-export const TIPOS_OBSERVACION = [
-  "academica",
-  "conductual",
-  "socioemocional",
-  "salud",
-  "familiar",
-] as const;
-export type TipoObservacion = (typeof TIPOS_OBSERVACION)[number];
+/** Los valores están en la tabla del sistema `tipo_observacion` (RF-026). */
+export type TipoObservacion = string;
 
 export const MENSAJES_CONDUCTA = {
   INCIDENCIA_REGISTRADA: "Incidencia registrada. Se notificó al apoderado.",

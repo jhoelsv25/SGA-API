@@ -7,6 +7,7 @@ import {
 import { MENSAJES_CONSOLIDADO } from "../../constants";
 import type { ResolverSolicitudRevisionDto } from "../../dto";
 import type { ActorConsolidado } from "../../interfaces";
+import { exigirAccesoAlConsolidado } from "./exigir-acceso";
 import {
   formatearMinutosAHrsMin,
   generarExcelConsolidados,
@@ -116,12 +117,7 @@ export async function descargarFichaPdf(
     throw new NotFoundException(MENSAJES_CONSOLIDADO.NO_ENCONTRADO);
   }
 
-  if (actor.role === "Docente") {
-    const docenteActor = await deps.repository.obtenerDocenteDePersona(actor.personaId);
-    if (!docenteActor || docenteActor.id !== consolidado.docenteId) {
-      throw new ForbiddenException(MENSAJES_CONSOLIDADO.NO_TIENE_PERMISO);
-    }
-  }
+  await exigirAccesoAlConsolidado(deps, consolidado.docenteId, actor);
 
   const periodo = await deps.repository.obtenerPeriodo(consolidado.periodoId);
   if (!periodo) {

@@ -210,6 +210,15 @@ describe("RF-022: registrar una marcación leída del reloj", () => {
     expect(r).toEqual({ estado: "sin_turno" });
   });
 
+  it("con el turno pausado, registra la marca tardía como puntual", async () => {
+    const turno = (await turnos.findByAplicaA!("docentes")) as object;
+    turnos.findByAplicaA!.mockResolvedValue({ ...turno, activo: false });
+    await service.registrarDesdeReloj(docente, "eq-1", `${HOY} 09:00:00`, 5);
+    expect(repo.insertar).toHaveBeenCalledWith(
+      expect.objectContaining({ resultado: "puntual", minutosTardanza: 0 }),
+    );
+  });
+
   describe("marcaciones que llegan por otra vía (kiosko o manual)", () => {
     const previa = (tipo: "entrada" | "salida", hora: string, origen: "kiosko" | "manual") => ({
       id: `m-${hora}`,

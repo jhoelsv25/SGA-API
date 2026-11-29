@@ -406,7 +406,9 @@ export class ImportacionService {
   }
 
   async generarPlantillaExcel(tipo: TipoImportacion): Promise<Buffer> {
-    return construirPlantillaExcel(tipo);
+    const propias =
+      tipo === "apoderados" ? { parentesco: await this.apoderadosImportService.parentescos() } : {};
+    return construirPlantillaExcel(tipo, propias);
   }
 
   generarReporteCredencialesExcel(

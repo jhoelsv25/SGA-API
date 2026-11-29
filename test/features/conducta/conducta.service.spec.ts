@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import { ConductaService } from "@/features/conducta/services/conducta.service";
 import { ConductaRepository } from "@/features/conducta/repositories/conducta.repository";
@@ -85,7 +86,7 @@ describe("ConductaService (RF-018: Conducta y Observaciones del Estudiante)", ()
       enviar: jest.fn().mockResolvedValue({ id: "notif-01" }),
     } as unknown as jest.Mocked<NotificacionesService>;
 
-    service = new ConductaService(repository, auditService, notificacionesService);
+    service = new ConductaService(repository, auditService, notificacionesService, catalogosFake());
   });
 
   describe("HU1: Registrar incidencias de conducta", () => {
@@ -563,12 +564,50 @@ describe("ConductaService (RF-018: Conducta y Observaciones del Estudiante)", ()
         ],
       });
 
+      repository.obtenerInfoMatricula.mockResolvedValue(mockMatriculaInfo);
+
       const resumen = await service.obtenerResumenConducta("mat-5a-01", tutorUser);
 
       expect(resumen.totalMeritos).toBe(4);
       expect(resumen.totalFaltas).toBe(2);
       expect(resumen.desglosePorBimestre.length).toBe(2);
       expect(resumen.desglosePorBimestre[0].meritos).toBe(3);
+    });
+  });
+  describe("Quién ve las incidencias y el resumen", () => {
+    const soporte: UserContext = { id: "usr-soporte", rol: "Soporte TI", permisos: [] };
+    const directora: UserContext = { id: "usr-dir", rol: "Director", permisos: [] };
+
+    beforeEach(() => {
+      repository.obtenerInfoMatricula.mockResolvedValue(mockMatriculaInfo);
+      repository.listarIncidencias.mockResolvedValue({
+        data: [],
+        nextCursor: null,
+        hasMore: false,
+      });
+    });
+
+    it.each([
+      ["otro docente", docenteUser],
+      ["Soporte TI", soporte],
+    ])("%s solo lista lo que registró o tutora", async (_caso, quien) => {
+      await service.listarIncidencias({ matriculaId: "mat-5a-01" }, quien);
+      expect(repository.listarIncidencias).toHaveBeenCalledWith(expect.anything(), quien.id);
+    });
+
+    it("la Dirección lista sin restricción", async () => {
+      await service.listarIncidencias({ matriculaId: "mat-5a-01" }, directora);
+      expect(repository.listarIncidencias).toHaveBeenCalledWith(expect.anything(), undefined);
+    });
+
+    it.each([
+      ["otro docente", docenteUser],
+      ["Soporte TI", soporte],
+    ])("%s no ve el resumen del estudiante", async (_caso, quien) => {
+      await expect(service.obtenerResumenConducta("mat-5a-01", quien)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(repository.obtenerResumenConducta).not.toHaveBeenCalled();
     });
   });
 });

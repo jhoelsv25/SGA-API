@@ -12,17 +12,8 @@ export type EstadoSesion = (typeof ESTADOS_SESION)[number];
 export const ESTADOS_JUSTIFICACION = ["solicitada", "aprobada", "rechazada"] as const;
 export type EstadoJustificacion = (typeof ESTADOS_JUSTIFICACION)[number];
 
-/** Catálogo de motivos de justificación (RF-011 V3, HU4). */
-export const MOTIVOS_JUSTIFICACION = [
-  { codigo: "descanso_medico", etiqueta: "Descanso médico" },
-  { codigo: "permiso_personal", etiqueta: "Permiso personal" },
-  { codigo: "comision_de_servicio", etiqueta: "Comisión de servicio" },
-  { codigo: "licencia", etiqueta: "Licencia" },
-  { codigo: "caso_fortuito_o_fuerza_mayor", etiqueta: "Caso fortuito o fuerza mayor" },
-  { codigo: "otro", etiqueta: "Otro" },
-] as const;
-export type MotivoJustificacion = (typeof MOTIVOS_JUSTIFICACION)[number]["codigo"];
-export const CODIGOS_MOTIVO_JUSTIFICACION = MOTIVOS_JUSTIFICACION.map((m) => m.codigo);
+/** Los motivos están en la tabla del sistema `motivo_justificacion` (RF-026). */
+export type MotivoJustificacion = string;
 export const MOTIVO_PERMISO_PERSONAL: MotivoJustificacion = "permiso_personal";
 export const MOTIVO_OTRO: MotivoJustificacion = "otro";
 /** Motivos cuya solicitud no da derecho al permiso o licencia (Lineamientos MINEDU, art. 3). */
@@ -50,6 +41,23 @@ export const VARIABLE_ROLES_CONTINGENCIA = "sesion.roles_firma_contingencia";
 export const MENSAJES_CONTINGENCIA = {
   SIN_PERMISO: "Su rol no está habilitado para firmar por contingencia.",
   FALTA_MOTIVO: "Indique el motivo de la firma por contingencia.",
+} as const;
+
+/** RF-011 V8: quién registra la salida real de una sesión que quedó sin firma. */
+export const ROLES_REGISTRAN_SALIDA_REAL = ["Director", "Subdirector"] as const;
+export const PREFIJO_SALIDA_REGISTRADA = "Salida registrada con sustento: ";
+export const SUSTENTO_SALIDA_MAXIMO = 400;
+export const MENSAJES_SALIDA_REAL = {
+  FALTA_SUSTENTO: "Indique el sustento de la salida.",
+  HORA_INVALIDA: "Indique la hora de salida en formato HH:mm.",
+  NO_APLICA: "Solo se registra la salida de una sesión que quedó sin firma de salida.",
+  HORA_FUTURA: "La hora de salida no puede ser posterior a la hora actual.",
+  horaAnterior: (ingreso: string): string =>
+    `La hora de salida no puede ser anterior al ingreso (${ingreso}).`,
+  registrada: (hora: string, minutos: number): string =>
+    minutos === 0
+      ? `Salida registrada a las ${hora}. Sesión cumplida.`
+      : `Salida registrada a las ${hora}. Sesión parcial: ${minutos} minutos perdidos.`,
 } as const;
 
 /** Variables de sistema de las justificaciones (RF-004 V3, RF-011 V3). */

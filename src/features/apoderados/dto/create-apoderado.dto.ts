@@ -2,7 +2,6 @@ import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   IsBoolean,
-  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -12,12 +11,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import { CreatePersonaDto } from "../../personas/dto/create-persona.dto";
-import {
-  GRADOS_INSTRUCCION,
-  PARENTESCOS,
-  type GradoInstruccion,
-  type Parentesco,
-} from "../constants";
+import { type GradoInstruccion, type Parentesco } from "../constants";
 
 export class CreateApoderadoDto {
   @ApiPropertyOptional({
@@ -66,14 +60,13 @@ export class CreateApoderadoDto {
 
   @ApiPropertyOptional({
     description: "Grado de instrucción alcanzado",
-    enum: GRADOS_INSTRUCCION,
     example: "universitaria",
   })
   @IsOptional()
-  @IsIn(GRADOS_INSTRUCCION, {
-    message:
-      "El grado de instrucción debe ser: sin_estudios, primaria, secundaria, tecnica, universitaria o posgrado.",
+  @IsString({
+    message: "El grado de instrucción no es válido.",
   })
+  @MaxLength(30)
   gradoInstruccion?: GradoInstruccion;
 
   // Datos opcionales de vinculación inmediata con un estudiante
@@ -87,14 +80,14 @@ export class CreateApoderadoDto {
 
   @ApiPropertyOptional({
     description: "Parentesco con el estudiante si se envía estudianteId",
-    enum: PARENTESCOS,
     example: "padre",
   })
   @ValidateIf((o: CreateApoderadoDto) => Boolean(o.estudianteId))
   @IsNotEmpty({ message: "El parentesco es obligatorio si se indica un estudiante." })
-  @IsIn(PARENTESCOS, {
+  @IsString({
     message: "Parentesco no válido.",
   })
+  @MaxLength(30)
   parentesco?: Parentesco;
 
   @ApiPropertyOptional({

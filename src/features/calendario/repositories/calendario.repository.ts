@@ -8,7 +8,6 @@ import {
   sesionesClase,
   tareas,
 } from "../../../core/database/schema";
-import { TipoEvento } from "../constants";
 import {
   EventoPersistido,
   GuardarEventoData,
@@ -193,7 +192,7 @@ export class CalendarioRepository implements ICalendarioRepository {
       anioAcademicoId: row.anioAcademicoId,
       titulo: row.titulo,
       descripcion: row.descripcion,
-      tipo: row.tipo as TipoEvento,
+      tipo: row.tipo,
       fechaInicio: row.fechaInicio,
       fechaFin: row.fechaFin,
       suspendeClases: row.suspendeClases,

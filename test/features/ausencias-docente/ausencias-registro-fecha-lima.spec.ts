@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import { AuditService } from "@/common/services/audit.service";
 import { AusenciasRegistroService } from "@/features/ausencias-docente/services/ausencias-registro.service";
@@ -16,6 +17,7 @@ describe("AusenciasRegistroService.obtenerFechaHoy en hora de Lima", () => {
       {} as unknown as NotificacionesService,
       {} as unknown as AuditService,
       anioSinContexto,
+      catalogosFake(),
     );
   });
 

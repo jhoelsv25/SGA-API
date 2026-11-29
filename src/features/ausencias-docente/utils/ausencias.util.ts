@@ -1,4 +1,4 @@
-import { type MotivoAusencia, VALORES_DEFECTO_AUSENCIA } from "../constants";
+import { VALORES_DEFECTO_AUSENCIA } from "../constants";
 import type { AusenciaResponseDto } from "../dto";
 import type { AusenciaConDetalle } from "../interfaces";
 
@@ -102,7 +102,7 @@ export function mapearAAusenciaResponseDto(
     horaDesde: ausencia.horaDesde,
     horaHasta: ausencia.horaHasta,
     minutos: ausencia.minutos,
-    motivo: ausencia.motivo as MotivoAusencia,
+    motivo: ausencia.motivo,
     observacion: ausencia.observacion,
     version: ausencia.version,
     motivoCambio: ausencia.motivoCambio ?? null,

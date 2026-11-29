@@ -1,4 +1,4 @@
-import { and, asc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, or, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Database } from "../../../core/database";
 import {
@@ -28,6 +28,20 @@ export const nombreSql = (p: {
 
 export const hhmmSql = (columna: SQL | AnyPgColumn) =>
   sql<string | null>`to_char(${columna}, 'HH24:MI')`;
+
+/** Minutos de la sesión: las filas antiguas sin horas planificadas usan las del horario. */
+export const duracionPlanificadaSql = sql<number>`GREATEST(0, (EXTRACT(epoch FROM (
+  COALESCE(${sesionesClase.horaFinPlan},
+    (SELECT h.hora_fin FROM horarios h WHERE h.id = ${sesionesClase.horarioId}))
+  - COALESCE(${sesionesClase.horaInicioPlan},
+    (SELECT h.hora_inicio FROM horarios h WHERE h.id = ${sesionesClase.horarioId}))
+)) / 60)::int)`;
+
+/** Sesión con ingreso que se cerró sin que nadie firmara la salida. */
+export const sinFirmaDeSalida = and(
+  eq(sesionesClase.estado, "parcial"),
+  or(eq(sesionesClase.salidaAutomatica, true), isNull(sesionesClase.horaFinReal)),
+);
 
 export function ordenDelDia() {
   return [
