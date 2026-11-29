@@ -8,6 +8,7 @@ import {
 } from "@nestjs/common";
 import { MENU_JUSTIFICACIONES_SESION } from "../../../common/constants";
 import { AuditService } from "../../../common/services/audit.service";
+import { diaDelColegioDesdeUtc } from "../../../common/utils/date.util";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { ahoraEnColegio } from "../../marcaciones/utils";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
@@ -265,7 +266,11 @@ export class SesionesJustificacionesService {
   private async conAntiguedad(sesiones: SesionResponseDto[]): Promise<SolicitudJustificacionDto[]> {
     if (sesiones.length === 0) return [];
     const hoy = ahoraEnColegio().fecha;
-    const desdes = sesiones.map((s) => (s.justificacion?.solicitadaEn ?? hoy).slice(0, 10));
+    // Se guarda en UTC: de noche, su fecha sin convertir sería la del día siguiente
+    const desdes = sesiones.map((s) => {
+      const pedida = s.justificacion?.solicitadaEn;
+      return pedida ? diaDelColegioDesdeUtc(pedida) : hoy;
+    });
     const masAntigua = desdes.reduce((a, b) => (a < b ? a : b));
     const sinClases = new Set(await this.repository.diasSinClases(masAntigua, hoy));
     const { avisoDias } = await this.variablesJustificacion();

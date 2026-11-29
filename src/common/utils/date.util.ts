@@ -80,3 +80,8 @@ export function getNowUtc(): Date {
 export function fechaDelColegioDesdeUtc(valor: string | Date): string {
   return dayjs.utc(valor).tz("America/Lima").format("DD/MM/YYYY");
 }
+
+/** "YYYY-MM-DD" del día en el colegio de un valor guardado en UTC (con o sin indicador de zona). */
+export function diaDelColegioDesdeUtc(valor: string | Date): string {
+  return dayjs.utc(valor).tz("America/Lima").format("YYYY-MM-DD");
+}

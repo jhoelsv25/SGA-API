@@ -142,6 +142,11 @@ export async function reabrirConsolidado(
     throw new NotFoundException(MENSAJES_CONSOLIDADO.NO_ENCONTRADO);
   }
 
+  // Una versión anterior es historial: reabrirla no habilita nada y altera lo ya cerrado
+  if (!consolidado.vigente) {
+    throw new ConflictException(MENSAJES_CONSOLIDADO.REAPERTURA_NO_VIGENTE);
+  }
+
   const actualizado = await deps.repository.reabrirConsolidado(consolidadoId);
 
   await deps.auditService.log({

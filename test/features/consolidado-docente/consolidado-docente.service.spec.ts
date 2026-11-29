@@ -405,6 +405,19 @@ describe("RF-013: Consolidado y Ficha de Seguimiento Docente (CP-RF013-01 a CP-R
     });
   });
 
+  describe("RF-013: reapertura de una versión anterior", () => {
+    it("la rechaza y no cambia nada", async () => {
+      repo.obtenerConsolidadoPorId!.mockResolvedValue(
+        consolidadoMock({ estado: "cerrado", vigente: false }),
+      );
+
+      await expect(service.reabrirConsolidado("cons-1", usuarioDirector)).rejects.toThrow(
+        MENSAJES_CONSOLIDADO.REAPERTURA_NO_VIGENTE,
+      );
+      expect(repo.reabrirConsolidado).not.toHaveBeenCalled();
+    });
+  });
+
   describe("CP-RF013-14: Cierre posterior a reapertura sin motivo obligatorio", () => {
     it("debe lanzar BadRequestException si la versión es >= 1 y no se indica motivo de cambio", async () => {
       repo.obtenerConsolidadoPorId!.mockResolvedValue(
