@@ -21,6 +21,11 @@ export interface IBiometricoRepository {
   listarProgramacion(): Promise<{ horarios: HoraProgramada[]; actualizadoEn: string | null }>;
   reemplazarProgramacion(horarios: HoraProgramada[]): Promise<void>;
   listarSincronizaciones(): Promise<SincronizacionReloj[]>;
+  registrarSincronizacion(
+    relojSerie: string,
+    ultimaMarca: string,
+    equipo?: string | null,
+  ): Promise<void>;
   findPersonaPorCodigo(codigo: string): Promise<{ id: string } | null>;
   findPersonaBasica(personaId: string): Promise<PersonaBasica | null>;
   asignarCodigo(personaId: string, codigo: string | null): Promise<void>;

@@ -140,4 +140,28 @@ export class MarcacionesBiometricasRepository {
         and(eq(marcacionesBiometricas.id, id), eq(marcacionesBiometricas.estado, "pendiente")),
       );
   }
+
+  /** Inserta un lote de marcaciones crudas del reloj ignorando duplicados (idempotente). */
+  async insertarLote(
+    relojSerie: string,
+    items: readonly { codigoUsuario: string; fechaHora: string; tipoReloj?: string }[],
+  ): Promise<number> {
+    if (items.length === 0) return 0;
+
+    const insertadas = await this.db
+      .insert(marcacionesBiometricas)
+      .values(
+        items.map((item) => ({
+          relojSerie,
+          codigoUsuario: item.codigoUsuario.trim(),
+          fechaHora: item.fechaHora,
+          tipoReloj: item.tipoReloj?.trim() || null,
+          estado: "pendiente",
+        })),
+      )
+      .onConflictDoNothing()
+      .returning({ id: marcacionesBiometricas.id });
+
+    return insertadas.length;
+  }
 }

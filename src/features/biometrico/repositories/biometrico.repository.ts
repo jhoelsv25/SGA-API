@@ -93,4 +93,26 @@ export class BiometricoRepository implements IBiometricoRepository {
       .from(sincronizacionesBiometrico)
       .orderBy(asc(sincronizacionesBiometrico.relojSerie));
   }
+
+  async registrarSincronizacion(
+    relojSerie: string,
+    ultimaMarca: string,
+    equipo?: string | null,
+  ): Promise<void> {
+    await this.db
+      .insert(sincronizacionesBiometrico)
+      .values({
+        relojSerie,
+        ultimaMarca,
+        equipo: equipo ?? null,
+      })
+      .onConflictDoUpdate({
+        target: sincronizacionesBiometrico.relojSerie,
+        set: {
+          ultimaMarca,
+          ultimaSincronizacion: sql`now()`,
+          equipo: equipo ?? null,
+        },
+      });
+  }
 }
