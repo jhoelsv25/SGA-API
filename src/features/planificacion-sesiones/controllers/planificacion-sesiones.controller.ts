@@ -11,18 +11,21 @@ import {
   StreamableFile,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
 import type { Response } from "express";
 import { MENU_PLANIFICACION_SESIONES } from "../../../common/constants";
 import { CurrentUser, MenuAccess } from "../../../common/decorators";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { ahoraEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import {
+  AsistirPlanificacionIaDto,
   CopiarPlanificacionDto,
   GuardarPlanificacionDto,
   HistorialQueryDto,
   SemanaQueryDto,
 } from "../dto";
 import type { ActorPlanificacion } from "../interfaces";
+import { PlanificacionIaService } from "../services/planificacion-ia.service";
 import { PlanificacionSesionesService } from "../services/planificacion-sesiones.service";
 
 export function actorDe(usuario: AuthenticatedUser): ActorPlanificacion {
@@ -40,7 +43,25 @@ export function actorDe(usuario: AuthenticatedUser): ActorPlanificacion {
 @Controller("planificacion-sesiones")
 @MenuAccess(MENU_PLANIFICACION_SESIONES)
 export class PlanificacionSesionesController {
-  constructor(private readonly service: PlanificacionSesionesService) {}
+  constructor(
+    private readonly service: PlanificacionSesionesService,
+    private readonly iaService: PlanificacionIaService,
+  ) {}
+
+  @Get("ia/estado")
+  @ApiOperation({ summary: "Indica si el asistente de IA para sesiones está habilitado" })
+  estadoIa() {
+    return this.iaService.estadoIa();
+  }
+
+  @Post("asistir-ia")
+  @Throttle({ long: { limit: 10, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Generar borrador completo de sesión de aprendizaje CNEB asistido por IA",
+  })
+  asistirIa(@Body() dto: AsistirPlanificacionIaDto, @CurrentUser() usuario: AuthenticatedUser) {
+    return this.iaService.generarBorrador(dto, actorDe(usuario));
+  }
 
   @Get("semana")
   @ApiOperation({ summary: "Mis bloques de lunes a viernes con el estado de su planificación" })

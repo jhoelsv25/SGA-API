@@ -24,7 +24,9 @@ export class RecordatorioTareasProcessor extends WorkerHost {
         }
       }
     } catch (error) {
-      this.logger.error(`Falló el proceso ${job.name}: ${(error as Error).message}`);
+      const err = error as Error & { cause?: { message?: string } };
+      const causa = err.cause?.message ? ` | Causa PG: ${err.cause.message}` : "";
+      this.logger.error(`Falló el proceso ${job.name}: ${err.message}${causa}`);
       throw error;
     }
   }

@@ -1,4 +1,4 @@
-import { Global, Inject, Logger, Module, OnModuleDestroy } from "@nestjs/common";
+import { Global, Inject, Logger, Module, OnApplicationShutdown } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -47,12 +47,12 @@ import { topeDelPool } from "./tope-pool";
   ],
   exports: [PG_POOL, DRIZZLE],
 })
-export class DatabaseModule implements OnModuleDestroy {
+export class DatabaseModule implements OnApplicationShutdown {
   private readonly logger = new Logger(DatabaseModule.name);
 
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
-  async onModuleDestroy() {
+  async onApplicationShutdown() {
     await this.pool.end();
     this.logger.log("Desconectado de PostgreSQL");
   }
