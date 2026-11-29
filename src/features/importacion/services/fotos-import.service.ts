@@ -6,7 +6,7 @@ import { InjectQueue } from "@nestjs/bullmq";
 import { Queue, Job } from "bullmq";
 import { randomUUID } from "node:crypto";
 import { AuditService } from "../../../common/services/audit.service";
-import { QUEUES } from "../../../core/queues/queues.constants";
+import { QUEUES, RETENCION_JOBS_CONSULTABLES } from "../../../core/queues/queues.constants";
 import { PersonasRepository } from "../../personas/repositories/personas.repository";
 import { EstudiantesRepository } from "../../estudiantes/repositories/estudiantes.repository";
 import { DocentesRepository } from "../../docentes/repositories/docentes.repository";
@@ -230,8 +230,8 @@ export class FotosImportService {
 
     const job = await this.colaImportacion.add("importar-fotos", payload, {
       attempts: 2,
-      removeOnComplete: false,
-      removeOnFail: false,
+      removeOnComplete: RETENCION_JOBS_CONSULTABLES,
+      removeOnFail: RETENCION_JOBS_CONSULTABLES,
     });
 
     return {

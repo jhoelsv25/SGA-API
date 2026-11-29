@@ -151,7 +151,7 @@ export const MENSAJES_TAREA = {
 } as const;
 
 export const JOB_RECORDATORIO_TAREAS = "verificar-recordatorios-tareas";
-export const CRON_RECORDATORIO_TAREAS = "*/5 * * * *"; // Cada 5 minutos en horario escolar
+export const CRON_RECORDATORIO_TAREAS = "*/5 6-22 * * *"; // Cada 5 minutos de 06:00 a 22:55 hora Lima
 
 /**
  * Constantes y mensajes de interacción y actividad del curso (RF-017).

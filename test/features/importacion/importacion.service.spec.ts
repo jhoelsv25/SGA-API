@@ -296,7 +296,8 @@ describe("ImportacionService", () => {
         },
         expect.objectContaining({
           attempts: 1,
-          removeOnComplete: false,
+          removeOnComplete: { age: 7200, count: 100 },
+          removeOnFail: { age: 7200, count: 100 },
         }),
       );
       expect(res.jobId).toBe("job-101");
