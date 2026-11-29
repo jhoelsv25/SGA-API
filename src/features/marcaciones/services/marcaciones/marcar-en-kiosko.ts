@@ -332,10 +332,10 @@ export async function autenticarCredencial(
  */
 export async function identificarCodigoEnKiosko(
   deps: MarcacionesServiceDeps,
-  tokenEquipo: string | undefined,
+  llaveEquipo: string | undefined,
   codigo: string,
 ): Promise<IdentificacionKioskoResponseDto> {
-  const { equipo } = await deps.equiposService.validarKiosko(tokenEquipo);
+  const { equipo } = await deps.equiposService.validarKiosko(llaveEquipo);
   const deSesiones = equipo?.proposito === PROPOSITO_EQUIPO_SESIONES;
   if (!equipo || (!deSesiones && equipo.proposito !== PROPOSITO_EQUIPO_MARCACION)) {
     throw new ForbiddenException(MENSAJES_MARCACION.EQUIPO_NO_AUTORIZADO);

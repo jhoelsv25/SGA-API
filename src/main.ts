@@ -25,12 +25,26 @@ async function bootstrap() {
     logger: WinstonModule.createLogger(getWinstonLoggerConfig()),
   });
   const configService = app.get(ConfigService);
+  const esProduccion = configService.get<string>("NODE_ENV") === "production";
+
+  // Confiar en el proxy inverso (Nginx/Cloudflare/Render) para IP real en rate-limit y auditoría
+  const trustProxyRaw = configService.get<string>("TRUST_PROXY")?.trim();
+  if (trustProxyRaw === "false" || trustProxyRaw === "0") {
+    app.set("trust proxy", false);
+  } else if (trustProxyRaw && /^\d+$/.test(trustProxyRaw)) {
+    app.set("trust proxy", Number(trustProxyRaw));
+  } else if (esProduccion) {
+    app.set("trust proxy", 1);
+  }
 
   // Compresión de respuestas HTTP (gzip)
   app.use(compression());
 
   // Seguridad HTTP Headers
   app.use(helmet());
+
+  // Configuración modular de CORS (debe registrarse antes de CSRF y middlewares que puedan rechazar)
+  app.enableCors(getCorsConfig(configService));
 
   // Parser de cookies (para HttpOnly cookies de autenticación)
   app.use(cookieParser());
@@ -66,11 +80,7 @@ async function bootstrap() {
   // Interceptor global para trazabilidad y auditoría de peticiones HTTP
   app.useGlobalInterceptors(new LoggingInterceptor());
 
-  // Configuración modular de CORS
-  app.enableCors(getCorsConfig(configService));
-
   // Documentación OpenAPI / Swagger: solo fuera de producción, salvo SWAGGER_ENABLED=true
-  const esProduccion = configService.get<string>("NODE_ENV") === "production";
   if (!esProduccion || configService.get<string>("SWAGGER_ENABLED") === "true") {
     setupSwagger(app);
   }

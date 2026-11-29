@@ -4,11 +4,14 @@ export interface PeriodoLibretaRow {
   id: string;
   nombre: string;
   anioAcademicoId: string;
+  fechaInicio?: string;
+  fechaFin?: string;
 }
 
 export interface LibretaSeccionRow {
   matriculaId: string;
   codigo: string;
+  numeroDocumento?: string | null;
   nombreCompleto: string;
   seccionId: string;
   libretaId: string | null;
@@ -21,6 +24,7 @@ export interface LibretaSeccionRow {
 export interface CodigoOtraSeccionRow {
   matriculaId: string;
   codigo: string;
+  numeroDocumento?: string | null;
   nombreCompleto: string;
 }
 

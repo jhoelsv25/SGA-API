@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { fechaHoyLima } from "../../../../common/utils/fecha-lima.util";
 import {
   MENSAJES_LIBRETAS,
   ROLES_HISTORIAL,
@@ -55,6 +56,7 @@ export async function vistaPrevia(
       matriculaId: item.matriculaId,
       nombreCompleto: item.nombreCompleto,
       asignacion: item.asignacion,
+      metodoReconocimiento: item.metodoReconocimiento ?? "nombre",
       estado: item.estado,
     })),
     sinReconocer: resumen.sinReconocer,
@@ -90,7 +92,13 @@ export async function publicar(
   const candidatos = calls.candidatos(deSeccion, otras);
   const porMatricula = new Map(deSeccion.map((item) => [item.matriculaId, item]));
   const manualPorNombre = new Map(asignaciones.map((item) => [item.nombreArchivo, item]));
-  const lista = calls.armarPublicacion(archivos, candidatos, porMatricula, otras, manualPorNombre);
+  const lista = await calls.armarPublicacion(
+    archivos,
+    candidatos,
+    porMatricula,
+    otras,
+    manualPorNombre,
+  );
 
   if (lista.length === 0) {
     throw new BadRequestException(MENSAJES_LIBRETAS.SIN_ASIGNADAS);
@@ -306,6 +314,8 @@ export async function contexto(
       ? null
       : new Set(await deps.repository.seccionesDePersona(actor.personaId, alcance ?? "tutoria"));
 
+  const hoy = fechaHoyLima();
+
   return {
     puedeProgramar: calls.puedeProgramar(actor),
     esAdministrador: actor.role.toLowerCase() === "administrador",
@@ -314,7 +324,14 @@ export async function contexto(
       id: periodo.id,
       nombre: periodo.nombre,
       fechaLimite: periodo.fechaLimite,
+      fechaInicio: periodo.fechaInicio ?? null,
+      fechaFin: periodo.fechaFin ?? null,
       programada: periodo.fechaLimite !== null,
+      vigente:
+        periodo.fechaInicio != null &&
+        periodo.fechaFin != null &&
+        hoy >= periodo.fechaInicio &&
+        hoy <= periodo.fechaFin,
     })),
     secciones: secciones.filter((seccion) => !permitidas || permitidas.has(seccion.id)),
   };

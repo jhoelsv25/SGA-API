@@ -139,10 +139,10 @@ export class MarcacionesService {
   }
 
   async identificarCodigoEnKiosko(
-    tokenEquipo: string | undefined,
+    llaveEquipo: string | undefined,
     codigo: string,
   ): Promise<IdentificacionKioskoResponseDto> {
-    return parte1.identificarCodigoEnKiosko(this.dependencias(), tokenEquipo, codigo);
+    return parte1.identificarCodigoEnKiosko(this.dependencias(), llaveEquipo, codigo);
   }
 
   /** Marcación a mano (equipo con falla u olvido del carné): hora real y observación obligatoria. */
