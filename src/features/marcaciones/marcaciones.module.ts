@@ -7,11 +7,13 @@ import { NotificacionesModule } from "../notificaciones/notificaciones.module";
 import { TurnosModule } from "../turnos/turnos.module";
 import { VariablesSistemaModule } from "../variables-sistema/variables-sistema.module";
 import { MarcacionesBiometricasProcesador } from "./processors/marcaciones-biometricas.procesador";
+import { BiometricoAgenteService } from "./services/biometrico-agente.service";
 import { MarcacionesBiometricasService } from "./services/marcaciones-biometricas.service";
 import { ControlDiarioService } from "./control-diario.service";
 import { ConciliacionService } from "./conciliacion/conciliacion.service";
 import { BiometricoModule } from "../biometrico/biometrico.module";
 import { ControlDiarioRepository } from "./repositories/control-diario.repository";
+import { BiometricoAgenteController } from "./controllers/biometrico-agente.controller";
 import { MarcacionesController } from "./controllers/marcaciones.controller";
 import { MarcacionesService } from "./services/marcaciones.service";
 import { MarcacionesBiometricasRepository, MarcacionesRepository } from "./repositories";
@@ -28,7 +30,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     NotificacionesModule,
     VariablesSistemaModule,
   ],
-  controllers: [MarcacionesController],
+  controllers: [MarcacionesController, BiometricoAgenteController],
   providers: [
     MarcacionesService,
     ControlDiarioService,
@@ -37,6 +39,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     MarcacionesRepository,
     MarcacionesBiometricasRepository,
     MarcacionesBiometricasService,
+    BiometricoAgenteService,
     MarcacionesBiometricasProcesador,
     AuditService,
   ],

@@ -27,7 +27,8 @@ export function debeOmitirCsrf(req: Request): boolean {
   const esKiosko =
     Boolean(req.headers["x-kiosk-signature"]) && coincideConPrefijo(ruta, RUTAS_KIOSKO_CSRF);
   const esBiometrico =
-    Boolean(req.headers["x-biometric-token"]) && coincideConPrefijo(ruta, RUTAS_BIOMETRICO_CSRF);
+    Boolean(req.headers["x-biometric-token"] || req.headers["x-biometrico-key"]) &&
+    coincideConPrefijo(ruta, RUTAS_BIOMETRICO_CSRF);
 
   return !tieneCookieSesion || Boolean(usaBearer) || esKiosko || esBiometrico;
 }
