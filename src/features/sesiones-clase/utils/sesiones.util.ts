@@ -111,6 +111,26 @@ export function minutosSalidaAnticipada(
   return antes > tolerancia ? antes : 0;
 }
 
+/** Minutos que dura la sesión planificada. */
+export function duracionDeSesion(horaInicio: string, horaFin: string): number {
+  return Math.max(0, minutosDelDia(horaFin) - minutosDelDia(horaInicio));
+}
+
+/** Retraso más salida antes de tiempo; nunca más que lo que dura la sesión. */
+export function minutosPerdidosAlSalir(params: {
+  horaInicio: string;
+  horaFin: string;
+  horaSalida: string;
+  minutosRetraso: number;
+  toleranciaSalida: number;
+}): number {
+  const antes = minutosSalidaAnticipada(params.horaFin, params.horaSalida, params.toleranciaSalida);
+  return Math.min(
+    duracionDeSesion(params.horaInicio, params.horaFin),
+    params.minutosRetraso + antes,
+  );
+}
+
 /** Ya en ventana o dentro del bloque: la sesión que conviene destacar en el kiosko. */
 export function elegirDestacada<
   T extends { id: string; estado: string; horaInicio: string; horaFin: string },

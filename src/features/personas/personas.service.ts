@@ -7,6 +7,7 @@ import {
   Optional,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { fechaEnColegio } from "../marcaciones/utils/marcacion-reglas.util";
 import { AuditService } from "../../common/services/audit.service";
 import type { MimeTypeOcr } from "../../core/ocr/constants";
 import { OcrService } from "../../core/ocr/ocr.service";
@@ -367,7 +368,7 @@ export class PersonasService {
       throw new ConflictException(PERSONA_MESSAGES.CARGO_SAME);
     }
 
-    const fecha = fechaInicio ?? new Date().toISOString().slice(0, 10);
+    const fecha = fechaInicio ?? fechaEnColegio();
 
     try {
       await this.repository.changeCargo(id, nuevoCargoId, fecha, actorId);

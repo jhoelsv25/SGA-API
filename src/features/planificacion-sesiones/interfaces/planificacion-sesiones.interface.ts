@@ -70,6 +70,8 @@ export interface PlanificacionFila {
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   instrumentoCodigo: string | null;
   competenciasTransversales: unknown[];
   enfoques: unknown[];
@@ -104,6 +106,8 @@ export interface DatosGuardarPlanificacion {
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
+  criteriosDescripcion: string[];
+  finalidad: string | null;
   instrumentoCodigo: string | null;
   competenciasTransversales: unknown[];
   enfoques: unknown[];
@@ -120,3 +124,12 @@ export interface DatosGuardarPlanificacion {
   competencias: Omit<CompetenciaPlanificada, "orden">[];
   momentos: MomentoPlanificado[];
 }
+
+/** Elementos del catálogo curricular que se dan de alta y de baja (RF-026). */
+export type NivelCurricular = "competencia" | "capacidad" | "enfoque" | "valor";
+
+export type NuevoElementoCurricular = { nombre: string } & (
+  | { nivel: "competencia"; areaId: string | null }
+  | { nivel: "enfoque" }
+  | { nivel: "capacidad" | "valor"; padreId: string }
+);

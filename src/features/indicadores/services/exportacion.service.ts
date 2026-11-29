@@ -1,8 +1,9 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { BadRequestException, Inject, Injectable } from "@nestjs/common";
 import { DRIZZLE, type Database } from "@/core/database";
 import { AuditService } from "@/common/services/audit.service";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import type { ExportarIndicadoresQueryDto, FiltroIndicadoresQueryDto } from "../dto";
+import { MENSAJES_INDICADORES } from "../constants";
 import { IndicadoresCalculoService } from "./indicadores-calculo.service";
 import { ComparacionService } from "./comparacion.service";
 import { MedicionService } from "./medicion.service";
@@ -87,16 +88,16 @@ export class ExportacionService {
     actorNombre: string,
     ip?: string,
   ): Promise<{ buffer: Buffer; nombreArchivo: string }> {
+    // El informe compara un bimestre con el pretest: sin bimestre no hay qué comparar.
     if (!query.periodoId) {
-      this.anioLectivoCls.id();
+      throw new BadRequestException(MENSAJES_INDICADORES.PDF_SIN_BIMESTRE);
     }
 
-    const periodoIdConsulta = query.periodoId || "";
-    const comparacion = await this.comparacionService.obtenerComparacion(periodoIdConsulta);
+    const comparacion = await this.comparacionService.obtenerComparacion(query.periodoId);
 
-    const medicion = query.periodoId
-      ? await this.medicionService.obtenerPorPeriodo(query.periodoId).catch(() => null)
-      : null;
+    const medicion = await this.medicionService
+      .obtenerPorPeriodo(query.periodoId)
+      .catch(() => null);
 
     const institucionDatos = await this.obtenerDatosInstitucion();
 

@@ -6,7 +6,6 @@ import {
   type EstadoDocente,
   JORNADAS_HORAS,
   type JornadaHoras,
-  TIPOS_CONTRATO,
   type TipoContrato,
 } from "../constants";
 
@@ -31,11 +30,11 @@ export class UpdateDocenteDto {
 
   @ApiPropertyOptional({
     description: "Régimen laboral",
-    enum: TIPOS_CONTRATO,
     example: "nombrado",
   })
   @IsOptional()
-  @IsIn(TIPOS_CONTRATO)
+  @IsString()
+  @MaxLength(30)
   tipoContrato?: TipoContrato;
 
   @ApiPropertyOptional({

@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -20,7 +21,7 @@ import type {
 } from "../dto";
 import type { AusenciaConDetalle, DatosCrearVersion } from "../interfaces";
 import { AusenciasDocenteRepository } from "../repositories";
-import { mapearAAusenciaResponseDto } from "../utils";
+import { mapearAAusenciaResponseDto, tramoFueraDeFirmas } from "../utils";
 import {
   guardarFotosEnDisco,
   prepararEvidenciasParaGuardar,
@@ -31,6 +32,7 @@ export class AusenciasCorreccionService {
   constructor(
     private readonly repository: AusenciasDocenteRepository,
     private readonly auditService: AuditService,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   /**
@@ -47,6 +49,7 @@ export class AusenciasCorreccionService {
     const ausencia = await this.buscarAusenciaExistente(id);
     const plazoHoras = await this.validarModificabilidad(ausencia, actorId, dto.motivoCambio);
     const datosHorario = await this.validarHorariosYSuperposicion(ausencia, dto);
+    await this.catalogos.exigirDisponible("motivo_ausencia", datosHorario.motivo, ausencia.motivo);
 
     const {
       evidencias: fotosNuevas,
@@ -246,7 +249,7 @@ export class AusenciasCorreccionService {
   }> {
     const horaDesde = dto.horaDesde ?? ausencia.horaDesde;
     const horaHasta = dto.horaHasta ?? ausencia.horaHasta;
-    const motivo = (dto.motivo ?? ausencia.motivo) as MotivoAusencia;
+    const motivo = dto.motivo ?? ausencia.motivo;
     const observacion =
       dto.observacion !== undefined ? (dto.observacion?.trim() ?? null) : ausencia.observacion;
 
@@ -260,6 +263,13 @@ export class AusenciasCorreccionService {
           `${ausencia.sesion.horaInicio} a ${ausencia.sesion.horaFin}`,
         ),
       );
+    }
+
+    const firmas = tramoFueraDeFirmas(ausencia.sesion, horaDesde, horaHasta);
+    // Solo se exige si se cambian las horas: corregir el motivo de una ausencia antigua sigue permitido.
+    const cambiaHoras = horaDesde !== ausencia.horaDesde || horaHasta !== ausencia.horaHasta;
+    if (cambiaHoras && firmas) {
+      throw new BadRequestException(MENSAJES_AUSENCIA.FUERA_DE_FIRMAS(firmas.desde, firmas.hasta));
     }
 
     const ausenciasVigentes = await this.repository.buscarAusenciasVigentesDeSesion(

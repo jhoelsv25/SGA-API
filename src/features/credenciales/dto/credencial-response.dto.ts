@@ -23,7 +23,7 @@ export class CredencialResponseDto {
   venceEn?: string | null;
 
   @ApiPropertyOptional({
-    description: "Nuevo PIN en texto plano (mostrado una sola vez al reemitir)",
+    description: "PIN nuevo, solo si la persona no tenía uno (al reemitir se conserva)",
     example: "4589",
   })
   pin?: string;

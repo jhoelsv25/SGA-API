@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
+import { fechaHoyLima } from "../../../common/utils/fecha-lima.util";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
@@ -20,7 +21,12 @@ import type {
 } from "../dto";
 import type { CursoAula, PreguntaConOpciones, TareaFila } from "../interfaces";
 import { AulaVirtualRepository } from "../repositories";
-import { formatearFecha, puedenRevelarseRespuestas, validarPublicacionTarea } from "../utils";
+import {
+  formatearFecha,
+  ocultarCalificacionPorPregunta,
+  puedeVerRespuestasCorrectas,
+  validarPublicacionTarea,
+} from "../utils";
 import { AulaContextoHelper } from "./aula-contexto.helper";
 
 /**
@@ -255,19 +261,24 @@ export class AulaTareasService {
       for (const est of estudiantes) {
         const entregas =
           (await this.repository.findEntregasDeEstudiante?.(tareaId, est.matriculaId)) ?? [];
-        const tieneEntregaValida = entregas.some(
-          (e) => e.estado === "entregada" || e.estado === "calificada",
+        // Una entrega devuelta sí se entregó: no recibe 0 automático.
+        const entrego = entregas.some((e) =>
+          ["entregada", "calificada", "devuelta"].includes(e.estado),
         );
-        if (!tieneEntregaValida) {
-          const intentoNum = entregas.length > 0 ? entregas[entregas.length - 1].intento : 1;
+        if (!entrego) {
+          const previa = entregas[entregas.length - 1];
+          const sinContenido =
+            !previa?.texto && !previa?.archivoUrl && !previa?.enlaceUrl && !previa?.respuestas;
           await this.repository.guardarEntrega?.({
             tareaId,
             matriculaId: est.matriculaId,
-            intento: intentoNum,
+            intento: previa?.intento ?? 1,
             entregadaEn: ahora,
+            // La tabla exige contenido en toda entrega calificada.
+            texto: sinContenido ? MENSAJES_TAREA.SIN_ENTREGA_AL_CIERRE : undefined,
             estado: "calificada",
             nota: 0,
-            retroalimentacion: "Sin entrega al cierre del plazo.",
+            retroalimentacion: MENSAJES_TAREA.SIN_ENTREGA_AL_CIERRE,
             calificadaPorId: usuario.id,
             calificadaEn: ahora,
           });
@@ -346,21 +357,44 @@ export class AulaTareasService {
       throw new NotFoundException(MENSAJES_TAREA.TAREA_NO_ENCONTRADA);
     }
 
-    const matriculaId =
-      usuario.role === "Apoderado"
-        ? await this.ctx.resolverHijoApoderado(
-            usuario.personaId,
-            curso.seccionId,
-            estudiantePersonaId,
-          )
-        : (
-            await this.repository.findMatriculaDeEstudiante(
-              curso.seccionId,
-              estudiantePersonaId || usuario.personaId,
-            )
-          )?.id;
+    const matriculaId = await this.matriculaDelDetalle(
+      usuario,
+      curso.seccionId,
+      esDocente || esAdmin,
+      estudiantePersonaId,
+    );
 
     return this.armarTarea(tarea, usuario, matriculaId);
+  }
+
+  /**
+   * Matrícula cuya entrega acompaña al detalle (RF-016, «Quién ve qué»): el estudiante, solo la suya;
+   * el apoderado, la de su hijo; el docente del curso y los roles de seguimiento, la que pidan.
+   * Cualquier otra persona no accede a la tarea.
+   */
+  private async matriculaDelDetalle(
+    usuario: AuthenticatedUser,
+    seccionId: string,
+    supervisaElCurso: boolean,
+    estudiantePersonaId?: string,
+  ): Promise<string | undefined> {
+    if (supervisaElCurso) {
+      if (!estudiantePersonaId) return undefined;
+      const consultada = await this.repository.findMatriculaDeEstudiante(
+        seccionId,
+        estudiantePersonaId,
+      );
+      return consultada?.id;
+    }
+    if (usuario.role === "Apoderado") {
+      return this.ctx.resolverHijoApoderado(usuario.personaId, seccionId, estudiantePersonaId);
+    }
+    const propia =
+      usuario.role === "Estudiante"
+        ? await this.repository.findMatriculaDeEstudiante(seccionId, usuario.personaId)
+        : null;
+    if (!propia) throw new ForbiddenException(MENSAJES_AULA_VIRTUAL.SIN_ACCESO_AULA);
+    return propia.id;
   }
 
   private mapearPreguntas(
@@ -387,9 +421,10 @@ export class AulaTareasService {
     const tareaConP = await this.repository.findTarea(tarea.id);
     let miEntrega: EntregaResponse | null = null;
     let intentosRestantes = tarea.intentosMaximos;
+    let entregas: EntregaResponse[] = [];
 
     if (matriculaId) {
-      const entregas = await this.repository.findEntregasDeEstudiante(tarea.id, matriculaId);
+      entregas = await this.repository.findEntregasDeEstudiante(tarea.id, matriculaId);
       intentosRestantes = Math.max(0, tarea.intentosMaximos - entregas.length);
       const activa = entregas[entregas.length - 1];
       if (activa) miEntrega = activa;
@@ -397,15 +432,8 @@ export class AulaTareasService {
 
     let preguntas: PreguntaConOpciones[] | undefined = tareaConP?.preguntas;
     if (preguntas && (usuario?.role === "Estudiante" || usuario?.role === "Apoderado")) {
-      const intentoNum = miEntrega ? miEntrega.intento : 0;
-      const revelar = puedenRevelarseRespuestas(
-        tarea.revelarRespuestas,
-        intentoNum,
-        tarea.intentosMaximos,
-        tarea.fechaLimite,
-        new Date().toISOString(),
-      );
-      if (!revelar) {
+      if (!puedeVerRespuestasCorrectas(tarea, entregas)) {
+        if (miEntrega) miEntrega = ocultarCalificacionPorPregunta(miEntrega);
         preguntas = preguntas.map((p) => ({
           ...p,
           opciones: p.opciones.map((o) => ({
@@ -453,7 +481,7 @@ export class AulaTareasService {
         this.notificaciones.enviar({
           usuarioId,
           titulo: `Nueva tarea en ${curso.cursoNombre}`,
-          mensaje: `Se publicó la tarea «${tarea.titulo}». Fecha límite: ${formatearFecha(tarea.fechaLimite.slice(0, 10))}.`,
+          mensaje: `Se publicó la tarea «${tarea.titulo}». Fecha límite: ${formatearFecha(fechaHoyLima(tarea.fechaLimite))}.`,
           tipo: "informacion",
           enlaceUrl: `/admin/aula-virtual/${curso.id}`,
         }),

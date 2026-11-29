@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { DRIZZLE, PG_POOL } from "./database.constants";
 import * as schema from "./schema";
+import { topeDelPool } from "./tope-pool";
 
 @Global()
 @Module({
@@ -17,7 +18,7 @@ import * as schema from "./schema";
         const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(connectionString);
         const sslDeshabilitado = /[?&]sslmode=disable(?:&|$)/i.test(connectionString);
 
-        const maxPool = configService.get<number>("DB_POOL_MAX", 20);
+        const maxPool = topeDelPool(connectionString, configService.get("DB_POOL_MAX"));
         const statementTimeoutMs = configService.get<number>("DB_STATEMENT_TIMEOUT_MS", 30_000);
         const pool = new Pool({
           connectionString,

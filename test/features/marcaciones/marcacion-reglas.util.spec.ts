@@ -1,6 +1,7 @@
 import {
   esDiaLaborable,
   evaluarEntrada,
+  evaluarMarcacion,
   evaluarSalida,
   siguienteTipo,
   type TurnoParaEvaluar,
@@ -53,6 +54,14 @@ describe("RF-010: reglas de marcación", () => {
 
   it("un día sin clases es fuera_de_turno aunque la hora esté en ventana", () => {
     expect(evaluarEntrada(turnoEstudiantes, "07:50", false).resultado).toBe("fuera_de_turno");
+  });
+
+  it("CP-RF004-43: con el turno pausado no hay tardanza ni salida anticipada", () => {
+    const pausado = { ...turnoDocentes, activo: false };
+    const puntual = { resultado: "puntual", minutosTardanza: 0 };
+    expect(evaluarMarcacion("entrada", pausado, "10:15", true)).toEqual(puntual);
+    expect(evaluarMarcacion("salida", pausado, "11:00", true)).toEqual(puntual);
+    expect(evaluarMarcacion("entrada", pausado, "08:00", false).resultado).toBe("fuera_de_turno");
   });
 
   it("detecta días laborables con lunes = 1 y domingo = 7", () => {

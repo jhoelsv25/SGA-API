@@ -1,3 +1,4 @@
+import { CatalogosService } from "../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -43,6 +44,7 @@ export class DocentesService {
     private readonly rolesRepository: RolesRepository,
     private readonly auditService: AuditService,
     private readonly estudiantesRepository: EstudiantesRepository,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   async findAll(query?: DocenteQueryDto): Promise<PaginatedDocentesResponseDto> {
@@ -132,6 +134,8 @@ export class DocentesService {
     actorId: string,
     ip?: string,
   ): Promise<CreateDocenteResponseDto> {
+    await this.catalogos.exigirDisponible("condicion_docente", dto.tipoContrato);
+
     // 1. Validar código único o autogenerar código institucional de 14 dígitos (YYYYMMDD + orden)
     let codigoFinal = dto.codigo?.trim();
     if (codigoFinal) {
@@ -263,6 +267,14 @@ export class DocentesService {
       validarFechasDocente(
         dto.fechaIngreso ?? existing.fechaIngreso,
         dto.fechaCese ?? existing.fechaCese,
+      );
+    }
+
+    if (dto.tipoContrato) {
+      await this.catalogos.exigirDisponible(
+        "condicion_docente",
+        dto.tipoContrato,
+        existing.tipoContrato,
       );
     }
 

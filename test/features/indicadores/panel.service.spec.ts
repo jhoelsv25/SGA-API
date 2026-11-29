@@ -15,6 +15,7 @@ describe("PanelService (RF-020: Panel General de Apoyo Directivo)", () => {
     contarTardanzasHoy: jest.Mock;
     contarSesionesHoyPorEstado: jest.Mock;
     contarLibretasPendientes: jest.Mock;
+    anioEnCurso?: jest.Mock;
   };
   let calculoService: {
     obtenerTablero: jest.Mock;
@@ -231,6 +232,22 @@ describe("PanelService (RF-020: Panel General de Apoyo Directivo)", () => {
       expect(anioLectivoCls.id).toHaveBeenCalled();
       expect(repo.contarEstudiantesMatriculadosActivos).toHaveBeenCalledWith(ANIO_ACADEMICO_ID);
       expect(repo.contarLibretasPendientes).toHaveBeenCalledWith(ANIO_ACADEMICO_ID, panel.fecha);
+    });
+  });
+
+  describe("Sin el encabezado del año", () => {
+    beforeEach(() => anioLectivoCls.id.mockReturnValue(undefined));
+
+    it("consulta con el año en curso", async () => {
+      repo.anioEnCurso = jest.fn().mockResolvedValue("anio-en-curso");
+      await service.obtenerPanel();
+      expect(repo.contarEstudiantesMatriculadosActivos).toHaveBeenCalledWith("anio-en-curso");
+    });
+
+    it("responde con un aviso si no hay año en curso", async () => {
+      repo.anioEnCurso = jest.fn().mockResolvedValue(null);
+      await expect(service.obtenerPanel()).rejects.toThrow("No hay un año escolar en curso.");
+      expect(repo.contarEstudiantesMatriculadosActivos).not.toHaveBeenCalled();
     });
   });
 });

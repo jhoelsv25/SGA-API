@@ -1,9 +1,11 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { Queue } from "bullmq";
+import { ClsService } from "nestjs-cls";
 import { Database, DRIZZLE } from "../../core/database";
 import { bitacoraAuditoria } from "../../core/database/schema";
 import { QUEUES, RETENCION_FALLIDOS_DEFECTO } from "../../core/queues/queues.constants";
+import { ActorReal, CLAVE_ACTOR_REAL } from "../utils/actor-real.util";
 
 export type AuditAction = "crear" | "actualizar" | "eliminar" | "iniciar_sesion" | "cerrar_sesion";
 
@@ -26,9 +28,11 @@ export class AuditService {
     @Optional()
     @InjectQueue(QUEUES.AUDIT)
     private readonly auditQueue?: Queue<LogAuditParams>,
+    @Optional() private readonly cls?: ClsService,
   ) {}
 
-  async log(params: LogAuditParams): Promise<void> {
+  async log(evento: LogAuditParams): Promise<void> {
+    const params = this.conActorReal(evento);
     if (this.auditQueue) {
       try {
         await this.auditQueue.add("registrar-evento", params, {
@@ -64,5 +68,19 @@ export class AuditService {
         `No se pudo registrar en bitácora de auditoría: ${(error as Error).message}`,
       );
     }
+  }
+
+  /** En una vista simulada deja constancia de quién actuó en realidad (RF-001 V4). */
+  private conActorReal(evento: LogAuditParams): LogAuditParams {
+    if (!this.cls?.isActive()) return evento;
+    const actor = this.cls.get<ActorReal | undefined>(CLAVE_ACTOR_REAL);
+    if (!actor) return evento;
+    return {
+      ...evento,
+      valorNuevo: {
+        ...(evento.valorNuevo ?? {}),
+        vistaSimuladaPor: { usuarioId: actor.userId, usuario: actor.username, rol: actor.role },
+      },
+    };
   }
 }

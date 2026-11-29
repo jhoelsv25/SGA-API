@@ -130,8 +130,9 @@ export class ConductaRepository {
    */
   async listarIncidencias(
     dto: QueryIncidenciasDto,
+    visibleParaUsuarioId?: string,
   ): Promise<{ data: IncidenciaItem[]; nextCursor: string | null; hasMore: boolean }> {
-    return parte2.listarIncidencias(this.dependencias(), dto);
+    return parte2.listarIncidencias(this.dependencias(), dto, visibleParaUsuarioId);
   }
 
   /**

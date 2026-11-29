@@ -5,6 +5,13 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { hashSha256 } from "../../../../common/utils";
+import { errorPinBloqueado } from "../../../credenciales/utils/bloqueo-pin.util";
+import {
+  VARIABLES_CLAVE_MARCADO,
+  esCodigoDeMarcado,
+  hashVerificacion,
+} from "../../../credenciales/utils/clave-marcado.util";
+import { PROPOSITO_EQUIPO_SESIONES } from "../../../sesiones-clase/constants/sesiones-clase.constants";
 import {
   MENSAJES_MARCACION,
   PROPOSITO_EQUIPO_MARCACION,
@@ -12,6 +19,7 @@ import {
   mensajeYaMarcoReciente,
 } from "../../constants";
 import type {
+  IdentificacionKioskoResponseDto,
   JustificarMarcacionDto,
   MarcacionKioskoResponseDto,
   MarcacionResponseDto,
@@ -222,7 +230,7 @@ export async function registrarDesdeReloj(
         if (decision.accion === "ignorar") {
           return { estado: "descartada" as const, decision };
         }
-        if (!turno || !turno.activo) {
+        if (!turno) {
           return { estado: "sin_turno" as const };
         }
         const evaluacion = evaluarMarcacion(decision.tipo, turno, hora, diaConClases);
@@ -271,15 +279,96 @@ export async function registrarDesdeReloj(
   }
 }
 
+/**
+ * RF-010 V9: el personal marca con código y verificación; quien ingresa carné o DNI usa su PIN.
+ * Mientras la variable lo permita, el personal puede seguir usando el PIN.
+ */
 export async function autenticarCredencial(
   deps: MarcacionesServiceDeps,
   codigo: string,
   pin: string,
 ): Promise<{ credencial: CredencialParaMarcar; persona: PersonaAutenticada }> {
-  const credencial = await deps.repository.findCredencialPorCodigo(codigo.trim());
-  if (!credencial || !credencial.pinHash || credencial.pinHash !== hashSha256(pin)) {
-    throw new BadRequestException(MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO);
+  const texto = codigo.trim();
+  const conClave = esCodigoDeMarcado(texto);
+  const incorrecto = conClave
+    ? MENSAJES_MARCACION.CODIGO_O_VERIFICACION_INCORRECTOS
+    : MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO;
+  const credencial = conClave
+    ? await deps.repository.findCredencialPorClaveMarcado(texto)
+    : await deps.repository.findCredencialPorCodigo(texto);
+  if (!credencial || (!credencial.pinHash && !credencial.verificacionHash)) {
+    throw new BadRequestException(incorrecto);
   }
+  // Bloqueada, ni la clave correcta sirve: así el bloqueo no permite seguir probando.
+  if (credencial.segundosBloqueo > 0) {
+    throw errorPinBloqueado(credencial.segundosBloqueo);
+  }
+  const conVerificacion =
+    Boolean(credencial.verificacionHash) &&
+    credencial.verificacionHash === hashVerificacion(credencial.personaId, pin);
+  const conPin = !conClave && credencial.pinHash === hashSha256(pin);
+  if (!conVerificacion && !conPin) {
+    const segundos = await deps.repository.registrarPinFallido(credencial.id);
+    if (segundos > 0) throw errorPinBloqueado(segundos);
+    throw new BadRequestException(incorrecto);
+  }
+  if (credencial.intentosFallidos > 0) {
+    await deps.repository.limpiarIntentosPin(credencial.id);
+  }
+  const persona = await personaVigente(deps, credencial);
+  if (
+    !conVerificacion &&
+    persona.tipoPersona !== "estudiantes" &&
+    !(await pinDePersonalHabilitado(deps))
+  ) {
+    throw new ForbiddenException(MENSAJES_MARCACION.USE_CODIGO_Y_VERIFICACION);
+  }
+  return { credencial, persona };
+}
+
+/**
+ * Muestra de quién es un código de marcado antes de pedir la verificación. Solo en kioskos
+ * autorizados y solo para códigos de 3 o 4 cifras: ni el carné ni el DNI revelan datos.
+ */
+export async function identificarCodigoEnKiosko(
+  deps: MarcacionesServiceDeps,
+  llaveEquipo: string | undefined,
+  codigo: string,
+): Promise<IdentificacionKioskoResponseDto> {
+  const { equipo } = await deps.equiposService.validarKiosko(llaveEquipo);
+  const deSesiones = equipo?.proposito === PROPOSITO_EQUIPO_SESIONES;
+  if (!equipo || (!deSesiones && equipo.proposito !== PROPOSITO_EQUIPO_MARCACION)) {
+    throw new ForbiddenException(MENSAJES_MARCACION.EQUIPO_NO_AUTORIZADO);
+  }
+  const texto = codigo.trim();
+  const credencial = esCodigoDeMarcado(texto)
+    ? await deps.repository.findCredencialPorClaveMarcado(texto)
+    : null;
+  if (!credencial) {
+    throw new BadRequestException(MENSAJES_MARCACION.CODIGO_DE_MARCADO_INCORRECTO);
+  }
+  if (credencial.segundosBloqueo > 0) {
+    throw errorPinBloqueado(credencial.segundosBloqueo);
+  }
+  const persona = await personaVigente(deps, credencial);
+  const permitido = deSesiones
+    ? persona.tipoPersona === "docentes"
+    : equipoPermite(equipo.usuariosPermitidos, persona.tipoPersona);
+  if (!permitido) {
+    throw new ForbiddenException(MENSAJES_MARCACION.EQUIPO_EQUIVOCADO);
+  }
+  return {
+    nombreCompleto: persona.nombreCompleto,
+    funcion: persona.tipoPersona === "docentes" ? "Docente" : "Personal",
+    fotoUrl: persona.fotoUrl,
+    longitudVerificacion: credencial.longitudVerificacion ?? 1,
+  };
+}
+
+async function personaVigente(
+  deps: MarcacionesServiceDeps,
+  credencial: CredencialParaMarcar,
+): Promise<PersonaAutenticada> {
   const vencida = credencial.venceEn !== null && credencial.venceEn < ahoraEnColegio().fecha;
   if (!credencial.activa || vencida) {
     throw new ForbiddenException(MENSAJES_MARCACION.CREDENCIAL_INACTIVA);
@@ -288,7 +377,12 @@ export async function autenticarCredencial(
   if (!persona || !persona.tipoPersona || !persona.vigente) {
     throw new ForbiddenException(MENSAJES_MARCACION.CREDENCIAL_INACTIVA);
   }
-  return { credencial, persona: { ...persona, tipoPersona: persona.tipoPersona } };
+  return { ...persona, tipoPersona: persona.tipoPersona };
+}
+
+async function pinDePersonalHabilitado(deps: MarcacionesServiceDeps): Promise<boolean> {
+  const { codigo, porDefecto } = VARIABLES_CLAVE_MARCADO.PIN_PERSONAL;
+  return (await deps.variablesService.getValor(codigo, porDefecto)) !== "false";
 }
 
 export async function registrarManual(
@@ -381,8 +475,9 @@ export async function registrarManual(
       return { creada: marcacion, reetiquetada, reemplazo };
     },
   );
-  if (reetiquetada) await calls.auditarReetiquetado(reetiquetada);
-  if (reemplazo) await calls.auditarReemplazo(reemplazo);
+  const autor = { actorId, sustento: observacion, ip };
+  if (reetiquetada) await calls.auditarReetiquetado(reetiquetada, autor);
+  if (reemplazo) await calls.auditarReemplazo(reemplazo, autor);
 
   await deps.auditService.log({
     usuarioId: actorId,

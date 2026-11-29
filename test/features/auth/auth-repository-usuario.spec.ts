@@ -11,7 +11,7 @@ describe("AuthRepository.findUserByUsername", () => {
         from: () => ({
           where: (c: SQL) => {
             condicion = c;
-            return { limit: async () => [] };
+            return { limit: () => Promise.resolve([]) };
           },
         }),
       }),

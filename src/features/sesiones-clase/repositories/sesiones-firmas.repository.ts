@@ -2,8 +2,14 @@ import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import { sesionesClase } from "../../../core/database/schema";
-import type { DatosFirmaIngreso, DatosFirmaSalida, ResultadoCierre } from "../interfaces";
+import type {
+  DatosFirmaIngreso,
+  DatosFirmaSalida,
+  DatosSalidaReal,
+  ResultadoCierre,
+} from "../interfaces";
 import type { SesionPlanificada } from "../utils";
+import { duracionPlanificadaSql, sinFirmaDeSalida } from "./sesiones-shared.helper";
 
 /**
  * Repositorio de mutaciones sobre el ciclo diario y firma de sesiones
@@ -39,7 +45,12 @@ export class SesionesFirmasRepository {
     return this.db.transaction(async (tx) => {
       const noCumplidas = await tx
         .update(sesionesClase)
-        .set({ estado: "no_cumplida", actualizadoEn: sql`CURRENT_TIMESTAMP` })
+        .set({
+          estado: "no_cumplida",
+          // Sin firma de ingreso se pierde toda la sesión (RF-011 V8).
+          minutosPerdidos: duracionPlanificadaSql,
+          actualizadoEn: sql`CURRENT_TIMESTAMP`,
+        })
         .where(and(eq(sesionesClase.estado, "pendiente"), sql`${sesionesClase.fecha} <= ${fecha}`))
         .returning({ id: sesionesClase.id, docenteId: sesionesClase.docenteId });
       const parciales = await tx
@@ -47,7 +58,8 @@ export class SesionesFirmasRepository {
         .set({
           estado: "parcial",
           observaciones: observacion,
-          minutosPerdidos: sql`${sesionesClase.minutosRetraso}`,
+          // Sin firma de salida se pierde toda la sesión hasta que se registre la hora real.
+          minutosPerdidos: duracionPlanificadaSql,
           ...(salidaAutomatica
             ? {
                 salidaAutomatica: true,
@@ -113,6 +125,23 @@ export class SesionesFirmasRepository {
           eq(sesionesClase.estado, "en_curso"),
         ),
       )
+      .returning({ id: sesionesClase.id });
+    return filas.length === 1;
+  }
+
+  async registrarSalidaReal(id: string, datos: DatosSalidaReal): Promise<boolean> {
+    const filas = await this.db
+      .update(sesionesClase)
+      .set({
+        estado: datos.estado,
+        horaFinReal: datos.hora,
+        firmadaFinEn: sql`(${sesionesClase.fecha} + ${datos.hora}::time)`,
+        salidaAutomatica: false,
+        minutosPerdidos: datos.minutosPerdidos,
+        observaciones: datos.observaciones,
+        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+      })
+      .where(and(eq(sesionesClase.id, id), sinFirmaDeSalida))
       .returning({ id: sesionesClase.id });
     return filas.length === 1;
   }

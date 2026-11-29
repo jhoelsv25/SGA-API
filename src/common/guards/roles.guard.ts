@@ -42,10 +42,14 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const rutaMenu = this.reflector.getAllAndOverride<string | undefined>(MENU_ALTERNATIVO_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    return rutaMenu && user.roleId ? this.rolMenus.tieneMenu(user.roleId, rutaMenu) : false;
+    const alternativas = this.reflector.getAllAndOverride<string | string[] | undefined>(
+      MENU_ALTERNATIVO_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+    if (!alternativas || !user.roleId) return false;
+    for (const ruta of [alternativas].flat()) {
+      if (await this.rolMenus.tieneMenu(user.roleId, ruta)) return true;
+    }
+    return false;
   }
 }

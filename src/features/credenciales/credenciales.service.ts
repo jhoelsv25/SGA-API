@@ -38,7 +38,7 @@ export class CredencialesService {
     const { pinPlano, pinHash } = generarPinConHash();
     const nuevoCodigo = generarCodigoCredencial(persona.numeroDocumento, true);
 
-    const { nuevaCredencial, anteriorId } = await this.repository.reemitir({
+    const { nuevaCredencial, anteriorId, pinConservado } = await this.repository.reemitir({
       personaId: dto.personaId,
       motivo: dto.motivo.trim(),
       nuevoCodigo,
@@ -65,8 +65,10 @@ export class CredencialesService {
       activa: nuevaCredencial.activa,
       emitidaEn: nuevaCredencial.emitidaEn,
       venceEn: nuevaCredencial.venceEn,
-      pin: pinPlano,
-      mensaje: CREDENCIAL_MESSAGES.REEMITIDA_EXITO,
+      pin: pinConservado ? undefined : pinPlano,
+      mensaje: pinConservado
+        ? CREDENCIAL_MESSAGES.REEMITIDA_CON_PIN_CONSERVADO
+        : CREDENCIAL_MESSAGES.REEMITIDA_EXITO,
     };
   }
 
@@ -101,6 +103,28 @@ export class CredencialesService {
     });
 
     return { mensaje: CREDENCIAL_MESSAGES.PIN_ACTUALIZADO };
+  }
+
+  /** Soporte TI levanta el bloqueo por PIN errado sin cambiar el PIN. */
+  async desbloquearPin(
+    personaId: string,
+    actorId: string,
+    ip?: string,
+  ): Promise<{ mensaje: string }> {
+    const credencial = await this.repository.findActivaByPersonaId(personaId);
+    if (!credencial) {
+      throw new NotFoundException(CREDENCIAL_MESSAGES.CREDENCIAL_NOT_FOUND);
+    }
+    await this.repository.desbloquear(credencial.id);
+    await this.auditService.log({
+      usuarioId: actorId,
+      accion: "actualizar",
+      tabla: "credenciales",
+      registroId: credencial.id,
+      valorNuevo: { personaId, bloqueoPin: "restablecido" },
+      direccionIp: ip,
+    });
+    return { mensaje: CREDENCIAL_MESSAGES.PIN_DESBLOQUEADO };
   }
 
   async obtenerCarne(personaId: string): Promise<CarneDatosDto> {

@@ -10,7 +10,7 @@ import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { ConsolidadoDocenteService } from "../../consolidado-docente/services/consolidado-docente.service";
 import { VariablesSistemaService } from "../../variables-sistema/variables-sistema.service";
-import { MENSAJES_SESION, VARIABLES_SESION } from "../constants";
+import { MENSAJES_SESION, VARIABLE_ROLES_CONTINGENCIA, VARIABLES_SESION } from "../constants";
 import type { SesionResponseDto } from "../dto";
 import { SesionesClaseRepository } from "../repositories";
 
@@ -75,6 +75,14 @@ export class SesionesContextoHelper {
   async firmaWebHabilitada(): Promise<boolean> {
     if (!this.variablesService) return true;
     return this.variablesService.isActiva(VARIABLES_SESION.PERMITIR_FIRMA_WEB, false);
+  }
+
+  async rolesContingencia(): Promise<string[]> {
+    const valores = await this.repository.valoresVariables([VARIABLE_ROLES_CONTINGENCIA]);
+    return (valores.get(VARIABLE_ROLES_CONTINGENCIA) ?? "")
+      .split(",")
+      .map((rol) => rol.trim())
+      .filter(Boolean);
   }
 
   /** Lee de las variables de sistema; ningún valor de negocio va escrito en el código. */

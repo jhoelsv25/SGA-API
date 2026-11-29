@@ -36,6 +36,11 @@ export const LIMITE_DURO_SUBIDA_BYTES = 500 * 1024 * 1024;
 export const ROLES_SEGUIMIENTO_MATERIALES = ["Administrador", "Director", "Subdirector"] as const;
 export const ROLES_NOTIFICADOS_SOLICITUD = ["Subdirector"] as const;
 
+/** Quién aprueba o rechaza cambios de fecha (P-14): configurable; por defecto el Subdirector. */
+export const VARIABLE_ROLES_APRUEBAN_FECHA = "materiales.aprobar_cambio_fecha";
+export const ROLES_APRUEBAN_FECHA_DEFECTO = ["Subdirector"] as const;
+export const ROL_ADMINISTRADOR = "Administrador";
+
 export const ESTADOS_SOLICITUD_FECHA = ["solicitada", "aprobada", "rechazada"] as const;
 export type EstadoSolicitudFecha = (typeof ESTADOS_SOLICITUD_FECHA)[number];
 
@@ -79,6 +84,7 @@ export const MENSAJES_AULA_VIRTUAL = {
   ENLACE_INVALIDO: "Ingrese un enlace válido que empiece con http:// o https://.",
   BIMESTRE_CERRADO:
     "El bimestre está cerrado. Ya no se pueden planificar materiales ni cambiar fechas.",
+  SIN_PERMISO_RESOLVER: "No tiene permiso para aprobar o rechazar cambios de fecha.",
 } as const;
 
 export const mensajePlanificado = (fechaDdMmAaaa: string): string =>
@@ -139,6 +145,9 @@ export const MENSAJES_TAREA = {
   ENTREGA_TARDIA: "Tu entrega fue enviada fuera de plazo.",
   FORMATO_NO_PERMITIDO: "Formato de archivo no permitido para esta tarea.",
   NOTA_FUERA_DE_RANGO: "La nota debe estar entre 0 y 20.",
+  PUNTAJE_FUERA_DE_RANGO: (maximo: number) =>
+    `El puntaje de la pregunta debe estar entre 0 y ${maximo}.`,
+  SIN_ENTREGA_AL_CIERRE: "Sin entrega al cierre del plazo.",
   ENTREGA_YA_CALIFICADA:
     "La entrega ya fue calificada. Pide al docente que te la devuelva para corregir.",
   TIEMPO_AGOTADO: "Se agotó el tiempo. Tu intento se envió con las respuestas marcadas.",

@@ -27,6 +27,7 @@ import {
   type BloqueHorario,
   type DatosNuevaObservacion,
 } from "./observaciones-shared.helper";
+import { estadoParaModificarSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
 /**
  * Repositorio base para CRUD de observaciones de aula, consultas de referencias
@@ -157,7 +158,7 @@ export class ObservacionesBaseRepository {
     const [fila] = await this.db
       .select({
         id: periodosAcademicos.id,
-        estado: periodosAcademicos.estado,
+        estado: estadoParaModificarSql,
         anioAcademicoId: periodosAcademicos.anioAcademicoId,
         nombre: periodosAcademicos.nombre,
       })

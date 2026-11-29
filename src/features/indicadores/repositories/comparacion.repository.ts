@@ -8,10 +8,15 @@ import {
 } from "@/core/database/schema";
 import type { Indicador } from "../constants";
 import type { IComparacionRepository } from "../interfaces";
+import { buscarAnioEnCurso } from "./anio-en-curso";
 
 @Injectable()
 export class ComparacionRepository implements IComparacionRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  anioEnCurso(): Promise<string | null> {
+    return buscarAnioEnCurso(this.db);
+  }
 
   async obtenerMedicionesVigentesPorAnio(anioAcademicoId: string): Promise<
     Array<{

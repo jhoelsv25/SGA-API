@@ -173,11 +173,11 @@ export class CredencialesRepository {
 
   async reemitir(
     params: ReemitirParams,
-  ): Promise<{ nuevaCredencial: CredencialRow; anteriorId?: string }> {
+  ): Promise<{ nuevaCredencial: CredencialRow; anteriorId?: string; pinConservado: boolean }> {
     return this.db.transaction(async (tx) => {
       // 1. Obtener la credencial activa actual
       const prevRows = await tx
-        .select({ id: credenciales.id })
+        .select({ id: credenciales.id, pinHash: credenciales.pinHash })
         .from(credenciales)
         .where(and(eq(credenciales.personaId, params.personaId), eq(credenciales.activa, true)));
 
@@ -201,7 +201,8 @@ export class CredencialesRepository {
         .values({
           personaId: params.personaId,
           codigo: params.nuevoCodigo,
-          pinHash: params.nuevoPinHash,
+          // El carné nuevo conserva el PIN; solo se estrena uno si la persona no tenía.
+          pinHash: prevRows[0]?.pinHash ?? params.nuevoPinHash,
           activa: true,
           emitidaEn: new Date().toISOString(),
         })
@@ -220,6 +221,7 @@ export class CredencialesRepository {
       return {
         nuevaCredencial: inserted[0],
         anteriorId,
+        pinConservado: Boolean(prevRows[0]?.pinHash),
       };
     });
   }
@@ -227,7 +229,14 @@ export class CredencialesRepository {
   async actualizarPin(id: string, nuevoPinHash: string): Promise<void> {
     await this.db
       .update(credenciales)
-      .set({ pinHash: nuevoPinHash })
+      .set({ pinHash: nuevoPinHash, intentosFallidos: 0, bloqueadaHasta: null })
+      .where(eq(credenciales.id, id));
+  }
+
+  async desbloquear(id: string): Promise<void> {
+    await this.db
+      .update(credenciales)
+      .set({ intentosFallidos: 0, bloqueadaHasta: null })
       .where(eq(credenciales.id, id));
   }
 

@@ -18,7 +18,12 @@ import {
 import type { SesionResponseDto } from "../dto";
 import type { TemaRecienteCurso } from "../interfaces";
 import type { BloqueDelDia } from "../utils";
-import { consultaBaseSesiones, mapearSesionDto, ordenDelDia } from "./sesiones-shared.helper";
+import {
+  consultaBaseSesiones,
+  mapearSesionDto,
+  ordenDelDia,
+  sinFirmaDeSalida,
+} from "./sesiones-shared.helper";
 
 /**
  * Repositorio de consultas de sesiones, bloques horarios, temas recientes,
@@ -71,6 +76,14 @@ export class SesionesLecturaRepository {
     const filas = await consultaBaseSesiones(this.db)
       .where(eq(sesionesClase.fecha, fecha))
       .orderBy(...ordenDelDia());
+    return filas.map(mapearSesionDto);
+  }
+
+  /** Las del año que quedaron sin firma de salida, de la más reciente a la más antigua. */
+  async sesionesSinSalida(anioAcademicoId: string): Promise<SesionResponseDto[]> {
+    const filas = await consultaBaseSesiones(this.db)
+      .where(and(eq(secciones.anioAcademicoId, anioAcademicoId), sinFirmaDeSalida))
+      .orderBy(desc(sesionesClase.fecha), ...ordenDelDia().slice(1));
     return filas.map(mapearSesionDto);
   }
 

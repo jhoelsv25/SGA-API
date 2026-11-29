@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -8,13 +9,13 @@ import {
 } from "@nestjs/common";
 import { MENU_JUSTIFICACIONES_SESION } from "../../../common/constants";
 import { AuditService } from "../../../common/services/audit.service";
+import { diaDelColegioDesdeUtc } from "../../../common/utils/date.util";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { ahoraEnColegio } from "../../marcaciones/utils";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
 import {
   MENSAJES_SESION,
   MOTIVOS_CON_AVISO_NORMA,
-  MOTIVOS_JUSTIFICACION,
   MOTIVO_OTRO,
   MOTIVO_PERMISO_PERSONAL,
   ROLES_APROBADOR_JUSTIFICACION,
@@ -28,15 +29,22 @@ import type {
   ContadorPermisosDto,
   DetalleSolicitudJustificacionDto,
   FiltrosBandejaJustificacionesDto,
+  FiltrosHistorialJustificacionesDto,
   MensajeSesionResponseDto,
   MotivoJustificacionDto,
   RechazarJustificacionDto,
+  ResolucionJustificacionDto,
   SesionResponseDto,
   SolicitarJustificacionDto,
   SolicitudJustificacionDto,
 } from "../dto";
 import { SesionesClaseRepository } from "../repositories";
 import { apellidoDeNombre, diasHabilesTranscurridos } from "../utils";
+import {
+  borrarArchivoJustificacion,
+  guardarArchivoJustificacion,
+  prepararArchivoJustificacion,
+} from "../utils/archivo-justificacion.util";
 import { SesionesContextoHelper } from "./sesiones-contexto.helper";
 
 /**
@@ -49,6 +57,7 @@ export class SesionesJustificacionesService {
     private readonly repository: SesionesClaseRepository,
     private readonly auditService: AuditService,
     private readonly ctx: SesionesContextoHelper,
+    private readonly catalogos: CatalogosService,
     @Optional() private readonly notificacionesService?: NotificacionesService,
   ) {}
 
@@ -104,11 +113,19 @@ export class SesionesJustificacionesService {
     return { solicitud, permisosPersonales: await this.contadorPermisos(sesion) };
   }
 
+  async historialJustificaciones(
+    filtros: FiltrosHistorialJustificacionesDto = {},
+  ): Promise<ResolucionJustificacionDto[]> {
+    return this.repository.historialJustificaciones(filtros);
+  }
+
   async motivosJustificacion(): Promise<MotivoJustificacionDto[]> {
     const conDocumento = await this.motivosConDocumento();
-    return MOTIVOS_JUSTIFICACION.map((m) => ({
+    const motivos = await this.catalogos.valores("motivo_justificacion");
+    return motivos.map((m) => ({
       codigo: m.codigo,
-      etiqueta: m.etiqueta,
+      etiqueta: m.nombre,
+      disponible: m.disponible,
       requiereDocumento: conDocumento.has(m.codigo),
       requiereObservacion: m.codigo === MOTIVO_OTRO,
       aviso: MOTIVOS_CON_AVISO_NORMA.includes(m.codigo) ? MENSAJES_SESION.AVISO_NORMA : null,
@@ -120,6 +137,7 @@ export class SesionesJustificacionesService {
     actorId: string,
     ip?: string,
     dto: AprobarJustificacionDto = {},
+    actorRol: string | null = null,
   ): Promise<MensajeSesionResponseDto> {
     const sesion = await this.requireJustificacionSolicitada(sesionId);
     await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
@@ -130,7 +148,7 @@ export class SesionesJustificacionesService {
         requiereConfirmacion: true,
       });
     }
-    await this.repository.resolverJustificacion(sesionId, "aprobada", actorId, null);
+    await this.repository.resolverJustificacion(sesionId, "aprobada", actorId, null, actorRol);
     await this.auditService.log({
       usuarioId: actorId,
       accion: "actualizar",
@@ -155,12 +173,19 @@ export class SesionesJustificacionesService {
     dto: RechazarJustificacionDto,
     actorId: string,
     ip?: string,
+    actorRol: string | null = null,
   ): Promise<MensajeSesionResponseDto> {
     const comentario = dto.comentario?.trim();
     if (!comentario) throw new BadRequestException(MENSAJES_SESION.RECHAZO_SIN_COMENTARIO);
     const sesion = await this.requireJustificacionSolicitada(sesionId);
     await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
-    await this.repository.resolverJustificacion(sesionId, "rechazada", actorId, comentario);
+    await this.repository.resolverJustificacion(
+      sesionId,
+      "rechazada",
+      actorId,
+      comentario,
+      actorRol,
+    );
     await this.auditService.log({
       usuarioId: actorId,
       accion: "actualizar",
@@ -181,18 +206,21 @@ export class SesionesJustificacionesService {
     dto: SolicitarJustificacionDto,
     usuario: AuthenticatedUser,
     ip?: string,
+    archivo?: Express.Multer.File,
   ): Promise<MensajeSesionResponseDto> {
-    const catalogo = MOTIVOS_JUSTIFICACION.find((m) => m.codigo === dto.motivo);
+    if (!dto.motivo) throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO);
+    const catalogo = await this.catalogos.exigirDisponible("motivo_justificacion", dto.motivo);
     if (!catalogo) throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_MOTIVO);
     const documentoUrl = dto.documentoUrl?.trim() || null;
     const observacion = dto.observacion?.trim() || null;
     if (catalogo.codigo === MOTIVO_OTRO && !observacion) {
       throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_OBSERVACION);
     }
-    if (!documentoUrl && (await this.motivosConDocumento()).has(catalogo.codigo)) {
+    const adjunto = archivo ? prepararArchivoJustificacion(archivo) : null;
+    if (!documentoUrl && !adjunto && (await this.motivosConDocumento()).has(catalogo.codigo)) {
       throw new BadRequestException(MENSAJES_SESION.JUSTIFICACION_SIN_DOCUMENTO);
     }
-    const motivo = catalogo.codigo === MOTIVO_OTRO ? (observacion as string) : catalogo.etiqueta;
+    const motivo = catalogo.codigo === MOTIVO_OTRO ? (observacion as string) : catalogo.nombre;
     const docenteId = await this.ctx.docenteDelUsuario(usuario);
     const sesion = await this.ctx.requireSesion(sesionId);
     if (sesion.docenteId !== docenteId) {
@@ -205,11 +233,20 @@ export class SesionesJustificacionesService {
     if (sesion.justificacion?.estado === "solicitada") {
       throw new ConflictException(MENSAJES_SESION.JUSTIFICACION_EN_CURSO);
     }
-    await this.repository.solicitarJustificacion(sesionId, {
-      motivoCodigo: catalogo.codigo,
-      motivo,
-      documentoUrl,
-    });
+    const archivoUrl = adjunto?.url ?? null;
+    // El archivo se escribe recién cuando la solicitud pasó todas las validaciones
+    if (adjunto) await guardarArchivoJustificacion(adjunto);
+    try {
+      await this.repository.solicitarJustificacion(sesionId, {
+        motivoCodigo: catalogo.codigo,
+        motivo,
+        documentoUrl,
+        archivoUrl,
+      });
+    } catch (error) {
+      if (adjunto) await borrarArchivoJustificacion(adjunto);
+      throw error;
+    }
     await this.auditService.log({
       usuarioId: usuario.id,
       accion: "actualizar",
@@ -220,6 +257,7 @@ export class SesionesJustificacionesService {
         motivoCodigo: catalogo.codigo,
         motivo,
         documentoUrl,
+        archivoUrl,
       },
       direccionIp: ip,
     });
@@ -232,7 +270,11 @@ export class SesionesJustificacionesService {
   private async conAntiguedad(sesiones: SesionResponseDto[]): Promise<SolicitudJustificacionDto[]> {
     if (sesiones.length === 0) return [];
     const hoy = ahoraEnColegio().fecha;
-    const desdes = sesiones.map((s) => (s.justificacion?.solicitadaEn ?? hoy).slice(0, 10));
+    // Se guarda en UTC: de noche, su fecha sin convertir sería la del día siguiente
+    const desdes = sesiones.map((s) => {
+      const pedida = s.justificacion?.solicitadaEn;
+      return pedida ? diaDelColegioDesdeUtc(pedida) : hoy;
+    });
     const masAntigua = desdes.reduce((a, b) => (a < b ? a : b));
     const sinClases = new Set(await this.repository.diasSinClases(masAntigua, hoy));
     const { avisoDias } = await this.variablesJustificacion();

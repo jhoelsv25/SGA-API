@@ -14,6 +14,9 @@ import { MarcacionesService } from "../../marcaciones/services/marcaciones.servi
 import { ahoraEnColegio, horaCorta } from "../../marcaciones/utils";
 import { PlanificacionSesionesService } from "../../planificacion-sesiones/services/planificacion-sesiones.service";
 import {
+  MENSAJES_CONTINGENCIA,
+  MENSAJES_SALIDA_REAL,
+  PREFIJO_SALIDA_REGISTRADA,
   MENSAJES_SESION,
   PROPOSITO_EQUIPO_SESIONES,
   mensajeAntesDeVentana,
@@ -24,6 +27,8 @@ import {
 } from "../constants";
 import type {
   CredencialesKioskoDto,
+  FirmaContingenciaDto,
+  SalidaRealDto,
   FirmaSesionResponseDto,
   FirmarIngresoDto,
   MiJornadaHoyResponseDto,
@@ -35,7 +40,7 @@ import type {
 } from "../dto";
 import type { TemaRecienteCurso } from "../interfaces";
 import { SesionesClaseRepository } from "../repositories";
-import { elegirDestacada, evaluarIngreso, minutosSalidaAnticipada } from "../utils";
+import { elegirDestacada, evaluarIngreso, minutosPerdidosAlSalir } from "../utils";
 import { SesionesCicloService } from "./sesiones-ciclo.service";
 import { SesionesContextoHelper } from "./sesiones-contexto.helper";
 import { SesionesIaService } from "./sesiones-ia.service";
@@ -197,6 +202,118 @@ export class SesionesFirmasService {
     });
   }
 
+  async contingenciaDisponible(usuario: AuthenticatedUser): Promise<{ habilitada: boolean }> {
+    const roles = await this.ctx.rolesContingencia();
+    return { habilitada: !usuario.impersonatedBy && roles.includes(usuario.role) };
+  }
+
+  /**
+   * RF-011 V6: el encargado firma por el docente cuando el kiosko no funciona. Rigen la misma
+   * ventana y la misma hora del servidor que en el kiosko; queda el motivo en la bitácora.
+   */
+  async firmarPorContingencia(
+    sesionId: string,
+    dto: FirmaContingenciaDto,
+    usuario: AuthenticatedUser,
+    ip?: string,
+  ): Promise<FirmaSesionResponseDto> {
+    if (usuario.impersonatedBy) {
+      throw new ForbiddenException(MENSAJES_SESION.FIRMA_BLOQUEADA_SIMULACION);
+    }
+    if (!(await this.contingenciaDisponible(usuario)).habilitada) {
+      throw new ForbiddenException(MENSAJES_CONTINGENCIA.SIN_PERMISO);
+    }
+    const motivo = dto.motivo?.trim();
+    if (!motivo) throw new BadRequestException(MENSAJES_CONTINGENCIA.FALTA_MOTIVO);
+    const sesion = await this.ctx.requireSesion(sesionId);
+    if (sesion.fecha !== ahoraEnColegio().fecha) {
+      throw new BadRequestException(MENSAJES_SESION.SESION_TERMINADA);
+    }
+    const firma = {
+      sesionId,
+      docenteId: sesion.docenteId,
+      equipoId: null,
+      actorId: usuario.id,
+      canal: "contingencia" as const,
+      motivo,
+      ip,
+    };
+    return dto.tipo === "ingreso"
+      ? this.ejecutarFirmaIngreso({ ...firma, temaRaw: dto.tema })
+      : this.ejecutarFirmaSalida(firma);
+  }
+
+  /** RF-011 V8: sesiones que quedaron sin firma de salida en el año en curso. */
+  async sesionesSinSalida(): Promise<SesionResponseDto[]> {
+    const anioId = await this.cicloSvc.anioVigenteId();
+    return anioId ? this.repository.sesionesSinSalida(anioId) : [];
+  }
+
+  /**
+   * RF-011 V8: Dirección registra la hora real en que salió el docente. Hasta entonces la sesión
+   * cuenta como perdida; con la hora se vuelven a calcular los minutos.
+   */
+  async registrarSalidaReal(
+    sesionId: string,
+    dto: SalidaRealDto,
+    usuario: AuthenticatedUser,
+    ip?: string,
+  ): Promise<FirmaSesionResponseDto> {
+    if (usuario.impersonatedBy) {
+      throw new ForbiddenException(MENSAJES_SESION.FIRMA_BLOQUEADA_SIMULACION);
+    }
+    const sustento = dto.sustento?.trim();
+    if (!sustento) throw new BadRequestException(MENSAJES_SALIDA_REAL.FALTA_SUSTENTO);
+    const sesion = await this.ctx.requireSesion(sesionId);
+    await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
+    const sinSalida = sesion.salidaAutomatica || !sesion.horaSalida;
+    if (sesion.estado !== "parcial" || !sesion.horaIngreso || !sinSalida) {
+      throw new ConflictException(MENSAJES_SALIDA_REAL.NO_APLICA);
+    }
+    if (dto.hora < sesion.horaIngreso) {
+      throw new BadRequestException(MENSAJES_SALIDA_REAL.horaAnterior(sesion.horaIngreso));
+    }
+    const ahora = ahoraEnColegio();
+    if (sesion.fecha === ahora.fecha && dto.hora > horaCorta(ahora.hora)) {
+      throw new BadRequestException(MENSAJES_SALIDA_REAL.HORA_FUTURA);
+    }
+
+    const { toleranciaSalida } = await this.ctx.configuracion();
+    const minutosPerdidos = minutosPerdidosAlSalir({
+      horaInicio: sesion.horaInicio,
+      horaFin: sesion.horaFin,
+      horaSalida: dto.hora,
+      minutosRetraso: sesion.minutosRetraso,
+      toleranciaSalida,
+    });
+    const estado = minutosPerdidos === 0 ? "cumplida" : "parcial";
+    const registrada = await this.repository.registrarSalidaReal(sesionId, {
+      hora: dto.hora,
+      minutosPerdidos,
+      estado,
+      observaciones: `${PREFIJO_SALIDA_REGISTRADA}${sustento}`,
+    });
+    if (!registrada) throw new ConflictException(MENSAJES_SALIDA_REAL.NO_APLICA);
+
+    await this.auditService.log({
+      usuarioId: usuario.id,
+      accion: "actualizar",
+      tabla: "sesiones_clase",
+      registroId: sesionId,
+      valorAnterior: {
+        estado: sesion.estado,
+        horaSalida: sesion.horaSalida,
+        minutosPerdidos: sesion.minutosPerdidos,
+      },
+      valorNuevo: { estado, horaSalida: dto.hora, minutosPerdidos, sustento, firma: "salida_real" },
+      direccionIp: ip,
+    });
+    return {
+      mensaje: MENSAJES_SALIDA_REAL.registrada(dto.hora, minutosPerdidos),
+      sesion: await this.ctx.requireSesion(sesionId),
+    };
+  }
+
   async misSesiones(
     usuario: AuthenticatedUser,
     query: RangoSesionesQueryDto,
@@ -259,7 +376,8 @@ export class SesionesFirmasService {
     temaRaw: string | undefined;
     equipoId: string | null;
     actorId?: string;
-    canal: "kiosko" | "web";
+    canal: "kiosko" | "web" | "contingencia";
+    motivo?: string;
     ip?: string;
   }): Promise<FirmaSesionResponseDto> {
     const sesion = await this.ctx.sesionDelDocente(params.sesionId, params.docenteId);
@@ -307,6 +425,7 @@ export class SesionesFirmasService {
         estado: "en_curso",
         firma: "ingreso",
         canal: params.canal,
+        ...(params.motivo ? { motivo: params.motivo } : {}),
         hora,
         tema,
         minutosRetraso: evaluacion.minutosRetraso,
@@ -336,7 +455,8 @@ export class SesionesFirmasService {
     docenteId: string;
     equipoId: string | null;
     actorId?: string;
-    canal: "kiosko" | "web";
+    canal: "kiosko" | "web" | "contingencia";
+    motivo?: string;
     ip?: string;
   }): Promise<FirmaSesionResponseDto> {
     const sesion = await this.ctx.sesionDelDocente(params.sesionId, params.docenteId);
@@ -349,8 +469,13 @@ export class SesionesFirmasService {
 
     const { hora } = ahoraEnColegio();
     const { toleranciaSalida } = await this.ctx.configuracion();
-    const salidaAntes = minutosSalidaAnticipada(sesion.horaFin, hora, toleranciaSalida);
-    const minutosPerdidos = sesion.minutosRetraso + salidaAntes;
+    const minutosPerdidos = minutosPerdidosAlSalir({
+      horaInicio: sesion.horaInicio,
+      horaFin: sesion.horaFin,
+      horaSalida: hora,
+      minutosRetraso: sesion.minutosRetraso,
+      toleranciaSalida,
+    });
     const estado = minutosPerdidos === 0 ? "cumplida" : "parcial";
 
     const firmada = await this.repository.firmarSalida(sesion.id, params.docenteId, {
@@ -371,6 +496,7 @@ export class SesionesFirmasService {
         estado,
         firma: "salida",
         canal: params.canal,
+        ...(params.motivo ? { motivo: params.motivo } : {}),
         hora,
         minutosPerdidos,
         equipoId: params.equipoId,

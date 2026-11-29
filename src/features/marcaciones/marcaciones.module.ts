@@ -9,13 +9,18 @@ import { VariablesSistemaModule } from "../variables-sistema/variables-sistema.m
 import { MarcacionesBiometricasProcesador } from "./processors/marcaciones-biometricas.procesador";
 import { MarcacionesBiometricasService } from "./services/marcaciones-biometricas.service";
 import { ControlDiarioService } from "./control-diario.service";
+import { ConciliacionService } from "./conciliacion/conciliacion.service";
+import { BiometricoModule } from "../biometrico/biometrico.module";
 import { ControlDiarioRepository } from "./repositories/control-diario.repository";
 import { MarcacionesController } from "./controllers/marcaciones.controller";
 import { MarcacionesService } from "./services/marcaciones.service";
 import { MarcacionesBiometricasRepository, MarcacionesRepository } from "./repositories";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
   imports: [
+    CierreBimestreModule,
+    BiometricoModule,
     EquiposModule,
     TurnosModule,
     CalendarioModule,
@@ -27,6 +32,7 @@ import { MarcacionesBiometricasRepository, MarcacionesRepository } from "./repos
   providers: [
     MarcacionesService,
     ControlDiarioService,
+    ConciliacionService,
     ControlDiarioRepository,
     MarcacionesRepository,
     MarcacionesBiometricasRepository,

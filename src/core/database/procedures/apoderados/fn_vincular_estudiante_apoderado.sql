@@ -60,9 +60,12 @@ BEGIN
             USING ERRCODE = 'P0002';
     END IF;
 
-    -- 3. Validar parentesco permitido
-    IF v_parentesco NOT IN ('padre', 'madre', 'abuelo', 'abuela', 'hermano', 'hermana', 'tio', 'tia', 'tutor_legal', 'otro') THEN
-        RAISE EXCEPTION 'Parentesco no válido. Valores permitidos: padre, madre, abuelo, abuela, hermano, hermana, tio, tia, tutor_legal, otro.'
+    -- 3. Validar parentesco: debe existir en la tabla del sistema (RF-026).
+    --    La disponibilidad (activo y vigencia) la comprueba el servicio.
+    IF NOT EXISTS (
+        SELECT 1 FROM valores_catalogo WHERE lista = 'parentesco' AND codigo = v_parentesco
+    ) THEN
+        RAISE EXCEPTION 'Parentesco no válido.'
             USING ERRCODE = '22023';
     END IF;
 

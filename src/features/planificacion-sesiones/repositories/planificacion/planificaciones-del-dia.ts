@@ -27,6 +27,7 @@ import type {
 import type { PlanificacionSesionesRepositoryDeps } from "./deps";
 import { nombrePersona } from "./shared";
 import { base } from "./base";
+import { estadoParaModificarSql } from "../../../cierre-bimestre/cierre-bimestre.sql";
 
 export async function planificacionesDelDia(
   deps: PlanificacionSesionesRepositoryDeps,
@@ -106,6 +107,8 @@ export async function guardar(
       proposito: datos.proposito,
       evidencia: datos.evidencia,
       criterios: datos.criterios,
+      criteriosDescripcion: datos.criteriosDescripcion,
+      finalidad: datos.finalidad,
       instrumentoCodigo: datos.instrumentoCodigo,
       competenciasTransversales: datos.competenciasTransversales,
       enfoques: datos.enfoques,
@@ -201,7 +204,7 @@ export async function periodoDeFecha(
   const [fila] = await deps.db
     .select({
       id: periodosAcademicos.id,
-      estado: periodosAcademicos.estado,
+      estado: estadoParaModificarSql,
       nombre: periodosAcademicos.nombre,
     })
     .from(periodosAcademicos)

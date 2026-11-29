@@ -1,6 +1,6 @@
 # Casos de prueba — RF-007: Personas — Docentes, Estudiantes y Apoderados
 
-**Fuente:** [`RF-007` V7](../../../requerimientos/RF-007_Personas_Docentes_Estudiantes_Apoderados/V7/RF-007_Personas_Docentes_Estudiantes_Apoderados.md) · **Total de casos:** 56 · **Nuevos en V4:** 9 · **Nuevos en V3:** 11
+**Fuente:** [`RF-007` V9](../../../requerimientos/RF-007_Personas_Docentes_Estudiantes_Apoderados/V9/RF-007_Personas_Docentes_Estudiantes_Apoderados.md) · **Total de casos:** 64 · **Nuevos en V4:** 9 · **Nuevos en V3:** 11
 
 > Generados desde los escenarios Gherkin de la V3.0 (acuerdos con el colegio 2026-10-08). Los IDs de la V1 y V2 se conservan; los casos marcados `(v3.0)` son nuevos o adaptados a la nueva versión (rol, persona provisional, cruce por documento, cargo vigente automático y corrección de datos críticos con justificación).
 
@@ -79,3 +79,24 @@ Supabase de pruebas, cuentas temporales por rol (borradas al terminar).
 | Soporte TI cambia el PIN por la API; rechaza un PIN actual errado y un PIN no numérico | Pasa (200, 400, 400) |
 | Administrador, Director, Subdirector, Secretaria y Docente intentan cambiarlo | 403 |
 | Soporte TI desde la web | **No puede:** su menú no incluye las listas de Docentes ni Estudiantes; `/admin/docentes` responde 403 |
+
+## Casos de la versión 9.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-RF007-58 | HU9 | Generar los que faltan (v9.0) | que hay personal con carné activo y sin código | presiono "Códigos del personal" y genero | cada uno recibe un código único y una verificación, veo la lista una vez, puedo descargarla y quienes ya tenían código lo conservan. | — |
+| CP-RF007-59 | HU9 | Personal sin carné (v9.0) | que parte del personal no tiene carné activo | genero los códigos | el sistema indica cuántas personas quedaron sin código. | — |
+| CP-RF007-60 | HU9 | Cambiar la clave de una persona (v9.0) | que consulto los accesos de un docente | asigno un código y una verificación, o dejo que el sistema los genere | se muestran una sola vez, la clave anterior deja de servir, se levanta el bloqueo y el cambio queda en la bitácora sin la verificación. | — |
+| CP-RF007-61 | HU9 | Código repetido (v9.0) | que otra persona ya usa un código | intento asignarlo | veo "Ese código ya lo usa otra persona. Elija otro." | — |
+| CP-RF007-62 | HU9 | Cantidad configurada (v9.0) | que las variables piden 4 cifras y 1 carácter | escribo un código o una verificación de otra longitud | el sistema lo rechaza e indica la cantidad configurada. | — |
+| CP-RF007-63 | HU9 | Solo Soporte TI (v9.0) | que no soy Soporte TI | consulto los accesos de una persona | no puedo asignar ni generar códigos, y la API lo rechaza. | — |
+| CP-RF007-64 | HU9 | Reemitir el carné (v9.0) | que un docente tiene código de marcado | se reemite su carné | su código y su verificación siguen sirviendo. | — |
+
+## Ejecución en Chrome (2026-11-28, base de pruebas)
+
+| Caso o comprobación | Resultado |
+|---|---|
+| Generar códigos y cambiar la verificación (Soporte TI) | Pasa en Chrome |
+| Reemitir el carné conserva el PIN y el código | Pasa (API y kiosko) |
+| Rol distinto de Soporte TI | Pasa: la API responde 403 al Director |
+| «Código repetido» y «Cantidad configurada» | Solo prueba unitaria; no se vieron en pantalla |

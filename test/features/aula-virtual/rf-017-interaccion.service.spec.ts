@@ -526,4 +526,44 @@ describe("RF-017: Interacción y Actividad del Curso (CP-RF017-01 a 19)", () => 
       ).rejects.toThrow(new BadRequestException(MENSAJES_INTERACCION.ANIO_CERRADO));
     });
   });
+
+  describe("Escritura, publicaciones ocultas y enlaces", () => {
+    const oculta = { id: "pub-1", cursoSeccionId: "cs-mate", vigente: false };
+
+    it("Dirección lee el chat pero no escribe (CP-RF017-08)", async () => {
+      await expect(
+        service.enviarMensajeChat("cs-mate", { mensaje: "Aviso" }, director),
+      ).rejects.toThrow(ForbiddenException);
+      expect(repo.enviarMensajeChat).not.toHaveBeenCalled();
+    });
+
+    it("un estudiante no lee ni comenta una publicación oculta", async () => {
+      repo.obtenerPublicacion!.mockResolvedValue(oculta);
+
+      await expect(service.listarComentarios("pub-1", estudiante)).rejects.toThrow(
+        MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA,
+      );
+      await expect(
+        service.crearComentario("pub-1", { contenido: "Hola" }, estudiante),
+      ).rejects.toThrow(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
+      expect(repo.crearComentario).not.toHaveBeenCalled();
+    });
+
+    it("el docente sí revisa los comentarios de una publicación oculta", async () => {
+      repo.obtenerPublicacion!.mockResolvedValue(oculta);
+
+      await expect(service.listarComentarios("pub-1", docente)).resolves.toEqual([]);
+    });
+
+    it("rechaza un enlace que no empiece con http o https", async () => {
+      await expect(
+        service.crearPublicacion(
+          "cs-mate",
+          { contenido: "Mira", enlaceAdjunto: "@example.com/x" },
+          estudiante,
+        ),
+      ).rejects.toThrow("Ingrese un enlace válido");
+      expect(repo.crearPublicacion).not.toHaveBeenCalled();
+    });
+  });
 });

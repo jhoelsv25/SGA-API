@@ -18,6 +18,8 @@ export const camposPlanificacion = {
   proposito: planificacionesSesion.proposito,
   evidencia: planificacionesSesion.evidencia,
   criterios: planificacionesSesion.criterios,
+  criteriosDescripcion: planificacionesSesion.criteriosDescripcion,
+  finalidad: planificacionesSesion.finalidad,
   instrumentoCodigo: planificacionesSesion.instrumentoCodigo,
   competenciasTransversales: planificacionesSesion.competenciasTransversales,
   enfoques: planificacionesSesion.enfoques,

@@ -1,3 +1,5 @@
+import { CatalogosService } from "@/features/catalogos/catalogos.service";
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuditService } from "@/common/services/audit.service";
@@ -104,6 +106,7 @@ describe("ApoderadosService (RF-007 Historia de Usuario 4)", () => {
         { provide: CargosRepository, useValue: cargosRepository },
         { provide: RolesRepository, useValue: rolesRepository },
         { provide: AuditService, useValue: auditService },
+        { provide: CatalogosService, useValue: catalogosFake() },
       ],
     }).compile();
 

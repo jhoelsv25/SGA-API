@@ -288,6 +288,83 @@
       "when": 1795660257917,
       "tag": "0041_rf007_v7_menu_accesos",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795660257918,
+      "tag": "0042_pendientes_proyecto",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795660257919,
+      "tag": "0043_bloqueo_pin",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795660257920,
+      "tag": "0044_autorizaciones_bimestre",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795660257921,
+      "tag": "0045_firma_contingencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795660257922,
+      "tag": "0046_menu_conciliacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795660257923,
+      "tag": "0047_rf011_v7_justificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1795660257924,
+      "tag": "0048_rf002_v6_seccion_kiosko",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795660257925,
+      "tag": "0049_rf010_v9_clave_marcado",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1795746657925,
+      "tag": "0050_rf024_v3_lista_cotejo",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1795833057925,
+      "tag": "0051_rf026_tablas_del_sistema",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1795935600000,
+      "tag": "0052_rf015_aprobadores_cambio_fecha",
+      "breakpoints": true
     }
   ]
 }

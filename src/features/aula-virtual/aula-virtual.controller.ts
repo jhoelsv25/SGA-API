@@ -44,6 +44,7 @@ import {
 } from "./dto";
 import type { UnidadFila } from "./interfaces";
 import { AulaMaterialesService, AulaSolicitudesService, AulaUnidadesService } from "./services";
+import { BimestreAbierto } from "../cierre-bimestre/bimestre-abierto.guard";
 
 const OPCIONES_SUBIDA = { limits: { fileSize: LIMITE_DURO_SUBIDA_BYTES } };
 
@@ -87,6 +88,7 @@ export class AulaVirtualController {
     return this.solicitudesSvc.listarSolicitudes(usuario, query.estado);
   }
 
+  @BimestreAbierto({ entidad: "cambioFecha", param: "id" })
   @Patch("solicitudes-cambio-fecha/:id/aprobar")
   @MenuAccess(MENU_SOLICITUDES_CAMBIO_FECHA)
   @ApiOperation({ summary: "Aprobar una solicitud de cambio de fecha" })
@@ -100,6 +102,7 @@ export class AulaVirtualController {
     return this.solicitudesSvc.aprobarSolicitud(id, dto, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "cambioFecha", param: "id" })
   @Patch("solicitudes-cambio-fecha/:id/rechazar")
   @MenuAccess(MENU_SOLICITUDES_CAMBIO_FECHA)
   @ApiOperation({ summary: "Rechazar una solicitud de cambio de fecha (respuesta obligatoria)" })
@@ -123,6 +126,7 @@ export class AulaVirtualController {
     return this.unidadesSvc.obtenerAula(cursoSeccionId, usuario);
   }
 
+  @BimestreAbierto({ entidad: "periodo", body: "periodoId" })
   @Post("cursos/:cursoSeccionId/unidades")
   @ApiOperation({ summary: "Crear una unidad del curso (docente asignado)" })
   @ApiParam({ name: "cursoSeccionId", description: "UUID del curso de la sección" })
@@ -135,6 +139,10 @@ export class AulaVirtualController {
     return this.unidadesSvc.crearUnidad(cursoSeccionId, dto, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto(
+    { entidad: "unidad", param: "unidadId" },
+    { entidad: "periodo", body: "periodoId" },
+  )
   @Patch("unidades/:unidadId")
   @ApiOperation({ summary: "Editar u ocultar una unidad" })
   @ApiParam({ name: "unidadId", description: "UUID de la unidad" })
@@ -147,6 +155,7 @@ export class AulaVirtualController {
     return this.unidadesSvc.actualizarUnidad(unidadId, dto, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "unidad", param: "unidadId" })
   @Post("unidades/:unidadId/materiales/planificar")
   @ApiOperation({ summary: "Planificar un material con su fecha programada" })
   @ApiParam({ name: "unidadId", description: "UUID de la unidad" })
@@ -160,6 +169,7 @@ export class AulaVirtualController {
     return this.materialesSvc.planificarMaterial(unidadId, dto, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "unidad", param: "unidadId" })
   @Post("unidades/:unidadId/materiales/extra")
   @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data")
@@ -175,6 +185,7 @@ export class AulaVirtualController {
     return this.materialesSvc.publicarExtra(unidadId, dto, archivo, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Patch("materiales/:materialId")
   @ApiOperation({ summary: "Editar un material (la fecha solo mientras no esté congelada)" })
   @ApiParam({ name: "materialId", description: "UUID del material" })
@@ -187,6 +198,7 @@ export class AulaVirtualController {
     return this.materialesSvc.actualizarMaterial(materialId, dto, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Post("materiales/:materialId/publicar")
   @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data")
@@ -202,6 +214,7 @@ export class AulaVirtualController {
     return this.materialesSvc.publicarPlanificado(materialId, dto, archivo, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Post("materiales/:materialId/reemplazar")
   @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data")
@@ -217,6 +230,7 @@ export class AulaVirtualController {
     return this.materialesSvc.reemplazarMaterial(materialId, dto, archivo, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Patch("materiales/:materialId/retirar")
   @ApiOperation({ summary: "Retirar un material publicado (vigencia 0, no se elimina)" })
   @ApiParam({ name: "materialId", description: "UUID del material" })
@@ -228,6 +242,7 @@ export class AulaVirtualController {
     return this.materialesSvc.retirarMaterial(materialId, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Post("materiales/:materialId/solicitudes-cambio-fecha")
   @ApiOperation({ summary: "Solicitar el cambio de fecha de un material con fecha congelada" })
   @ApiParam({ name: "materialId", description: "UUID del material" })

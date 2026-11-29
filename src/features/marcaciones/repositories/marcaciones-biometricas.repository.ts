@@ -6,7 +6,9 @@ import {
   docentes,
   marcacionesBiometricas,
   personas,
+  periodosAcademicos,
 } from "../../../core/database/schema";
+import { bimestreBloqueadoSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
 export interface MarcacionCruda {
   id: string;
@@ -42,6 +44,12 @@ export class MarcacionesBiometricasRepository {
       .where(
         and(
           eq(marcacionesBiometricas.estado, "pendiente"),
+          // RF-005 V4: una marca atrasada de un bimestre cerrado espera la autorización del Director.
+          sql`NOT (${marcacionesBiometricas.fechaHora}::date < (now() AT TIME ZONE 'America/Lima')::date
+            AND EXISTS (SELECT 1 FROM ${periodosAcademicos}
+              WHERE ${bimestreBloqueadoSql}
+                AND ${marcacionesBiometricas.fechaHora}::date
+                  BETWEEN ${periodosAcademicos.fechaInicio} AND ${periodosAcademicos.fechaFin}))`,
           despuesDe
             ? or(
                 gt(marcacionesBiometricas.fechaHora, despuesDe.fechaHora),
@@ -61,6 +69,20 @@ export class MarcacionesBiometricasRepository {
    * El código del reloj es el código biométrico asignado a la persona; si no hay, el de la credencial (carné), el del
    * docente o el documento de la persona, en ese orden.
    */
+  /** Todas las marcas del reloj de una fecha, convertidas o no. */
+  async delDia(fecha: string) {
+    return this.db
+      .select({
+        codigoUsuario: marcacionesBiometricas.codigoUsuario,
+        fechaHora: marcacionesBiometricas.fechaHora,
+        estado: marcacionesBiometricas.estado,
+        motivo: marcacionesBiometricas.motivoRechazo,
+      })
+      .from(marcacionesBiometricas)
+      .where(sql`${marcacionesBiometricas.fechaHora}::date = ${fecha}::date`)
+      .orderBy(marcacionesBiometricas.fechaHora);
+  }
+
   async buscarPersonaId(codigo: string): Promise<string | null> {
     const [porBiometrico] = await this.db
       .select({ id: personas.id })

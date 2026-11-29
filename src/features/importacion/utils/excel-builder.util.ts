@@ -32,7 +32,13 @@ function letraColumna(indice: number): string {
  * - «Instrucciones»: qué escribir en cada columna, con un ejemplo.
  * - «Listas»: los valores permitidos de cada lista desplegable.
  */
-export async function generarPlantillaExcel(tipo: TipoImportacion): Promise<Buffer> {
+export async function generarPlantillaExcel(
+  tipo: TipoImportacion,
+  /** Listas que se administran en las tablas del sistema (RF-026). */
+  propias: Partial<Record<NombreLista, readonly string[]>> = {},
+): Promise<Buffer> {
+  const valoresDeLista = (nombre: NombreLista): readonly string[] =>
+    propias[nombre] ?? LISTAS_PLANTILLA[nombre];
   const { titulo, campos } = PLANTILLAS[tipo];
 
   const workbook = new Workbook();
@@ -49,7 +55,7 @@ export async function generarPlantillaExcel(tipo: TipoImportacion): Promise<Buff
   const rangoLista = new Map<NombreLista, string>();
   nombresListas.forEach((nombre, i) => {
     const col = letraColumna(i + 1);
-    const valores: readonly string[] = LISTAS_PLANTILLA[nombre];
+    const valores = valoresDeLista(nombre);
     listas.getCell(`${col}1`).value = nombre;
     listas.getCell(`${col}1`).font = { bold: true };
     valores.forEach((v, j) => {
@@ -149,7 +155,7 @@ export async function generarPlantillaExcel(tipo: TipoImportacion): Promise<Buff
     const fila = instrucciones.getRow(filaTabla + 1 + i);
     fila.getCell(1).value = c.header;
     fila.getCell(2).value = c.requerido ? "Sí" : "No";
-    const opciones = c.lista ? `Valores: ${LISTAS_PLANTILLA[c.lista].join(", ")}. ` : "";
+    const opciones = c.lista ? `Valores: ${valoresDeLista(c.lista).join(", ")}. ` : "";
     fila.getCell(3).value = `${opciones}${c.ayuda}`.trim() || "Texto libre.";
     fila.getCell(3).alignment = { wrapText: true, vertical: "top" };
     fila.getCell(4).value = c.ejemplo || "—";

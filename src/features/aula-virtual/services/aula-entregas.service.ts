@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
+import { esPosterior, isoDeInstanteUtc } from "../../../common/utils/instante-utc.util";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
@@ -18,7 +19,13 @@ import type {
   EntregaResponse,
 } from "../dto";
 import { AulaVirtualRepository } from "../repositories";
-import { evaluarIntentoPreguntas, validarExtensionArchivo } from "../utils";
+import {
+  esEnlaceValido,
+  evaluarIntentoPreguntas,
+  ocultarCalificacionPorPregunta,
+  puedeVerRespuestasCorrectas,
+  validarExtensionArchivo,
+} from "../utils";
 import { AulaContextoHelper } from "./aula-contexto.helper";
 
 /**
@@ -61,7 +68,10 @@ export class AulaEntregasService {
     const entregas = await this.repository.findEntregasDeEstudiante(tareaId, matricula.id);
     const enProgreso = entregas.find((e) => e.estado === "en_progreso");
     if (enProgreso) {
-      return { mensaje: "Continuando intento en progreso.", intento: enProgreso };
+      return {
+        mensaje: "Continuando intento en progreso.",
+        intento: ocultarCalificacionPorPregunta(enProgreso),
+      };
     }
     if (entregas.length >= tarea.intentosMaximos) {
       throw new BadRequestException(MENSAJES_TAREA.SIN_INTENTOS);
@@ -104,7 +114,7 @@ export class AulaEntregasService {
       respuestas,
       estado: "en_progreso",
     });
-    return { mensaje: "Progreso guardado.", entrega: guardada };
+    return { mensaje: "Progreso guardado.", entrega: ocultarCalificacionPorPregunta(guardada) };
   }
 
   async entregarTarea(
@@ -132,7 +142,7 @@ export class AulaEntregasService {
     if (!matricula) throw new ForbiddenException("No está matriculado en este curso.");
 
     const ahora = new Date().toISOString();
-    const pasadaLimite = ahora > tarea.fechaLimite;
+    const pasadaLimite = esPosterior(ahora, tarea.fechaLimite);
     if (pasadaLimite && !tarea.permiteEntregaTardia) {
       throw new BadRequestException(MENSAJES_TAREA.FUERA_DE_PLAZO);
     }
@@ -150,10 +160,11 @@ export class AulaEntregasService {
       archivoUrl = guardado.url;
       archivoNombre = guardado.archivoNombre;
       archivoTamanoBytes = guardado.archivoTamanoBytes;
-    } else if (dto.archivoUrl) {
-      archivoUrl = dto.archivoUrl;
-      archivoNombre = dto.archivoNombre ?? null;
-      archivoTamanoBytes = dto.archivoTamanoBytes ?? null;
+    }
+
+    const enlaceUrl = dto.enlaceUrl?.trim() || null;
+    if (enlaceUrl && !esEnlaceValido(enlaceUrl)) {
+      throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ENLACE_INVALIDO);
     }
 
     if (tarea.tipo === "trabajo" || tarea.tipo === "proyecto") {
@@ -168,10 +179,13 @@ export class AulaEntregasService {
         intento: 1,
         entregadaEn: ahora,
         texto: dto.texto ?? null,
-        enlaceUrl: dto.enlaceUrl ?? null,
-        archivoUrl,
-        archivoNombre,
-        archivoTamanoBytes,
+        enlaceUrl,
+        // Sin archivo nuevo se conserva el que ya estaba entregado.
+        archivoUrl: archivoUrl ?? entregaExistente?.archivoUrl ?? null,
+        archivoNombre: archivoUrl ? archivoNombre : (entregaExistente?.archivoNombre ?? null),
+        archivoTamanoBytes: archivoUrl
+          ? archivoTamanoBytes
+          : (entregaExistente?.archivoTamanoBytes ?? null),
         esTardia,
         estado: "entregada",
       });
@@ -199,12 +213,19 @@ export class AulaEntregasService {
 
     let tiempoAgotado = false;
     if (tarea.limiteTiempoMinutos && intentoEnProgreso) {
-      const ms = new Date(ahora).getTime() - new Date(intentoEnProgreso.iniciadoEn).getTime();
+      const ms =
+        new Date(ahora).getTime() - Date.parse(isoDeInstanteUtc(intentoEnProgreso.iniciadoEn));
       if (ms > tarea.limiteTiempoMinutos * 60 * 1000) tiempoAgotado = true;
     }
 
     const evaluacion = evaluarIntentoPreguntas(tarea.preguntas, dto.respuestas || {});
     const restantes = Math.max(0, tarea.intentosMaximos - intentoNumero);
+    const verCorrectas = puedeVerRespuestasCorrectas(tarea, [
+      ...entregasPrevias.filter((e) => e.intento !== intentoNumero),
+      { estado: "entregada" },
+    ]);
+    const paraElEstudiante = (guardada: EntregaResponse): EntregaResponse =>
+      verCorrectas ? guardada : ocultarCalificacionPorPregunta(guardada);
 
     if (evaluacion.todasCerradas) {
       const entrega = await this.repository.guardarEntrega({
@@ -230,7 +251,12 @@ export class AulaEntregasService {
         ? MENSAJES_TAREA.TIEMPO_AGOTADO
         : MENSAJES_TAREA.INTENTO_CALIFICADO(evaluacion.notaVigesimal.toFixed(2), restantes);
 
-      return { mensaje, entrega, nota: evaluacion.notaVigesimal, intentosRestantes: restantes };
+      return {
+        mensaje,
+        entrega: paraElEstudiante(entrega),
+        nota: evaluacion.notaVigesimal,
+        intentosRestantes: restantes,
+      };
     }
 
     const entrega = await this.repository.guardarEntrega({
@@ -254,7 +280,7 @@ export class AulaEntregasService {
       ? MENSAJES_TAREA.TIEMPO_AGOTADO
       : "Tu entrega fue enviada. Pendiente de calificación de preguntas abiertas.";
 
-    return { mensaje, entrega, intentosRestantes: restantes };
+    return { mensaje, entrega: paraElEstudiante(entrega), intentosRestantes: restantes };
   }
 
   async listarEntregasDeTarea(
@@ -300,15 +326,11 @@ export class AulaEntregasService {
         dto.retroalimentacion.trim(),
         usuario.id,
       );
-      if (entrega.estudianteId) {
-        await this.notificaciones.enviar({
-          usuarioId: entrega.estudianteId,
-          titulo: `Entrega devuelta en ${curso.cursoNombre}`,
-          mensaje: `El docente devolvió tu entrega de «${tarea.titulo}»: ${dto.retroalimentacion.trim()}`,
-          tipo: "alerta",
-          enlaceUrl: `/admin/aula-virtual/${curso.id}`,
-        });
-      }
+      await this.avisarAlEstudiante(entrega.matriculaId, curso.id, {
+        titulo: `Entrega devuelta en ${curso.cursoNombre}`,
+        mensaje: `El docente devolvió tu entrega de «${tarea.titulo}»: ${dto.retroalimentacion.trim()}`,
+        tipo: "alerta",
+      });
       return { mensaje: "Entrega devuelta para corrección.", entrega: devuelta };
     }
 
@@ -326,6 +348,9 @@ export class AulaEntregasService {
         if (p.tipo === "respuesta_corta") {
           const califAbierta = dto.calificacionesPreguntas[p.id];
           const pts = califAbierta ? califAbierta.puntajeObtenido : 0;
+          if (!Number.isFinite(pts) || pts < 0 || pts > ptsPregunta) {
+            throw new BadRequestException(MENSAJES_TAREA.PUNTAJE_FUERA_DE_RANGO(ptsPregunta));
+          }
           sumaPtsObtenidos += pts;
           const prev = (dictRespuestas[p.id] as Record<string, unknown> | undefined) || {};
           dictRespuestas[p.id] = {
@@ -357,15 +382,11 @@ export class AulaEntregasService {
       respuestas: respuestasActualizadas,
     });
 
-    if (entrega.estudianteId) {
-      await this.notificaciones.enviar({
-        usuarioId: entrega.estudianteId,
-        titulo: `Tarea calificada en ${curso.cursoNombre}`,
-        mensaje: `Tu entrega de «${tarea.titulo}» fue calificada con ${notaFinal.toFixed(2)}.`,
-        tipo: "informacion",
-        enlaceUrl: `/admin/aula-virtual/${curso.id}`,
-      });
-    }
+    await this.avisarAlEstudiante(entrega.matriculaId, curso.id, {
+      titulo: `Tarea calificada en ${curso.cursoNombre}`,
+      mensaje: `Tu entrega de «${tarea.titulo}» fue calificada con ${notaFinal.toFixed(2)}.`,
+      tipo: "informacion",
+    });
 
     return { mensaje: "Entrega calificada exitosamente.", entrega: calificada };
   }
@@ -411,17 +432,27 @@ export class AulaEntregasService {
           calificadaEn: ahora,
         });
 
-    const entregaCompleta = await this.repository.findEntrega(calificada.id);
-    if (entregaCompleta?.estudianteId) {
-      await this.notificaciones.enviar({
-        usuarioId: entregaCompleta.estudianteId,
-        titulo: `Tarea calificada en ${curso.cursoNombre}`,
-        mensaje: `Tu calificación en «${tarea.titulo}» fue registrada con nota ${dto.nota.toFixed(2)}.`,
-        tipo: "informacion",
-        enlaceUrl: `/admin/aula-virtual/${curso.id}`,
-      });
-    }
+    await this.avisarAlEstudiante(dto.matriculaId, curso.id, {
+      titulo: `Tarea calificada en ${curso.cursoNombre}`,
+      mensaje: `Tu calificación en «${tarea.titulo}» fue registrada con nota ${dto.nota.toFixed(2)}.`,
+      tipo: "informacion",
+    });
 
     return { mensaje: "Calificación registrada exitosamente.", entrega: calificada };
+  }
+
+  /** La notificación va a la cuenta del estudiante, no a su ficha de estudiante. */
+  private async avisarAlEstudiante(
+    matriculaId: string,
+    cursoSeccionId: string,
+    aviso: { titulo: string; mensaje: string; tipo: "informacion" | "alerta" },
+  ): Promise<void> {
+    const usuarioId = await this.repository.usuarioDeMatricula(matriculaId);
+    if (!usuarioId) return;
+    await this.notificaciones.enviar({
+      usuarioId,
+      ...aviso,
+      enlaceUrl: `/admin/aula-virtual/${cursoSeccionId}`,
+    });
   }
 }

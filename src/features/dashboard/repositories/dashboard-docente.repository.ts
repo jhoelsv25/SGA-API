@@ -1,3 +1,5 @@
+import { isoDeInstanteUtc } from "../../../common/utils/instante-utc.util";
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
@@ -28,7 +30,7 @@ export class DashboardDocenteRepository {
     referencia: PeriodoReferencia,
     filtros: DashboardFiltrosDto,
   ): Promise<DocenteDashboardDataDto> {
-    const hoyStr = new Date().toISOString().split("T")[0];
+    const hoyStr = fechaEnColegio();
 
     const [docente] = await this.db
       .select({ id: docentes.id })
@@ -207,7 +209,7 @@ export class DashboardDocenteRepository {
         titulo: t.titulo,
         curso: t.curso,
         seccion: t.seccion,
-        fechaLimite: t.fechaLimite,
+        fechaLimite: isoDeInstanteUtc(t.fechaLimite),
         entregadas: Number(t.totalEntregas),
         calificadas: Number(t.calificadas),
         totalAlumnos: totalEstudiantes,

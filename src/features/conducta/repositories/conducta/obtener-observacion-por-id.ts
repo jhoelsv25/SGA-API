@@ -16,7 +16,6 @@ import {
   ResumenConductaEstudiante,
 } from "../../interfaces";
 import { QueryObservacionesDto } from "../../dto";
-import { TipoObservacion } from "../../constants";
 import type { ConductaRepositoryDeps, ConductaRepositoryCalls } from "./deps";
 
 export async function obtenerObservacionPorId(
@@ -71,7 +70,7 @@ export async function obtenerObservacionPorId(
     registradoPorId: r.registradoPorId,
     registradoPorNombre: r.registradoPorNombre || undefined,
     fecha: r.fecha,
-    tipo: r.tipo as TipoObservacion,
+    tipo: r.tipo,
     observacion: r.observacion,
     seguimiento: r.seguimiento,
     derivadoA: r.derivadoA,
@@ -168,7 +167,7 @@ export async function listarObservaciones(
     registradoPorId: r.registradoPorId,
     registradoPorNombre: r.registradoPorNombre || undefined,
     fecha: r.fecha,
-    tipo: r.tipo as TipoObservacion,
+    tipo: r.tipo,
     observacion: r.observacion,
     seguimiento: r.seguimiento,
     derivadoA: r.derivadoA,

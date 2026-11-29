@@ -162,4 +162,29 @@ describe("RF-020 V2: servicio de indicadores de apoyo", () => {
       }),
     );
   });
+
+  describe("Sin el encabezado del año", () => {
+    const sinEncabezado = () =>
+      new IndicadoresApoyoService(
+        repo as unknown as IndicadoresApoyoRepository,
+        calculo as unknown as IndicadoresCalculoRepository,
+        { id: () => undefined } as unknown as AnioLectivoCls,
+        audit as unknown as AuditService,
+        {} as unknown as Database,
+      );
+
+    it("consulta con el año en curso", async () => {
+      repo.anioEnCurso = jest.fn().mockResolvedValue("anio-en-curso");
+      await sinEncabezado().consultar({});
+      expect(repo.listarPeriodos).toHaveBeenCalledWith("anio-en-curso");
+    });
+
+    it("responde con un aviso si no hay año en curso", async () => {
+      repo.anioEnCurso = jest.fn().mockResolvedValue(null);
+      await expect(sinEncabezado().consultar({})).rejects.toThrow(
+        "No hay un año escolar en curso.",
+      );
+      expect(repo.listarPeriodos).not.toHaveBeenCalled();
+    });
+  });
 });

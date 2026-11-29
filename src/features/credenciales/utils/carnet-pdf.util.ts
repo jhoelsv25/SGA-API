@@ -1,3 +1,4 @@
+import { fechaDelColegioDesdeUtc } from "../../../common/utils/date.util";
 import PDFDocument from "pdfkit";
 import * as QRCode from "qrcode";
 import * as fs from "fs";
@@ -293,7 +294,7 @@ function dibujarCarneEnDoc(
     .lineTo(originX + CARD_WIDTH - 8, footerY)
     .stroke();
 
-  const emisionFecha = new Date(datos.emitidaEn).toLocaleDateString("es-PE");
+  const emisionFecha = fechaDelColegioDesdeUtc(datos.emitidaEn);
   doc
     .fontSize(4.5)
     .font("Helvetica")

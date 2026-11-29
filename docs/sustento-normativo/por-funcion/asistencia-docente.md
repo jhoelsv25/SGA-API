@@ -69,3 +69,14 @@ El Anexo 03 y el 04 reproducen las columnas del formato; no copian los sellos ni
 ## Otras fuentes
 
 Las tesis de [I.E. 36214 Albert Einstein (2025)](../fuentes/03-tesis/UDEA-2025_asistencia-docente_IE-36214-Lircay/documento.md), [I.E. Mariano Melgar (2023)](../fuentes/03-tesis/UDEA-2023_asistencia_IE-Mariano-Melgar-Congalla/documento.md) y [biométrico UDEA (2021)](../fuentes/03-tesis/UDEA-2021_biometrico-asistencia/documento.md) tratan el mismo problema. Están descargadas; **todavía no se han analizado**.
+
+## Minutos perdidos por sesión cuando falta una firma (2026-11-28, `RF-011` V8)
+
+| Regla del sistema | Sustento | Marca |
+|---|---|---|
+| Sin firma de ingreso se pierde la sesión completa, salvo justificación aprobada | RSG 326-2017, 5.3.1 y 5.3.2 (pág. 8): sobre la **jornada**, es inasistencia no concurrir o no registrar el ingreso sin justificación. No se encontró norma por sesión | 🔵 Decisión propia, por analogía |
+| Con ingreso y sin firma de salida se pierde la sesión completa, salvo salida real registrada con sustento | Mismo numeral: no registrar la salida sin justificación es inasistencia | 🔵 Decisión propia, por analogía |
+| El retraso que pasa la tolerancia se cuenta completo | La norma cuenta la tardanza desde cualquier minuto (pág. 8) | 🔵 Decisión propia |
+| Tolerancia de 15 minutos por sesión | Respuesta de la entrevista al colegio (`P-06`); no se encontró norma que la fije | ⚠️ Difiere del criterio de la jornada |
+
+Falta que la Dirección confirme estas reglas (`P-112`).

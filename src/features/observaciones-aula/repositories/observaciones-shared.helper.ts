@@ -13,6 +13,7 @@ import {
   usuarios,
 } from "../../../core/database/schema";
 import type { EstadoObservacion } from "../constants";
+import { estadoParaModificarSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
 export const personaDocente = alias(personas, "persona_docente");
 export const personaObservador = alias(personas, "persona_observador");
@@ -41,7 +42,7 @@ export const camposObservacion = {
   sesionClaseId: observacionesAula.sesionClaseId,
   periodoId: observacionesAula.periodoId,
   periodoNombre: periodosAcademicos.nombre,
-  periodoEstado: periodosAcademicos.estado,
+  periodoEstado: estadoParaModificarSql,
   observadorUsuarioId: observacionesAula.observadorUsuarioId,
   observadorPersonaId: usuarios.personaId,
   observadorNombre: nombreSql(personaObservador),

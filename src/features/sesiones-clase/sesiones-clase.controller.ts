@@ -8,8 +8,18 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+  ApiConsumes,
+} from "@nestjs/swagger";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import {
   MENU_JUSTIFICACIONES_SESION,
@@ -30,6 +40,7 @@ import {
   CredencialesKioskoDto,
   DetalleSolicitudJustificacionDto,
   FiltrosBandejaJustificacionesDto,
+  FirmaContingenciaDto,
   FirmaSesionResponseDto,
   FirmarIngresoDto,
   MensajeSesionResponseDto,
@@ -42,12 +53,16 @@ import {
   ReemplazoSesionDto,
   SesionResponseDto,
   SesionesKioskoResponseDto,
+  SalidaRealDto,
   SolicitarJustificacionDto,
   SolicitudJustificacionDto,
   SugerirTemaDto,
   SugerirTemaResponseDto,
   TemaSesionDto,
+  FiltrosHistorialJustificacionesDto,
+  ResolucionJustificacionDto,
 } from "./dto";
+import { JUSTIFICACION_ARCHIVO_MAX_BYTES, ROLES_REGISTRAN_SALIDA_REAL } from "./constants";
 import { FirmadoPorKiosko, LlaveKiosko } from "../equipos/decorators/llave-kiosko.decorator";
 import { SesionesClaseService } from "./sesiones-clase.service";
 
@@ -118,6 +133,54 @@ export class SesionesClaseController {
     return this.service.panelDeHoy();
   }
 
+  @Get("contingencia")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @ApiOperation({ summary: "Si mi rol puede firmar por contingencia" })
+  async contingenciaDisponible(@CurrentUser() usuario: AuthenticatedUser) {
+    return this.service.contingenciaDisponible(usuario);
+  }
+
+  @Post(":id/contingencia")
+  @HttpCode(200)
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @ApiOperation({ summary: "Firmar por el docente cuando el kiosko no funciona (rol habilitado)" })
+  @ApiResponse({ status: 200, type: FirmaSesionResponseDto })
+  async firmarPorContingencia(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: FirmaContingenciaDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<FirmaSesionResponseDto> {
+    return this.service.firmarPorContingencia(id, dto, usuario, clientInfo.ip);
+  }
+
+  @Get("sin-salida")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @Roles(...ROLES_REGISTRAN_SALIDA_REAL)
+  @ApiOperation({ summary: "Sesiones que quedaron sin firma de salida" })
+  @ApiResponse({ status: 200, type: [SesionResponseDto] })
+  async sesionesSinSalida(): Promise<SesionResponseDto[]> {
+    return this.service.sesionesSinSalida();
+  }
+
+  @Patch(":id/salida-real")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @Roles(...ROLES_REGISTRAN_SALIDA_REAL)
+  @ApiOperation({ summary: "Registrar con sustento la hora real de una salida sin firma" })
+  @ApiResponse({ status: 200, type: FirmaSesionResponseDto })
+  async registrarSalidaReal(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: SalidaRealDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<FirmaSesionResponseDto> {
+    return this.service.registrarSalidaReal(id, dto, usuario, clientInfo.ip);
+  }
+
   @Get("justificaciones")
   @ApiBearerAuth()
   @MenuAccess(MENU_JUSTIFICACIONES_SESION)
@@ -136,6 +199,18 @@ export class SesionesClaseController {
   @ApiResponse({ status: 200, type: [MotivoJustificacionDto] })
   async motivosJustificacion(): Promise<MotivoJustificacionDto[]> {
     return this.service.motivosJustificacion();
+  }
+
+  // Debe ir antes de «justificaciones/:id» para que «historial» no se lea como un identificador
+  @Get("justificaciones/historial")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_JUSTIFICACIONES_SESION)
+  @ApiOperation({ summary: "Historial de justificaciones resueltas, con quién y con qué rol" })
+  @ApiResponse({ status: 200, type: [ResolucionJustificacionDto] })
+  async historialJustificaciones(
+    @Query() filtros: FiltrosHistorialJustificacionesDto,
+  ): Promise<ResolucionJustificacionDto[]> {
+    return this.service.historialJustificaciones(filtros);
   }
 
   @Get("justificaciones/:id")
@@ -176,7 +251,7 @@ export class SesionesClaseController {
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<MensajeSesionResponseDto> {
-    return this.service.aprobarJustificacion(id, usuario.id, clientInfo.ip, dto);
+    return this.service.aprobarJustificacion(id, usuario.id, clientInfo.ip, dto, usuario.role);
   }
 
   @Patch(":id/justificacion/rechazar")
@@ -191,7 +266,7 @@ export class SesionesClaseController {
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<MensajeSesionResponseDto> {
-    return this.service.rechazarJustificacion(id, dto, usuario.id, clientInfo.ip);
+    return this.service.rechazarJustificacion(id, dto, usuario.id, clientInfo.ip, usuario.role);
   }
 
   // --- Docente
@@ -277,6 +352,13 @@ export class SesionesClaseController {
   @Post(":id/justificacion")
   @ApiBearerAuth()
   @MenuAccess(MENU_MIS_SESIONES)
+  // Margen sobre el máximo para responder con el mensaje del requerimiento y no con un 413 genérico
+  @UseInterceptors(
+    FileInterceptor("archivo", {
+      limits: { fileSize: JUSTIFICACION_ARCHIVO_MAX_BYTES + 1024 * 1024 },
+    }),
+  )
+  @ApiConsumes("application/json", "multipart/form-data")
   @ApiOperation({ summary: "Solicitar la justificación de una sesión no cumplida" })
   @ApiResponse({ status: 201, type: MensajeSesionResponseDto })
   async solicitarJustificacion(
@@ -284,7 +366,8 @@ export class SesionesClaseController {
     @Body() dto: SolicitarJustificacionDto,
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
+    @UploadedFile() archivo?: Express.Multer.File,
   ): Promise<MensajeSesionResponseDto> {
-    return this.service.solicitarJustificacion(id, dto, usuario, clientInfo.ip);
+    return this.service.solicitarJustificacion(id, dto, usuario, clientInfo.ip, archivo);
   }
 }

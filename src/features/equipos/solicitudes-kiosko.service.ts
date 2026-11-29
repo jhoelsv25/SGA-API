@@ -47,6 +47,9 @@ export class SolicitudesKioskoService {
     const secretoHash = sha256(llavePublica);
     const actual = await this.solicitudes.findBySecretoHash(secretoHash);
 
+    const estado = (codigo: string, valor: EstadoSolicitudKioskoDto["estado"]) =>
+      this.conNumero(secretoHash, codigo, valor);
+
     if (!actual) {
       const pendientes = await this.solicitudes.contarPendientesActivas();
       if (pendientes >= MAX_SOLICITUDES_KIOSKO_PENDIENTES) {
@@ -57,17 +60,17 @@ export class SolicitudesKioskoService {
       }
       const codigo = codigoDeEquipo(secretoHash);
       await this.solicitudes.crear(codigo, secretoHash);
-      return { codigo, estado: ESTADO_SOLICITUD_KIOSKO.PENDIENTE };
+      return estado(codigo, ESTADO_SOLICITUD_KIOSKO.PENDIENTE);
     }
 
     if (actual.estado === ESTADO_SOLICITUD_KIOSKO.APROBADA && !(await this.conservaClave(actual))) {
       // El kiosko se volvió a autorizar en otro navegador: este debe pedir aprobación otra vez
       await this.solicitudes.reabrir(actual.id);
-      return { codigo: actual.codigo, estado: ESTADO_SOLICITUD_KIOSKO.PENDIENTE };
+      return estado(actual.codigo, ESTADO_SOLICITUD_KIOSKO.PENDIENTE);
     }
 
     await this.solicitudes.registrarConsulta(actual.id);
-    return { codigo: actual.codigo, estado: actual.estado as EstadoSolicitudKioskoDto["estado"] };
+    return estado(actual.codigo, actual.estado as EstadoSolicitudKioskoDto["estado"]);
   }
 
   async aprobar(id: string, equipoId: string, actorId: string, ip?: string): Promise<void> {
@@ -112,6 +115,14 @@ export class SolicitudesKioskoService {
       valorNuevo: { estado: ESTADO_SOLICITUD_KIOSKO.RECHAZADA, codigo: solicitud.codigo },
       direccionIp: ip,
     });
+  }
+
+  private async conNumero(
+    secretoHash: string,
+    codigo: string,
+    estado: EstadoSolicitudKioskoDto["estado"],
+  ): Promise<EstadoSolicitudKioskoDto> {
+    return { codigo, estado, numero: await this.solicitudes.numeroDe(secretoHash) };
   }
 
   private async obtener(id: string): Promise<SolicitudKiosko> {

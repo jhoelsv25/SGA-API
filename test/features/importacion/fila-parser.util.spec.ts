@@ -1,3 +1,4 @@
+import { valoresDe } from "../../helpers/catalogos.fake";
 import {
   construirCredencialEmitida,
   parsearFechaIngreso,
@@ -6,6 +7,8 @@ import {
   parsearPersonaDeFila,
   parsearTipoContratoDocente,
 } from "@/features/importacion/utils";
+
+const PARENTESCOS = valoresDe("parentesco").map((v) => v.codigo);
 
 describe("fila-parser.util (extensiones)", () => {
   describe("parsearTipoContratoDocente", () => {
@@ -35,12 +38,14 @@ describe("fila-parser.util (extensiones)", () => {
 
   describe("parsearParentescoApoderado", () => {
     it("debe retornar madre por defecto", () => {
-      expect(parsearParentescoApoderado({})).toBe("madre");
+      expect(parsearParentescoApoderado({}, PARENTESCOS)).toBe("madre");
     });
 
     it("debe normalizar el parentesco proporcionado a minúsculas", () => {
-      expect(parsearParentescoApoderado({ parentesco: "PADRE" })).toBe("padre");
-      expect(parsearParentescoApoderado({ parentesco: "Tutor Legal" })).toBe("tutor_legal");
+      expect(parsearParentescoApoderado({ parentesco: "PADRE" }, PARENTESCOS)).toBe("padre");
+      expect(parsearParentescoApoderado({ parentesco: "Tutor Legal" }, PARENTESCOS)).toBe(
+        "tutor_legal",
+      );
     });
   });
 

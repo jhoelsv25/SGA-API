@@ -1,6 +1,6 @@
 # Casos de prueba — RF-002: Usuarios, Perfiles y Menú
 
-**Fuente:** [`RF-002` V5](../../../requerimientos/RF-002_Usuarios_Roles_y_Menu/V5/RF-002_Usuarios_Roles_y_Menu.md) · **Total de casos:** 53 · **Nuevos en V5:** 15
+**Fuente:** [`RF-002` V6](../../../requerimientos/RF-002_Usuarios_Roles_y_Menu/V6/RF-002_Usuarios_Roles_y_Menu.md) · **Total de casos:** 56 · **Nuevos en V5:** 15
 
 > Generados desde los escenarios Gherkin. Los IDs de la V4 se conservan; los casos marcados `(v5.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -59,3 +59,18 @@
 | CP-RF002-51 | HU5 | Director y Subdirector ven "Justificaciones de sesiones" (v5.0)                                      | que el sistema tiene la carga inicial del menú                                                               | ingreso con el rol Director o Subdirector                                                                                                     | veo "Justificaciones de sesiones" en el grupo "SEGUIMIENTO DOCENTE"                                                                                                                 | Back + Front |
 | CP-RF002-52 | HU5 | "Indicadores de apoyo" no es una opción aparte (v5.0)                                                | que el rol Director tiene la opción "Indicadores"                                                            | reviso el menú y abro "Indicadores"                                                                                                           | el menú no muestra una opción llamada "Indicadores de apoyo"                                                                                                                        | Back + Front |
 | CP-RF002-53 | HU5 | Asignar una opción nueva a un rol adicional (v5.0)                                                   | que el rol Coordinador no tiene opciones de seguimiento docente                                              | le asigno "Observaciones de aula" en Roles-Menú y guardo                                                                                      | desde su siguiente ingreso los coordinadores ven esa opción, y el cambio queda en la bitácora.                                                                                      | Back + Front |
+
+## Casos de la versión 6.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Resultado |
+| --- | --- | --- | --- | --- | --- | --- |
+| CP-RF002-54 | HU6 | Ver la sección (v6.0) | que soy Administrador | abro el menú | veo la sección "Kiosko y sesiones" con las opciones de kioskos, relojes, sincronización y "Accesos y credenciales", y ninguna de ellas se repite en otra sección. | — |
+| CP-RF002-55 | HU6 | Solo las opciones asignadas (v6.0) | que mi rol solo tiene asignada "Accesos y credenciales" | abro el menú | la sección muestra únicamente esa opción. | — |
+| CP-RF002-56 | HU6 | Cambiar el PIN desde un solo lugar (v6.0) | que soy Soporte TI | abro las acciones de un docente o un estudiante en su lista | no aparece "Cambiar PIN de marcación"; el cambio se hace en "Accesos y credenciales". | — |
+
+## Ejecución en Chrome (2026-11-28, base de pruebas)
+
+| Caso o comprobación | Resultado |
+|---|---|
+| CP-RF002-54 y 55 | Pasa: la sección «Kiosko y sesiones» completa para Administrador y solo la opción asignada para Secretaría |
+| CP-RF002-56 | Pasa: las acciones de docentes y estudiantes ya no ofrecen cambiar el PIN |

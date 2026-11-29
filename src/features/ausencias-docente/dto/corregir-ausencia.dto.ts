@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from "class-validator";
-import { MOTIVOS_AUSENCIA, type MotivoAusencia } from "../constants";
+import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from "class-validator";
+import { type MotivoAusencia } from "../constants";
 
 export class CorregirAusenciaDto {
   @ApiPropertyOptional({
@@ -21,11 +21,11 @@ export class CorregirAusenciaDto {
 
   @ApiPropertyOptional({
     description: "Nuevo motivo de la ausencia",
-    enum: MOTIVOS_AUSENCIA,
     example: "fuera_del_aula",
   })
   @IsOptional()
-  @IsIn(MOTIVOS_AUSENCIA)
+  @IsString()
+  @MaxLength(30)
   motivo?: MotivoAusencia;
 
   @ApiPropertyOptional({

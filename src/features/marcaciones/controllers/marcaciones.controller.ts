@@ -19,14 +19,21 @@ import {
   MenuAccess,
   Public,
 } from "../../../common/decorators";
-import { MENU_MARCACION_MANUAL, MENU_MARCACIONES_HOY } from "../../../common/constants";
+import {
+  MENU_CONCILIACION,
+  MENU_MARCACION_MANUAL,
+  MENU_MARCACIONES_HOY,
+} from "../../../common/constants";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
+import { ConciliacionService } from "../conciliacion/conciliacion.service";
 import { ControlDiarioService } from "../control-diario.service";
 import {
   ControlDiarioQueryDto,
   ControlDiarioResponseDto,
   ControlMensualQueryDto,
   ControlMensualResponseDto,
+  IdentificacionKioskoResponseDto,
+  IdentificarKioskoDto,
   JustificarMarcacionDto,
   MarcacionKioskoResponseDto,
   MarcacionResponseDto,
@@ -37,6 +44,7 @@ import {
   ReporteMarcacionesResponseDto,
 } from "../dto";
 import { MarcacionesService } from "../services/marcaciones.service";
+import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 @ApiTags("Marcaciones")
 @Controller("marcaciones")
@@ -44,6 +52,7 @@ export class MarcacionesController {
   constructor(
     private readonly service: MarcacionesService,
     private readonly controlService: ControlDiarioService,
+    private readonly conciliacionService: ConciliacionService,
   ) {}
 
   @Public()
@@ -52,7 +61,7 @@ export class MarcacionesController {
   // Un kiosko atiende a muchos en la puerta, pero el PIN es de 4 dígitos: se limita por IP.
   @Throttle({ long: { limit: 60, ttl: 60000 } })
   @ApiOperation({
-    summary: "Marcar entrada o salida en un kiosko autorizado (código + PIN)",
+    summary: "Marcar entrada o salida en un kiosko autorizado (código + PIN o verificación)",
     description: "El equipo firma el pedido con su llave. Usa la hora del servidor.",
   })
   @FirmadoPorKiosko()
@@ -64,6 +73,25 @@ export class MarcacionesController {
     return this.service.marcarEnKiosko(llaveEquipo, dto);
   }
 
+  @Public()
+  @Post("kiosko/identificar")
+  @HttpCode(200)
+  // El código es corto: se limita por IP igual que el marcado.
+  @Throttle({ long: { limit: 60, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Mostrar de quién es un código de marcado, antes de pedir la verificación",
+    description: "Solo en kioskos autorizados: el equipo firma el pedido con su llave.",
+  })
+  @FirmadoPorKiosko()
+  @ApiResponse({ status: 200, type: IdentificacionKioskoResponseDto })
+  async identificarEnKiosko(
+    @LlaveKiosko() llaveEquipo: string | undefined,
+    @Body() dto: IdentificarKioskoDto,
+  ): Promise<IdentificacionKioskoResponseDto> {
+    return this.service.identificarCodigoEnKiosko(llaveEquipo, dto.codigo);
+  }
+
+  @BimestreAbierto({ desde: "fecha", hoySiFalta: true })
   @Post("manual")
   @ApiBearerAuth()
   @MenuAccess(MENU_MARCACION_MANUAL)
@@ -77,6 +105,7 @@ export class MarcacionesController {
     return this.service.registrarManual(dto, usuario.id, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "marcacion", param: "id" })
   @Patch(":id/justificar")
   @ApiBearerAuth()
   @MenuAccess(MENU_MARCACIONES_HOY)
@@ -99,6 +128,14 @@ export class MarcacionesController {
   @ApiResponse({ status: 200, type: PanelMarcacionesHoyResponseDto })
   async panelDeHoy(): Promise<PanelMarcacionesHoyResponseDto> {
     return this.service.panelDeHoy();
+  }
+
+  @Get("conciliacion")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_CONCILIACION)
+  @ApiOperation({ summary: "Marcas de un día por vía, observaciones y sincronización del reloj" })
+  async conciliacion(@Query() query: ControlDiarioQueryDto) {
+    return this.conciliacionService.delDia(query.fecha);
   }
 
   @Get("control-diario")

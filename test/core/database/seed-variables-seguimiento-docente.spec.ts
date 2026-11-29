@@ -13,9 +13,9 @@ describe("Variables del seguimiento docente (RF-004 V3)", () => {
 
   const porCodigo = new Map(VARIABLES_SEGUIMIENTO_DOCENTE.map((v) => [v.codigo, v]));
 
-  it("define las 11 variables nuevas sin códigos repetidos", () => {
-    expect(VARIABLES_SEGUIMIENTO_DOCENTE).toHaveLength(11);
-    expect(porCodigo.size).toBe(11);
+  it("define las 12 variables nuevas sin códigos repetidos", () => {
+    expect(VARIABLES_SEGUIMIENTO_DOCENTE).toHaveLength(12);
+    expect(porCodigo.size).toBe(12);
   });
 
   it("CP-RF004-33: trae los valores por defecto del requerimiento", () => {
@@ -34,6 +34,7 @@ describe("Variables del seguimiento docente (RF-004 V3)", () => {
       "observacion.cantidad_objetivo_anual": "2",
       "observacion.plazo_descargo_dias": "7",
       "sesion.justificacion_motivos_con_documento": "descanso_medico,comision_de_servicio,licencia",
+      "sesion.roles_firma_contingencia": "Director,Subdirector",
     });
   });
 

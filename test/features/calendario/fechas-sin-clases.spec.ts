@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { CalendarioService } from "@/features/calendario/calendario.service";
 
 describe("CalendarioService.fechasSinClases", () => {
@@ -5,7 +6,13 @@ describe("CalendarioService.fechasSinClases", () => {
     const repo = {
       rangosSinClases: jest.fn().mockResolvedValue([{ inicio: "2026-10-07", fin: "2026-10-08" }]),
     };
-    const service = new CalendarioService(repo as never, {} as never, {} as never, {} as never);
+    const service = new CalendarioService(
+      repo as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      catalogosFake(),
+    );
     const r = await service.fechasSinClases(["2026-10-06", "2026-10-07", "2026-10-08"]);
     expect([...r]).toEqual(["2026-10-07", "2026-10-08"]);
     expect(repo.rangosSinClases).toHaveBeenCalledTimes(1);
@@ -18,7 +25,13 @@ describe("CalendarioService.fechasSinClases", () => {
         .fn()
         .mockResolvedValue([{ inicio: "2026-10-08", fin: "2026-10-08" }]),
     };
-    const service = new CalendarioService(repo as never, {} as never, {} as never, {} as never);
+    const service = new CalendarioService(
+      repo as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      catalogosFake(),
+    );
     const r = await service.fechasSinTrabajoPersonal(["2026-10-07", "2026-10-08"]);
     expect([...r]).toEqual(["2026-10-08"]);
   });

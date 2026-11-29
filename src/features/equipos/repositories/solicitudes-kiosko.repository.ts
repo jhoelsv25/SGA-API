@@ -16,6 +16,11 @@ export class SolicitudesKioskoRepository {
       .select({
         id: solicitudesKiosko.id,
         codigo: solicitudesKiosko.codigo,
+        // Número visible del equipo: orden de llegada. Las solicitudes no se borran.
+        numero:
+          sql<number>`row_number() OVER (ORDER BY ${solicitudesKiosko.solicitadoEn}, ${solicitudesKiosko.id})`.mapWith(
+            Number,
+          ),
         estado: solicitudesKiosko.estado,
         equipoId: solicitudesKiosko.equipoId,
         equipoNombre: equiposAutorizados.nombre,
@@ -45,6 +50,17 @@ export class SolicitudesKioskoRepository {
       .where(eq(solicitudesKiosko.secretoHash, secretoHash))
       .limit(1);
     return fila ?? null;
+  }
+
+  /** Posición de la solicitud por orden de llegada («Kiosko 1», «Kiosko 2»…). */
+  async numeroDe(secretoHash: string): Promise<number> {
+    const [fila] = await this.db
+      .select({ total: count() })
+      .from(solicitudesKiosko)
+      .where(
+        sql`(solicitado_en, id) <= (SELECT solicitado_en, id FROM solicitudes_kiosko WHERE secreto_hash = ${secretoHash})`,
+      );
+    return Number(fila?.total ?? 0);
   }
 
   /** Pendientes de equipos que consultaron en las últimas 24 horas. */

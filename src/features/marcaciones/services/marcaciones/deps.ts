@@ -18,6 +18,13 @@ import type {
 import { MarcacionesRepository } from "../../repositories";
 import { type DecisionMarca } from "../../utils";
 
+/** Quién cambió una marca a mano y con qué sustento; sin él, el cambio lo hizo el sistema. */
+export interface AutorCambio {
+  actorId: string;
+  sustento: string;
+  ip?: string;
+}
+
 export interface CambioAuditable {
   marcacionId: string;
   valorAnterior: Record<string, unknown>;
@@ -65,14 +72,14 @@ export type MarcacionesServiceCalls = {
     nueva: NuevaMarcacion,
     reemplazada?: MarcacionDelDia,
   ) => Promise<{ marcacion: MarcacionResponseDto; reemplazo?: CambioAuditable }>;
-  auditarReemplazo: (cambio: CambioAuditable) => Promise<void>;
+  auditarReemplazo: (cambio: CambioAuditable, autor?: AutorCambio) => Promise<void>;
   reetiquetarEntradaComoSalida: (
     repositorio: MarcacionesRepository,
     entrada: MarcacionDelDia,
     turno: TurnoResponseDto,
     diaConClases: boolean,
   ) => Promise<CambioAuditable>;
-  auditarReetiquetado: (cambio: CambioAuditable) => Promise<void>;
+  auditarReetiquetado: (cambio: CambioAuditable, autor?: AutorCambio) => Promise<void>;
   dejarRastroDeIgnorada: (
     personaId: string,
     fechaHora: string,

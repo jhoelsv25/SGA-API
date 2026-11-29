@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { MOTIVOS_AUSENCIA, type MotivoAusencia } from "../constants";
+import { type MotivoAusencia } from "../constants";
 
 export class AusenciaFotoDto {
   @ApiProperty({ example: "ev-1-uuid" })
@@ -63,7 +63,7 @@ export class AusenciaResponseDto {
   @ApiProperty({ example: 20 })
   minutos!: number;
 
-  @ApiProperty({ enum: MOTIVOS_AUSENCIA, example: "desayunando" })
+  @ApiProperty({ example: "desayunando" })
   motivo!: MotivoAusencia;
 
   @ApiPropertyOptional({ example: "En la cafetería", nullable: true })

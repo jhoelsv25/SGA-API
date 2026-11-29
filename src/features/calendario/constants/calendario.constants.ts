@@ -1,18 +1,5 @@
-export const TIPOS_EVENTO = [
-  "feriado",
-  "suspension",
-  "jornada_pedagogica",
-  "reunion",
-  "actividad",
-  "examen",
-] as const;
-export type TipoEvento = (typeof TIPOS_EVENTO)[number];
-
-export const TIPOS_SUSPENDEN_POR_DEFECTO: ReadonlySet<TipoEvento> = new Set([
-  "feriado",
-  "suspension",
-  "jornada_pedagogica",
-]);
+/** Los valores están en la tabla del sistema `tipo_evento` (RF-026). */
+export type TipoEvento = string;
 
 // RF-005: registrar eventos exige que el rol tenga el menú del calendario (Roles-Menú, RF-002 V3)
 export { MENU_CALENDARIO } from "../../../common/constants/menu-rutas.constants";

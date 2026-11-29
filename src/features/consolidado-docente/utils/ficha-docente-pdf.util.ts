@@ -1,3 +1,4 @@
+import { fechaDelColegioDesdeUtc } from "../../../common/utils/date.util";
 import PDFDocument from "pdfkit";
 import * as fs from "fs";
 
@@ -129,14 +130,7 @@ export async function generarFichaDocentePdf(datos: DatosFichaDocentePdf): Promi
       .font("Helvetica-Bold")
       .text("Fecha generación: ", col2X, startY, { continued: true, width: col2Width })
       .font("Helvetica")
-      .text(
-        new Date(datos.consolidado.generadoEn).toLocaleDateString("es-PE", {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-        }),
-        { width: col2Width },
-      );
+      .text(fechaDelColegioDesdeUtc(datos.consolidado.generadoEn), { width: col2Width });
 
     doc
       .font("Helvetica-Bold")

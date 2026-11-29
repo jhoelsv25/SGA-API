@@ -1,12 +1,7 @@
 import { ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, IsString, Max, Min } from "class-validator";
-import {
-  ESTADOS_DOCENTE,
-  type EstadoDocente,
-  TIPOS_CONTRATO,
-  type TipoContrato,
-} from "../constants";
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { ESTADOS_DOCENTE, type EstadoDocente, type TipoContrato } from "../constants";
 
 export class DocenteQueryDto {
   @ApiPropertyOptional({
@@ -37,10 +32,10 @@ export class DocenteQueryDto {
 
   @ApiPropertyOptional({
     description: "Filtrar por régimen o tipo de contrato",
-    enum: TIPOS_CONTRATO,
   })
   @IsOptional()
-  @IsIn(TIPOS_CONTRATO)
+  @IsString()
+  @MaxLength(30)
   tipoContrato?: TipoContrato;
 
   @ApiPropertyOptional({

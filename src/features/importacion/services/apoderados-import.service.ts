@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import { Injectable } from "@nestjs/common";
 import { ApoderadosService } from "../../apoderados/apoderados.service";
 import { EstudiantesRepository } from "../../estudiantes/repositories/estudiantes.repository";
@@ -22,7 +23,14 @@ export class ApoderadosImportService implements IEntidadImportHandler {
   constructor(
     private readonly estudiantesRepository: EstudiantesRepository,
     private readonly apoderadosService: ApoderadosService,
+    private readonly catalogos: CatalogosService,
   ) {}
+
+  /** Códigos de parentesco que hoy se pueden registrar. */
+  async parentescos(): Promise<string[]> {
+    const valores = await this.catalogos.valores("parentesco");
+    return valores.filter((v) => v.disponible).map((v) => v.codigo);
+  }
 
   async analizar(ctx: AnalizarFilaContext): Promise<FilaPrevisualizadaDto> {
     const { numeroFila, datos, personaExistente, principalesPorEstudiante } = ctx;
@@ -53,7 +61,7 @@ export class ApoderadosImportService implements IEntidadImportHandler {
       };
     }
 
-    const validacion = validarCamposApoderadoFila(datos);
+    const validacion = validarCamposApoderadoFila(datos, await this.parentescos());
     if (!validacion.esValida) {
       return { numeroFila, datos, estado: "error", accion: "omitir", mensaje: validacion.mensaje };
     }
@@ -94,7 +102,7 @@ export class ApoderadosImportService implements IEntidadImportHandler {
     const estudiante = await this.estudiantesRepository.findByCodigo(codigoSiagieEstudiante);
     if (!estudiante) return null;
 
-    const parentesco = parsearParentescoApoderado(datos);
+    const parentesco = parsearParentescoApoderado(datos, await this.parentescos());
     const esPrincipal = getBool(datos, "esPrincipal", "es_principal");
 
     const created = await this.apoderadosService.create(

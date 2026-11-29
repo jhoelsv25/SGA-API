@@ -47,6 +47,8 @@ const datos: DatosSesion = {
   ],
   mapaVisual: [{ concepto: "Múltiplo", definicion: "a = k·b" }],
   criterios: ["Incluye la tabla"],
+  criteriosDescripcion: ["Se observa la tabla completa"],
+  finalidad: "Verificar el informe grupal",
   evidencia: "Informe escrito",
   producto: "Informe grupal",
   instrumento: "Lista de cotejo",
@@ -56,8 +58,8 @@ const datos: DatosSesion = {
   borrador: false,
 };
 
-/** Texto de `word/document.xml` dentro del .docx (zip), sin etiquetas. */
-function textoDelDocx(docx: Buffer): string {
+/** Contenido de `word/document.xml` dentro del .docx (zip). */
+function xmlDelDocx(docx: Buffer): string {
   const firma = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
   let i = docx.indexOf(firma);
   while (i >= 0) {
@@ -69,19 +71,22 @@ function textoDelDocx(docx: Buffer): string {
     const inicio = i + 30 + largoNombre + largoExtra;
     if (nombre === "word/document.xml") {
       const datos = docx.subarray(inicio, inicio + comprimido);
-      const xml = (metodo === 8 ? inflateRawSync(datos) : datos).toString("utf8");
-      return xml
-        .replace(/<\/w:p>/g, "\n")
-        .replace(/<[^>]+>/g, "")
-        .replace(/&quot;/g, '"')
-        .replace(/&amp;/g, "&");
+      return (metodo === 8 ? inflateRawSync(datos) : datos).toString("utf8");
     }
     i = docx.indexOf(firma, inicio);
   }
   throw new Error("El .docx no trae word/document.xml");
 }
 
-describe("RF-024 V2: documento de la sesión (HU4)", () => {
+/** Texto del documento, sin etiquetas. */
+const textoDelDocx = (docx: Buffer): string =>
+  xmlDelDocx(docx)
+    .replace(/<\/w:p>/g, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&");
+
+describe("RF-024 V3: documento de la sesión (HU4)", () => {
   it("el Word sigue la estructura compartida con el editor, en su orden", async () => {
     const texto = textoDelDocx(await generarSesionDocx(datos));
     const M = DOCUMENTO_SESION;
@@ -132,6 +137,36 @@ describe("RF-024 V2: documento de la sesión (HU4)", () => {
     expect(texto).not.toContain(DOCUMENTO_SESION.listaCotejo.titulo);
   });
 
+  it("la lista de cotejo lleva la finalidad y la descripción bajo cada indicador", async () => {
+    const texto = textoDelDocx(await generarSesionDocx(datos));
+    const L = DOCUMENTO_SESION.listaCotejo;
+    const anexo = texto.slice(texto.indexOf(L.titulo));
+    expect(anexo.indexOf(L.filas.finalidad)).toBeGreaterThan(0);
+    expect(anexo).toContain("Verificar el informe grupal");
+    expect(anexo.indexOf("Se observa la tabla completa")).toBeGreaterThan(
+      anexo.indexOf("Incluye la tabla"),
+    );
+  });
+
+  it("sin finalidad ni descripciones el anexo sale sin esa fila", async () => {
+    const texto = textoDelDocx(
+      await generarSesionDocx({ ...datos, finalidad: null, criteriosDescripcion: [] }),
+    );
+    expect(texto).not.toContain(DOCUMENTO_SESION.listaCotejo.filas.finalidad);
+    expect(texto).toContain("Incluye la tabla");
+  });
+
+  it("usa un solo tamaño de letra, márgenes angostos y los colores del modelo", async () => {
+    const xml = xmlDelDocx(await generarSesionDocx(datos));
+    const tamanos = new Set([...xml.matchAll(/<w:sz w:val="(\d+)"/g)].map((m) => m[1]));
+    tamanos.delete("4"); // separación entre tablas, sin texto
+    expect([...tamanos]).toEqual(["19"]);
+    expect(xml).toContain('w:left="600"');
+    const rellenos = new Set([...xml.matchAll(/w:fill="(\w+)"/g)].map((m) => m[1]));
+    const { titulo, etiqueta } = DOCUMENTO_SESION.colores;
+    expect([...rellenos].sort()).toEqual([etiqueta, titulo].sort());
+  });
+
   it("genera el PDF", async () => {
     const pdf = await generarSesionPdf(datos);
     expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
@@ -141,6 +176,18 @@ describe("RF-024 V2: documento de la sesión (HU4)", () => {
     const docx = await generarSesionDocx(datos);
     expect(docx.subarray(0, 2).toString()).toBe("PK");
     expect(docx.length).toBeGreaterThan(2000);
+  });
+
+  it("la tabla de firmas no tiene bordes visibles", async () => {
+    const xml = xmlDelDocx(await generarSesionDocx({ ...datos, listasCotejo: [] }));
+    const tablas = xml.split("<w:tbl>");
+    const firmas = tablas[tablas.length - 1];
+    expect(firmas).toContain(DOCUMENTO_SESION.firmas.roles[0]);
+    const bordes = /<w:tblBorders>(.*?)<\/w:tblBorders>/.exec(firmas)?.[1] ?? "";
+    const estilos = [...bordes.matchAll(/w:val="(\w+)"/g)].map((m) => m[1]);
+    expect(estilos).toHaveLength(6);
+    expect(estilos.every((e) => e === "none")).toBe(true);
+    expect(/w:val="single"/.test(firmas)).toBe(false);
   });
 
   it("un borrador también se genera", async () => {

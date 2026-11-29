@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { isoDeInstanteUtc } from "../../../common/utils/instante-utc.util";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   cursos,
@@ -116,7 +117,7 @@ export class AulaTareasRepository {
         titulo: datos.titulo,
         instrucciones: datos.instrucciones ?? null,
         tipo: datos.tipo,
-        fechaLimite: datos.fechaLimite,
+        fechaLimite: isoDeInstanteUtc(datos.fechaLimite),
         permiteEntregaTardia: datos.permiteEntregaTardia ?? false,
         intentosMaximos: datos.intentosMaximos ?? 1,
         limiteTiempoMinutos: datos.limiteTiempoMinutos ?? null,
@@ -136,7 +137,9 @@ export class AulaTareasRepository {
     if (datos.titulo !== undefined) updates.titulo = datos.titulo;
     if (datos.instrucciones !== undefined) updates.instrucciones = datos.instrucciones;
     if (datos.tipo !== undefined) updates.tipo = datos.tipo;
-    if (datos.fechaLimite !== undefined) updates.fechaLimite = datos.fechaLimite;
+    if (datos.fechaLimite !== undefined) {
+      updates.fechaLimite = isoDeInstanteUtc(datos.fechaLimite);
+    }
     if (datos.permiteEntregaTardia !== undefined) {
       updates.permiteEntregaTardia = datos.permiteEntregaTardia;
     }
@@ -264,7 +267,11 @@ export class AulaTareasRepository {
           sql`${tareas.fechaLimite} <= ${hasta}::timestamp`,
         ),
       );
-    return filas.map((f) => ({ ...f, tipo: f.tipo as TipoTarea }));
+    return filas.map((f) => ({
+      ...f,
+      tipo: f.tipo as TipoTarea,
+      fechaLimite: isoDeInstanteUtc(f.fechaLimite),
+    }));
   }
 
   async yaSeNotifico(usuarioId: string, enlaceUrl: string): Promise<boolean> {

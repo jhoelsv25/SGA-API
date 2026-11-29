@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -12,7 +13,7 @@ import { NotificacionesService } from "../../notificaciones/notificaciones.servi
 import { MENSAJES_AUSENCIA, VALORES_DEFECTO_AUSENCIA, VARIABLES_AUSENCIA } from "../constants";
 import type { AusenciaResponseDto, MensajeAusenciaResponseDto, RegistrarAusenciaDto } from "../dto";
 import { AusenciasDocenteRepository } from "../repositories";
-import { calcularMinutosEntre, mapearAAusenciaResponseDto } from "../utils";
+import { calcularMinutosEntre, mapearAAusenciaResponseDto, tramoFueraDeFirmas } from "../utils";
 import {
   guardarFotosEnDisco,
   prepararEvidenciasParaGuardar,
@@ -25,6 +26,7 @@ export class AusenciasRegistroService {
     private readonly notificacionesService: NotificacionesService,
     private readonly auditService: AuditService,
     private readonly anioLectivoCls: AnioLectivoCls,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   /**
@@ -92,6 +94,12 @@ export class AusenciasRegistroService {
       );
     }
 
+    // El tramo no puede salirse de lo que el docente firmó (RF-012 V5)
+    const firmas = tramoFueraDeFirmas(sesion, dto.horaDesde, dto.horaHasta);
+    if (firmas) {
+      throw new BadRequestException(MENSAJES_AUSENCIA.FUERA_DE_FIRMAS(firmas.desde, firmas.hasta));
+    }
+
     // 6. Validar superposición con otros tramos vigentes (CP-RF012-03)
     const ausenciasVigentes = await this.repository.buscarAusenciasVigentesDeSesion(
       dto.sesionClaseId,
@@ -107,6 +115,8 @@ export class AusenciasRegistroService {
     if (dto.motivo === "otro" && (!dto.observacion || !dto.observacion.trim())) {
       throw new BadRequestException(MENSAJES_AUSENCIA.FALTA_OBSERVACION);
     }
+
+    await this.catalogos.exigirDisponible("motivo_ausencia", dto.motivo);
 
     // 8. Preparar evidencias fotográficas y validar metadatos (CP-RF012-07, 08)
     const { evidencias, nombresArchivos, listaFotos } = prepararEvidenciasParaGuardar(

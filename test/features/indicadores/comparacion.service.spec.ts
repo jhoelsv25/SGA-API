@@ -24,6 +24,7 @@ describe("RF-020: Servicio de Comparación — ComparacionService (CP-RF020-16 a
 
   let comparacionRepo: {
     obtenerMedicionesVigentesPorAnio: jest.Mock;
+    anioEnCurso?: jest.Mock;
   };
 
   let anioLectivoCls: {
@@ -449,6 +450,25 @@ describe("RF-020: Servicio de Comparación — ComparacionService (CP-RF020-16 a
           expect(comp.variacionPuntos).toBeNull();
           expect(comp.variacionPuntosTexto).toBe("Sin postest");
         },
+      );
+    });
+  });
+
+  describe("Sin el encabezado del año", () => {
+    beforeEach(() => anioLectivoCls.id.mockReturnValue(undefined));
+
+    it("consulta la evolución del año en curso", async () => {
+      comparacionRepo.anioEnCurso = jest.fn().mockResolvedValue("anio-en-curso");
+      await service.obtenerComparacion(PERIODO_II_BIMESTRE_ID);
+      expect(comparacionRepo.obtenerMedicionesVigentesPorAnio).toHaveBeenCalledWith(
+        "anio-en-curso",
+      );
+    });
+
+    it("responde con un aviso si no hay año en curso", async () => {
+      comparacionRepo.anioEnCurso = jest.fn().mockResolvedValue(null);
+      await expect(service.obtenerComparacion(PERIODO_II_BIMESTRE_ID)).rejects.toThrow(
+        "No hay un año escolar en curso.",
       );
     });
   });

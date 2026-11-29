@@ -44,7 +44,7 @@ export class SeguimientoReportesRepository {
         justificadas: sql<number>`count(*) FILTER (WHERE ${sesionesClase.estado} = 'justificada')::int`,
         injustificadas: sql<number>`count(*) FILTER (WHERE ${sesionesClase.estado} = 'no_cumplida')::int`,
         tardanzas: sql<number>`count(*) FILTER (WHERE ${sesionesClase.minutosRetraso} > ${toleranciaMinutos})::int`,
-        minutosPerdidosFirma: sql<number>`COALESCE(sum(${sesionesClase.minutosPerdidos}) FILTER (WHERE ${sesionesClase.estado} IN ('cumplida','parcial')), 0)::int`,
+        minutosPerdidosFirma: sql<number>`COALESCE(sum(${sesionesClase.minutosPerdidos}) FILTER (WHERE ${sesionesClase.estado} IN ('cumplida','parcial','no_cumplida')), 0)::int`,
       })
       .from(sesionesClase)
       .innerJoin(horarios, eq(horarios.id, sesionesClase.horarioId))

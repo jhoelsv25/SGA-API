@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../marcaciones/utils/marcacion-reglas.util";
 import {
   BadRequestException,
   ConflictException,
@@ -132,7 +133,7 @@ export class EstudiantesService {
       throw conflictoConDependencias(FICHA_MESSAGES.DOCENTE_CON_CARGA);
     }
 
-    const fechaCese = baja.fecha ?? new Date().toISOString().slice(0, 10);
+    const fechaCese = baja.fecha ?? fechaEnColegio();
     validarFechasDocente(docente.fechaIngreso, fechaCese);
 
     await this.docentesRepository.cesar(docente.id, fechaCese, actorId);

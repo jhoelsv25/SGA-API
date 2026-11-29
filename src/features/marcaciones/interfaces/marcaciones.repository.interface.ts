@@ -15,8 +15,14 @@ export interface CredencialParaMarcar {
   id: string;
   personaId: string;
   pinHash: string | null;
+  /** RF-010 V9: verificación del código de marcado; solo el personal la tiene. */
+  verificacionHash?: string | null;
+  longitudVerificacion?: number | null;
   activa: boolean;
   venceEn: string | null;
+  intentosFallidos: number;
+  /** Segundos que faltan para que se levante el bloqueo por PIN errado (0: no bloqueada). */
+  segundosBloqueo: number;
 }
 
 export interface PersonaParaMarcar {
@@ -53,7 +59,7 @@ export type ResultadoRegistroReloj =
   | { estado: "duplicada" }
   | {
       estado: "ignorada";
-      razon: "rebote" | "intermedia" | "jornada_completa" | "duplicada_entre_vias";
+      razon: "rebote" | "intermedia" | "salida_fija" | "jornada_completa" | "duplicada_entre_vias";
     }
   | { estado: "sin_turno" };
 
@@ -73,6 +79,11 @@ export interface CambioDeTipo {
 
 export interface IMarcacionesRepository {
   findCredencialPorCodigo(codigo: string): Promise<CredencialParaMarcar | null>;
+  /** Credencial de la persona dueña de un código de marcado de 3 o 4 cifras. */
+  findCredencialPorClaveMarcado(codigo: string): Promise<CredencialParaMarcar | null>;
+  /** Cuenta un PIN errado y devuelve los segundos de bloqueo (0 si aún no se bloquea). */
+  registrarPinFallido(credencialId: string): Promise<number>;
+  limpiarIntentosPin(credencialId: string): Promise<void>;
   findPersonaParaMarcar(personaId: string): Promise<PersonaParaMarcar | null>;
   tieneMatriculaVigente(estudianteId: string, anioAcademicoId: string): Promise<boolean>;
   marcacionesDePersonaEnFecha(personaId: string, fecha: string): Promise<MarcacionDelDia[]>;

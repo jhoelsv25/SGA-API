@@ -28,6 +28,9 @@ export const MENU_MI_ASISTENCIA = "/admin/mi-asistencia";
  */
 export const MENU_MARCACIONES_PENDIENTES = "/admin/marcaciones-pendientes";
 
+/** RF-022 V6: contraste de las tres formas de marcar. */
+export const MENU_CONCILIACION = "/admin/conciliacion-marcaciones";
+
 /**
  * RF-011: registro de sesión de clase.
  */

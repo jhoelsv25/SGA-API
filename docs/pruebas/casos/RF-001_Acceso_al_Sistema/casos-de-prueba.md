@@ -1,6 +1,6 @@
 # Casos de prueba — RF-001: Acceso al Sistema
 
-**Fuente:** [`RF-001` V2](../../../requerimientos/RF-001_Acceso_al_Sistema/V3/RF-001_Acceso_al_Sistema.md) · **Total de casos:** 25 · **Nuevos en V2:** 3
+**Fuente:** [`RF-001` V4](../../../requerimientos/RF-001_Acceso_al_Sistema/V4/RF-001_Acceso_al_Sistema.md) · **Total de casos:** 29 · **Nuevos en V4:** 4 (CP-RF001-28 a 31; los números 26 y 27 no se usan)
 
 > Generados desde los escenarios Gherkin. Los IDs de la V1 se conservan; los casos marcados `(v2.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -31,3 +31,7 @@
 | CP-RF001-23 | HU4 | Ingreso con varios perfiles (v2.0)      | que mi cuenta tiene los perfiles Docente (principal) y Apoderado      | ingreso con mis credenciales correctas                                                                 | el sistema me muestra el menú de Docente e indica en la cabecera "Perfil: Docente" con la opción "Cambiar perfil".                                                                                                | Back + Front |
 | CP-RF001-24 | HU4 | Cambiar de perfil (v2.0)                | que ingresé con el perfil Docente y también tengo el perfil Apoderado | elijo "Cambiar perfil" → Apoderado                                                                     | el sistema cambia el menú y los permisos a los de Apoderado, sin pedirme la contraseña, y registra el cambio en la bitácora.                                                                                      | Back + Front |
 | CP-RF001-25 | HU4 | Usuario con un solo perfil (v2.0)       | que mi cuenta tiene un solo perfil                                    | ingreso                                                                                                | el sistema no muestra la opción "Cambiar perfil".                                                                                                                                                                 | Back + Front |
+| CP-RF001-28 | HU5 | Soporte TI intenta ingresar como Administrador (v4.0) | que ingresé como Soporte TI | intento ingresar como un usuario con rol Administrador | el sistema lo rechaza y muestra "Solo un Administrador puede ingresar como otro Administrador." | Back + Front |
+| CP-RF001-29 | HU5 | Vista simulada permitida (v4.0) | que soy Administrador, o Soporte TI y el usuario no es Administrador | ingreso como ese usuario | veo el sistema como esa persona y puedo volver a mi cuenta. | Back + Front |
+| CP-RF001-30 | HU5 | La bitácora anota quién actuaba (v4.0) | que estoy en una vista simulada | una acción queda en la bitácora | el registro incluye mi usuario y rol, además del simulado. | Back |
+| CP-RF001-31 | HU5 | Sesión cerrada rechazada de inmediato (v4.0) | que tengo dos sesiones abiertas | cambio la contraseña, o se restablece o desactiva la cuenta | las sesiones cerradas se rechazan desde su siguiente pedido. | Back |

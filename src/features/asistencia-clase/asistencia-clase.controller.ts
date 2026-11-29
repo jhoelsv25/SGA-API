@@ -23,6 +23,7 @@ import {
   ListaAsistenciaSesionResponseDto,
   SeccionConsultableDto,
 } from "./dto";
+import { BimestreAbierto } from "../cierre-bimestre/bimestre-abierto.guard";
 
 @ApiTags("Asistencia en clase")
 @ApiBearerAuth()
@@ -55,6 +56,7 @@ export class AsistenciaClaseController {
     return this.service.guardar(sesionId, dto, usuario, clientInfo.ip);
   }
 
+  @BimestreAbierto({ entidad: "asistencia", param: "id" })
   @Patch(":id/justificar")
   @ApiOperation({ summary: "Justificar una falta (Secretaria o tutor de la sección)" })
   @ApiParam({ name: "id", description: "UUID del registro de asistencia" })

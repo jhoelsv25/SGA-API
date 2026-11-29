@@ -1,6 +1,6 @@
 # Casos de prueba — RF-005: Año Escolar y Calendario
 
-**Fuente:** [`RF-005` V2](../../../requerimientos/RF-005_Anio_Escolar_y_Calendario/V2/RF-005_Anio_Escolar_y_Calendario.md) · **Total de casos:** 21
+**Fuente:** [`RF-005` V4](../../../requerimientos/RF-005_Anio_Escolar_y_Calendario/V4/RF-005_Anio_Escolar_y_Calendario.md) · **Total de casos:** 28
 
 > Generados desde los escenarios Gherkin. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -49,3 +49,27 @@ La opción de menú `/admin/calendario` no existía y solo el Administrador pod�
 | Base vacía: migraciones y carga inicial dos veces | Pasa; una sola opción, con Administrador y Director |
 
 No se probó darle la opción a otro rol desde Roles y Permisos.
+
+## Casos nuevos de la versión 3.0 (2026-11-28)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF005-22 | HU2 | Agregar un evento desde un día del calendario (v3.0) | que tengo permiso para registrar eventos | presiono el botón "+" de un día del mes | se abre el formulario con esa fecha; sin permiso el botón no aparece. | Front | Pasa (navegador; sin permiso con rol simulado) |
+
+## Casos de la versión 4.0 (2026-11-28)
+
+| Escenario | Verificado con | Resultado |
+|---|---|---|
+| Rutas protegidas y revisión de fecha, rango o dato | `cierre-bimestre.spec.ts` | Pasa |
+| Solo el Director autoriza; plazo, estado y duplicado | `cierre-bimestre.spec.ts` | Pasa |
+| Bloqueo, autorización, retiro y vencimiento en la base de pruebas | Prueba temporal con transacción revertida | Pasa |
+| Pantalla «Bimestres cerrados»: autorizar, escribir, retirar y rechazar | Chrome y API (marca manual y reloj) | Pasa; el rechazo en los demás módulos se comprobó solo con pruebas |
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF005-23 | — | Modificar sin autorización (v4.0) | que el I Bimestre está cerrado | se intenta registrar o corregir un dato de una de sus fechas | el sistema lo rechaza y no cambia nada. | Back + Front | Pasa (API, base de pruebas) |
+| CP-RF005-24 | — | El Director autoriza (v4.0) | que soy Director y el I Bimestre está cerrado | autorizo cambios con un motivo y una fecha límite | cada rol puede modificar en ese bimestre lo que ya podía, hasta esa fecha inclusive, y la autorización queda en la bitácora. | Back + Front | Pasa (Chrome y API) |
+| CP-RF005-25 | — | La autorización vence (v4.0) | una autorización cuya fecha límite ya pasó | se intenta modificar un dato del bimestre | el sistema lo rechaza. | Back + Front | Pasa (API; fecha límite vencida a propósito en la base de pruebas) |
+| CP-RF005-26 | — | Retirar la autorización (v4.0) | una autorización vigente | el Director la retira | el bimestre vuelve a quedar bloqueado de inmediato. | Back + Front | Pasa (Chrome) |
+| CP-RF005-27 | — | Solo el Director autoriza (v4.0) | que soy Administrador | abro «Bimestres cerrados» | veo las autorizaciones y no puedo otorgarlas ni retirarlas. | Back + Front | Pasa (prueba unitaria) |
+| CP-RF005-28 | — | Marca atrasada del reloj (v4.0) | una marca del reloj de un día pasado de un bimestre cerrado | se sincroniza | queda pendiente, y se convierte en la siguiente sincronización con autorización vigente. | Back + Front | Pasa (reloj simulado) |

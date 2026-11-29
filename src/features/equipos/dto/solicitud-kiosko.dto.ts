@@ -12,6 +12,9 @@ export class EstadoSolicitudKioskoDto {
   @ApiProperty({ description: "Código visible del equipo", example: "KSK-7F3A-92BD" })
   codigo!: string;
 
+  @ApiProperty({ description: "Número del equipo, por orden de llegada («Kiosko 3»)", example: 3 })
+  numero!: number;
+
   @ApiProperty({ description: "1 pendiente, 2 aprobada, 3 rechazada" })
   estado!: EstadoSolicitudKiosko;
 }

@@ -1,4 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  Optional,
+  ForbiddenException,
+} from "@nestjs/common";
 import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
@@ -7,7 +13,10 @@ import { ahoraEnColegio } from "../../marcaciones/utils";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
 import {
   MENSAJES_AULA_VIRTUAL,
+  ROL_ADMINISTRADOR,
+  ROLES_APRUEBAN_FECHA_DEFECTO,
   ROLES_NOTIFICADOS_SOLICITUD,
+  VARIABLE_ROLES_APRUEBAN_FECHA,
   type EstadoSolicitudFecha,
 } from "../constants";
 import type {
@@ -120,7 +129,8 @@ export class AulaSolicitudesService {
           anioAcademicoId,
           solicitadoPorId: usuario.id,
         });
-    return filas.map((fila) => this.armarSolicitud(fila));
+    const puedeResolver = await this.puedeResolver(usuario);
+    return filas.map((fila) => this.armarSolicitud(fila, puedeResolver));
   }
 
   async aprobarSolicitud(
@@ -129,6 +139,7 @@ export class AulaSolicitudesService {
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<{ mensaje: string }> {
+    await this.exigirPermisoDeResolver(usuario);
     const solicitud = await this.requerirSolicitudAbierta(solicitudId);
     await this.exigirBimestreAbiertoDeMaterial(solicitud.materialId);
     const respuesta = dto.respuesta?.trim() || null;
@@ -158,6 +169,7 @@ export class AulaSolicitudesService {
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<{ mensaje: string }> {
+    await this.exigirPermisoDeResolver(usuario);
     const respuesta = dto.respuesta?.trim();
     if (!respuesta) throw new BadRequestException(MENSAJES_AULA_VIRTUAL.RESPUESTA_REQUERIDA);
     const solicitud = await this.requerirSolicitudAbierta(solicitudId);
@@ -212,6 +224,21 @@ export class AulaSolicitudesService {
     };
   }
 
+  private async puedeResolver(usuario: AuthenticatedUser): Promise<boolean> {
+    if (usuario.role === ROL_ADMINISTRADOR) return true;
+    const configurado = await this.repository.valorDeVariable(VARIABLE_ROLES_APRUEBAN_FECHA);
+    const roles = configurado
+      ? configurado.split(",").map((rol) => rol.trim())
+      : [...ROLES_APRUEBAN_FECHA_DEFECTO];
+    return roles.includes(usuario.role);
+  }
+
+  private async exigirPermisoDeResolver(usuario: AuthenticatedUser): Promise<void> {
+    if (!(await this.puedeResolver(usuario))) {
+      throw new ForbiddenException(MENSAJES_AULA_VIRTUAL.SIN_PERMISO_RESOLVER);
+    }
+  }
+
   private async requerirSolicitudAbierta(solicitudId: string): Promise<SolicitudFila> {
     const solicitud = await this.repository.findSolicitud(solicitudId);
     if (!solicitud) throw new NotFoundException(MENSAJES_AULA_VIRTUAL.SOLICITUD_NO_ENCONTRADA);
@@ -226,8 +253,9 @@ export class AulaSolicitudesService {
     this.ctx.exigirBimestreAbierto(await this.ctx.periodoDeMaterial(material));
   }
 
-  private armarSolicitud(fila: SolicitudFila): SolicitudCambioResponse {
+  private armarSolicitud(fila: SolicitudFila, puedeResolver: boolean): SolicitudCambioResponse {
     return {
+      puedeResolver: puedeResolver && fila.estado === "solicitada",
       id: fila.id,
       materialId: fila.materialId,
       materialTitulo: fila.materialTitulo,

@@ -72,3 +72,16 @@ export function normalizeToUtc(
 export function getNowUtc(): Date {
   return dayjs.utc().toDate();
 }
+
+/**
+ * "DD/MM/YYYY" en la hora del colegio de un valor guardado en UTC (con o sin indicador de zona),
+ * sin depender de la zona horaria del servidor.
+ */
+export function fechaDelColegioDesdeUtc(valor: string | Date): string {
+  return dayjs.utc(valor).tz("America/Lima").format("DD/MM/YYYY");
+}
+
+/** "YYYY-MM-DD" del día en el colegio de un valor guardado en UTC (con o sin indicador de zona). */
+export function diaDelColegioDesdeUtc(valor: string | Date): string {
+  return dayjs.utc(valor).tz("America/Lima").format("YYYY-MM-DD");
+}

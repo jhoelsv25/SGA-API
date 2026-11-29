@@ -76,3 +76,10 @@ export function porcentajeATiempo(aTiempo: number, planificados: number): number
   if (planificados === 0) return 0;
   return Math.round((aTiempo / planificados) * 1000) / 10;
 }
+
+/** "2026-11-29 01:14:07" (hora del colegio, UTC−5 sin horario de verano) → ISO con su zona. */
+export function conZonaDelColegio(fechaHora: string | null): string | null {
+  if (!fechaHora) return null;
+  if (/(Z|[+-]\d{2}(:?\d{2})?)$/.test(fechaHora)) return fechaHora;
+  return `${fechaHora.replace(" ", "T")}-05:00`;
+}

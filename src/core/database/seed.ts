@@ -11,6 +11,7 @@ import {
   MENU_MARCACIONES_HOY,
   MENU_MARCACIONES_PENDIENTES,
   MENU_MARCACION_MANUAL,
+  MENU_CONCILIACION,
   MENU_ASISTENCIA_CLASE,
   MENU_ASISTENCIA_SECCION,
   MENU_MI_ASISTENCIA,
@@ -28,8 +29,11 @@ import {
   NOMBRE_INSTRUMENTO_INICIAL,
 } from "./seed-instrumento-observacion";
 import { sembrarCatalogoCurricular } from "./seed-catalogo-curricular";
+import { rutaDeTabla, TABLAS_SISTEMA } from "../../features/catalogos/constants";
 import { MENUS_SEGUIMIENTO_DOCENTE } from "./seed-menu-seguimiento-docente";
 import { VARIABLES_SEGUIMIENTO_DOCENTE } from "./seed-variables-seguimiento-docente";
+import { MENU_PENDIENTES_PROYECTO } from "../../features/pendientes-proyecto/constants";
+import { MENU_AUTORIZACIONES_BIMESTRE } from "../../features/cierre-bimestre/constants";
 
 // La conexión sale del entorno (.env), nunca del código: este usuario es el administrador de la base.
 try {
@@ -361,6 +365,58 @@ async function seed() {
       unidad: "minutos",
       valorMinimo: 0,
       valorMaximo: 60,
+    },
+    {
+      codigo: "marcacion.intentos_pin_max",
+      descripcion:
+        "Intentos de PIN errado en los kioskos antes de bloquear la clave. 0 desactiva el bloqueo",
+      modulo: "asistencia",
+      tipo: "entero",
+      valor: "5",
+      unidad: "intentos",
+      valorMinimo: 0,
+      valorMaximo: 20,
+    },
+    {
+      codigo: "marcacion.minutos_bloqueo_pin",
+      descripcion: "Minutos que dura el bloqueo por PIN errado",
+      modulo: "asistencia",
+      tipo: "entero",
+      valor: "5",
+      unidad: "minutos",
+      valorMinimo: 1,
+      valorMaximo: 120,
+    },
+    {
+      codigo: "marcacion.longitud_codigo",
+      descripcion: "Cifras del código con que marca el personal en los kioskos",
+      modulo: "asistencia",
+      tipo: "entero",
+      valor: "4",
+      unidad: "cifras",
+      valorMinimo: 3,
+      valorMaximo: 4,
+    },
+    {
+      codigo: "marcacion.longitud_verificacion",
+      descripcion: "Caracteres de la verificación con que marca el personal",
+      modulo: "asistencia",
+      tipo: "entero",
+      valor: "1",
+      unidad: "caracteres",
+      valorMinimo: 1,
+      valorMaximo: 2,
+    },
+    {
+      codigo: "marcacion.pin_personal_habilitado",
+      descripcion:
+        "Permitir que el personal siga marcando con carné o DNI y PIN. Apagar cuando todos tengan código y verificación",
+      modulo: "asistencia",
+      tipo: "booleano",
+      valor: "true",
+      unidad: null,
+      valorMinimo: null,
+      valorMaximo: null,
     },
     {
       codigo: "marcacion.segundos_doble_lectura_kiosko",
@@ -1028,6 +1084,13 @@ WHERE r.nombre IN ('Administrador', 'Soporte TI') AND m.ruta = '/admin/accesos-c
 ON CONFLICT DO NOTHING;`);
   console.log("✔ Opción 'Accesos y credenciales' registrada.");
 
+  // RF-002 V6: sección «Kiosko y sesiones»
+  await pool.query(`INSERT INTO menus (modulo_id, nombre, orden, es_contenedor)
+SELECT m.id, 'Kiosko y sesiones', 2, true FROM modulos m
+WHERE m.codigo = 'configuracion'
+  AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.modulo_id = m.id AND x.es_contenedor AND x.nombre = 'Kiosko y sesiones');`);
+  console.log("✔ Sección 'Kiosko y sesiones' registrada.");
+
   // RF-008: Menús "Secciones" y "Horarios" bajo el contenedor "Organización escolar"
   await pool.query(
     `INSERT INTO menus (modulo_id, nombre, orden, es_contenedor)
@@ -1098,6 +1161,73 @@ ON CONFLICT DO NOTHING;`);
   );
   console.log("✔ Opción 'Calendario escolar' registrada (Administrador y Director).");
 
+  // Temporal: lista de pendientes del proyecto (la tabla y sus filas las crea la migración 0042).
+  await pool.query(
+    `INSERT INTO menus (modulo_id, menu_padre_id, nombre, ruta, icono, orden, es_contenedor)
+     SELECT c.modulo_id, c.id, 'Pendientes del proyecto', $1::varchar, 'Task01Icon', 20, false
+     FROM menus c JOIN modulos m ON m.id = c.modulo_id
+     WHERE m.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Configuración del sistema'
+       AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.ruta = $1::varchar);`,
+    [MENU_PENDIENTES_PROYECTO],
+  );
+  await pool.query(
+    `INSERT INTO rol_menus (rol_id, menu_id)
+     SELECT r.id, m.id FROM roles r, menus m
+     WHERE r.nombre IN ('Administrador', 'Director') AND m.ruta = $1
+     ON CONFLICT DO NOTHING;`,
+    [MENU_PENDIENTES_PROYECTO],
+  );
+
+  // RF-005 V4: autorizaciones del Director sobre un bimestre cerrado
+  await pool.query(
+    `INSERT INTO menus (modulo_id, menu_padre_id, nombre, ruta, icono, orden, es_contenedor)
+     SELECT c.modulo_id, c.id, 'Bimestres cerrados', $1::varchar, 'SquareLock02Icon', 21, false
+     FROM menus c JOIN modulos m ON m.id = c.modulo_id
+     WHERE m.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Configuración del sistema'
+       AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.ruta = $1::varchar);`,
+    [MENU_AUTORIZACIONES_BIMESTRE],
+  );
+  await pool.query(
+    `INSERT INTO rol_menus (rol_id, menu_id)
+     SELECT r.id, m.id FROM roles r, menus m
+     WHERE r.nombre IN ('Administrador', 'Director') AND m.ruta = $1
+     ON CONFLICT DO NOTHING;`,
+    [MENU_AUTORIZACIONES_BIMESTRE],
+  );
+
+  // RF-026: sección «Tablas del sistema» (en una base ya creada la agrega la migración 0051)
+  await pool.query(`INSERT INTO menus (modulo_id, nombre, orden, es_contenedor)
+SELECT m.id, 'Tablas del sistema', 3, true FROM modulos m
+WHERE m.codigo = 'configuracion'
+  AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.modulo_id = m.id AND x.es_contenedor AND x.nombre = 'Tablas del sistema');`);
+  const opcionesTablas = [
+    ...TABLAS_SISTEMA.map((t) => ({
+      nombre: t.nombre,
+      ruta: rutaDeTabla(t.slug),
+      roles: ["Administrador", "Director"],
+    })),
+    // Los cargos solo los administra el Administrador (RF-002)
+    { nombre: "Cargos", ruta: "/admin/cargos", roles: ["Administrador"] },
+  ];
+  for (const [i, opcion] of opcionesTablas.entries()) {
+    await pool.query(
+      `INSERT INTO menus (modulo_id, menu_padre_id, nombre, ruta, icono, orden, es_contenedor)
+       SELECT c.modulo_id, c.id, $1::varchar, $2::varchar, 'ListViewIcon', $3::int, false
+       FROM menus c JOIN modulos m ON m.id = c.modulo_id
+       WHERE m.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Tablas del sistema'
+         AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.ruta = $2::varchar);`,
+      [opcion.nombre, opcion.ruta, i + 1],
+    );
+    await pool.query(
+      `INSERT INTO rol_menus (rol_id, menu_id)
+       SELECT r.id, m.id FROM roles r, menus m
+       WHERE r.nombre = ANY($2::text[]) AND m.ruta = $1
+       ON CONFLICT DO NOTHING;`,
+      [opcion.ruta, opcion.roles],
+    );
+  }
+  console.log("✔ Sección 'Tablas del sistema' registrada.");
+
   // RF-010: menús de Asistencia bajo el contenedor "Asistencia"
   await pool.query(
     `INSERT INTO menus (modulo_id, nombre, orden, es_contenedor)
@@ -1127,7 +1257,8 @@ ON CONFLICT DO NOTHING;`);
       ruta: MENU_MARCACION_MANUAL,
       icono: "Clock01Icon",
       orden: 2,
-      roles: ["Secretaria"],
+      // RF-010 V8: dirección registra la entrada olvidada
+      roles: ["Secretaria", "Director", "Subdirector"],
     },
     {
       nombre: "Asistencia",
@@ -1149,6 +1280,13 @@ ON CONFLICT DO NOTHING;`);
       icono: "UserGroupIcon",
       orden: 5,
       roles: ["Estudiante", "Apoderado"],
+    },
+    {
+      nombre: "Conciliación de marcas",
+      ruta: MENU_CONCILIACION,
+      icono: "FingerPrintIcon",
+      orden: 7,
+      roles: ["Director", "Subdirector", "Secretaria", "Soporte TI"],
     },
     {
       nombre: "Marcaciones pendientes",
@@ -1176,6 +1314,13 @@ ON CONFLICT DO NOTHING;`);
     );
   }
   console.log("✔ Opciones de Asistencia registradas.");
+
+  // RF-002 V6: las opciones del marcado pasan a «Kiosko y sesiones»
+  await pool.query(`UPDATE menus AS m SET menu_padre_id = c.id, modulo_id = c.modulo_id
+FROM menus c JOIN modulos mo ON mo.id = c.modulo_id
+WHERE mo.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Kiosko y sesiones'
+  AND m.ruta IN ('/admin/accesos-credenciales', '/admin/conciliacion-marcaciones')
+  AND m.menu_padre_id IS DISTINCT FROM c.id;`);
 
   // RF-011: menús de Seguimiento docente
   await pool.query(
@@ -1212,6 +1357,14 @@ ON CONFLICT DO NOTHING;`);
   }
   console.log(
     "✔ Opciones de Seguimiento docente registradas (RF-011, RF-012, RF-013, RF-020, RF-023).",
+  );
+
+  // RF-026: el catálogo curricular pasa a «Tablas del sistema» y conserva sus roles
+  await pool.query(
+    `UPDATE menus SET modulo_id = c.modulo_id, menu_padre_id = c.id, orden = 15
+     FROM (SELECT x.id, x.modulo_id FROM menus x JOIN modulos m ON m.id = x.modulo_id
+           WHERE m.codigo = 'configuracion' AND x.es_contenedor AND x.nombre = 'Tablas del sistema') c
+     WHERE menus.ruta = '/admin/catalogo-curricular';`,
   );
 
   // RF-023 V1: versión inicial del instrumento de observación (vigente solo si no hay otra).

@@ -1,3 +1,4 @@
+import { CatalogosModule } from "../catalogos/catalogos.module";
 import { Module } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
 import { CargosModule } from "../cargos/cargos.module";
@@ -9,7 +10,7 @@ import { DocentesService } from "./docentes.service";
 import { DocentesRepository } from "./repositories/docentes.repository";
 
 @Module({
-  imports: [PersonasModule, CargosModule, RolesModule],
+  imports: [CatalogosModule, PersonasModule, CargosModule, RolesModule],
   controllers: [DocentesController],
   providers: [DocentesService, DocentesRepository, EstudiantesRepository, AuditService],
   exports: [DocentesService, DocentesRepository],

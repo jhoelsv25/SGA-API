@@ -1,3 +1,4 @@
+import { CatalogosModule } from "../catalogos/catalogos.module";
 import { InstitucionModule } from "../institucion/institucion.module";
 import { Module } from "@nestjs/common";
 import { BullModule } from "@nestjs/bullmq";
@@ -28,6 +29,7 @@ import {
 
 @Module({
   imports: [
+    CatalogosModule,
     PersonasModule,
     EstudiantesModule,
     DocentesModule,

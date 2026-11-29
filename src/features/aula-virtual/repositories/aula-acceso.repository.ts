@@ -26,6 +26,7 @@ import {
   seccionNombreSql,
   totalEstudiantesSeccionSql,
 } from "./aula-shared.helper";
+import { estadoParaModificarSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
 /**
  * Repositorio especializado en contexto de cursos, períodos, variables de sistema
@@ -71,7 +72,7 @@ export class AulaAccesoRepository {
         nombre: periodosAcademicos.nombre,
         fechaInicio: periodosAcademicos.fechaInicio,
         fechaFin: periodosAcademicos.fechaFin,
-        estado: periodosAcademicos.estado,
+        estado: estadoParaModificarSql,
       })
       .from(periodosAcademicos)
       .where(eq(periodosAcademicos.id, periodoId))
@@ -352,6 +353,23 @@ export class AulaAccesoRepository {
           eq(matriculas.seccionId, seccionId),
           eq(matriculas.anioAcademicoId, anioAcademicoId),
           eq(matriculas.estado, "matriculado"),
+          isNull(usuarios.eliminadoEn),
+        ),
+      );
+    return filas.map((fila) => fila.id);
+  }
+
+  /** Usuarios de la sección que hoy pueden entrar al aula (los retirados quedan fuera). */
+  async usuariosConMatriculaActiva(seccionId: string): Promise<string[]> {
+    const filas = await this.db
+      .selectDistinct({ id: usuarios.id })
+      .from(matriculas)
+      .innerJoin(estudiantes, eq(estudiantes.id, matriculas.estudianteId))
+      .innerJoin(usuarios, eq(usuarios.personaId, estudiantes.personaId))
+      .where(
+        and(
+          eq(matriculas.seccionId, seccionId),
+          inArray(matriculas.estado, ["matriculado", "vigente"]),
           isNull(usuarios.eliminadoEn),
         ),
       );

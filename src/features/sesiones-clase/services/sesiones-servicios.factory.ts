@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import { AuditService } from "../../../common/services/audit.service";
 import { CacheService } from "../../../core/cache/cache.service";
 import { IaService } from "../../../core/ia/ia.service";
@@ -32,6 +33,7 @@ export interface DependenciasSesiones {
   marcacionesService: MarcacionesService;
   aniosService: AniosAcademicosService;
   calendarioService: CalendarioService;
+  catalogos: CatalogosService;
   auditService: AuditService;
   consolidadoService?: ConsolidadoDocenteService;
   notificacionesService?: NotificacionesService;
@@ -102,6 +104,7 @@ export function inicializarSubServiciosSesiones(
       deps.repository,
       deps.auditService,
       ctx,
+      deps.catalogos,
       deps.notificacionesService,
     );
 

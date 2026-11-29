@@ -31,6 +31,7 @@ describe("SolicitudesKioskoService", () => {
       registrarConsulta: jest.fn(),
       reabrir: jest.fn(),
       resolver: jest.fn(),
+      numeroDe: jest.fn().mockResolvedValue(3),
     };
     equipos = {
       findById: jest.fn().mockResolvedValue({ id: "equipo-id", activo: true }),
@@ -53,6 +54,10 @@ describe("SolicitudesKioskoService", () => {
     const [codigo, hash] = solicitudes.crear.mock.calls[0] as [string, string];
     expect(hash).not.toBe(llavePublica);
     expect(codigo).toBe(codigoDeEquipo(hash));
+  });
+
+  it("informa al equipo su número por orden de llegada", async () => {
+    await expect(service.registrar(llavePublica)).resolves.toMatchObject({ numero: 3 });
   });
 
   it("frena nuevas solicitudes al llegar al tope de pendientes", async () => {

@@ -20,6 +20,7 @@ import {
   CrearAnioData,
   IAniosAcademicosRepository,
 } from "../interfaces";
+import { bimestreBloqueadoSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
 type AnioRow = typeof aniosAcademicos.$inferSelect;
 type PeriodoRow = typeof periodosAcademicos.$inferSelect;
@@ -236,7 +237,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
       .from(periodosAcademicos)
       .where(
         and(
-          eq(periodosAcademicos.estado, "cerrado"),
+          bimestreBloqueadoSql,
           sql`${periodosAcademicos.fechaInicio} <= ${fecha}`,
           sql`${periodosAcademicos.fechaFin} >= ${fecha}`,
         ),

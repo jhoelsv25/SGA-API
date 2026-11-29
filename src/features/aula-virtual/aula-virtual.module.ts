@@ -33,9 +33,11 @@ import {
   AulaTareasService,
   AulaUnidadesService,
 } from "./services";
+import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
   imports: [
+    CierreBimestreModule,
     QueuesModule,
     BullModule.registerQueue({ name: QUEUES.AULA_VIRTUAL }),
     AnioEscolarModule,

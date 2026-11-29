@@ -19,6 +19,10 @@ import type {
   TipoMaterial,
   TipoTarea,
 } from "../constants";
+import {
+  isoDeInstanteUtc,
+  isoDeInstanteUtcOpcional,
+} from "../../../common/utils/instante-utc.util";
 import type { EntregaFila, MaterialFila, TareaFila } from "../interfaces";
 
 /** Apellido paterno, materno si existe, y nombres. Sin materno no deja el espacio antes de la coma. */
@@ -112,8 +116,8 @@ export function aTarea(fila: Record<string, unknown>): TareaFila {
     instrucciones: (fila.instrucciones as string | null) ?? null,
     tipo: (fila.tipo as TipoTarea) || "trabajo",
     puntajeMaximo: Number(fila.puntajeMaximo) || 20,
-    publicadaEn: (fila.publicadaEn as string | null) ?? null,
-    fechaLimite: String(fila.fechaLimite),
+    publicadaEn: isoDeInstanteUtcOpcional(fila.publicadaEn as string | null),
+    fechaLimite: isoDeInstanteUtc(String(fila.fechaLimite)),
     permiteEntregaTardia: Boolean(fila.permiteEntregaTardia),
     intentosMaximos: Number(fila.intentosMaximos) || 1,
     limiteTiempoMinutos:
@@ -158,8 +162,8 @@ export function aEntrega(fila: Record<string, unknown>): EntregaFila {
     estudianteId: typeof fila.estudianteId === "string" ? fila.estudianteId : undefined,
     estudianteNombre: typeof fila.estudianteNombre === "string" ? fila.estudianteNombre : undefined,
     intento: Number(fila.intento) || 1,
-    iniciadoEn: String(fila.iniciadoEn),
-    entregadaEn: (fila.entregadaEn as string | null) ?? null,
+    iniciadoEn: isoDeInstanteUtc(String(fila.iniciadoEn)),
+    entregadaEn: isoDeInstanteUtcOpcional(fila.entregadaEn as string | null),
     texto: (fila.texto as string | null) ?? null,
     archivoUrl: (fila.archivoUrl as string | null) ?? null,
     archivoNombre: (fila.archivoNombre as string | null) ?? null,
@@ -174,6 +178,6 @@ export function aEntrega(fila: Record<string, unknown>): EntregaFila {
     nota: fila.nota !== null && fila.nota !== undefined ? Number(fila.nota) : null,
     retroalimentacion: (fila.retroalimentacion as string | null) ?? null,
     calificadaPorId: (fila.calificadaPorId as string | null) ?? null,
-    calificadaEn: (fila.calificadaEn as string | null) ?? null,
+    calificadaEn: isoDeInstanteUtcOpcional(fila.calificadaEn as string | null),
   };
 }

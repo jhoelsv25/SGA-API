@@ -13,6 +13,7 @@ import {
 import type { ActualizarDecisionDto, CerrarConsolidadoDto, SolicitarRevisionDto } from "../../dto";
 import type { ActorConsolidado } from "../../interfaces";
 import { calcularHorasPedagogicas, formatearMinutosAHrsMin } from "../../utils";
+import { exigirAccesoAlConsolidado } from "./exigir-acceso";
 import type { ConsolidadoDocenteServiceDeps, ConsolidadoDocenteServiceCalls } from "./deps";
 
 export async function obtenerDetalle(
@@ -25,13 +26,7 @@ export async function obtenerDetalle(
     throw new NotFoundException(MENSAJES_CONSOLIDADO.NO_ENCONTRADO);
   }
 
-  // Docente sin permiso sobre consolidado de otro - CP-RF013-20
-  if (actor.role === "Docente") {
-    const docenteActor = await deps.repository.obtenerDocenteDePersona(actor.personaId);
-    if (!docenteActor || docenteActor.id !== consolidado.docenteId) {
-      throw new ForbiddenException(MENSAJES_CONSOLIDADO.NO_TIENE_PERMISO);
-    }
-  }
+  await exigirAccesoAlConsolidado(deps, consolidado.docenteId, actor);
 
   const periodo = await deps.repository.obtenerPeriodo(consolidado.periodoId);
   if (!periodo) {
@@ -74,9 +69,8 @@ export async function obtenerMiSeguimiento(
 
   const consolidado = await deps.repository.obtenerConsolidadoVigenteDocente(docente.id, periodoId);
 
-  if (!consolidado) {
-    throw new NotFoundException("Aún no se ha generado el consolidado de este bimestre.");
-  }
+  // Que todavía no se haya generado no es un error: la pantalla lo explica.
+  if (!consolidado) return null;
 
   return await obtenerDetalle(deps, consolidado.id, actor);
 }
@@ -141,6 +135,11 @@ export async function reabrirConsolidado(
   const consolidado = await deps.repository.obtenerConsolidadoPorId(consolidadoId);
   if (!consolidado) {
     throw new NotFoundException(MENSAJES_CONSOLIDADO.NO_ENCONTRADO);
+  }
+
+  // Una versión anterior es historial: reabrirla no habilita nada y altera lo ya cerrado
+  if (!consolidado.vigente) {
+    throw new ConflictException(MENSAJES_CONSOLIDADO.REAPERTURA_NO_VIGENTE);
   }
 
   const actualizado = await deps.repository.reabrirConsolidado(consolidadoId);

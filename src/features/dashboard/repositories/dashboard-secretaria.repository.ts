@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
@@ -26,7 +27,7 @@ export class DashboardSecretariaRepository {
     referencia: PeriodoReferencia,
     _filtros: DashboardFiltrosDto,
   ): Promise<SecretariaDashboardDataDto> {
-    const fechaHoy = new Date().toISOString().split("T")[0];
+    const fechaHoy = fechaEnColegio();
 
     const [
       matriculasMesRes,

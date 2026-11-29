@@ -1,6 +1,6 @@
 # Casos de prueba — RF-022: Integración con Biométrico ZKTeco (Marcación por Huella)
 
-**Fuente:** [`RF-022` V5](../../../requerimientos/RF-022_Integracion_con_Biometrico_ZKTeco/V5/RF-022_Integracion_con_Biometrico_ZKTeco.md) · **Total de casos:** 18
+**Fuente:** [`RF-022` V6](../../../requerimientos/RF-022_Integracion_con_Biometrico_ZKTeco/V6/RF-022_Integracion_con_Biometrico_ZKTeco.md) · **Total de casos:** 20
 
 > Generados desde los escenarios Gherkin. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -48,3 +48,16 @@
 | Después, 8 intentos | Pasa: una marcación y la fila «procesada», sin motivo (`marcaciones-vias.e2e-spec.ts`) |
 
 Se simuló con dos llamadas simultáneas al servicio en un solo proceso, no con dos servidores desplegados.
+
+## Casos de la versión 6.0 (2026-11-28)
+
+| Escenario | Verificado con | Resultado |
+|---|---|---|
+| La salida queda fija | `registrar-desde-reloj.spec.ts` | Pasa; reemplaza CP-RF022-10b |
+| Observaciones de la conciliación | `conciliacion.util.spec.ts` | Pasa |
+| Conciliación de un día | Chrome, con marcas de reloj simuladas | Pasa |
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF022-31 | — | La salida queda fija (v6.0) | que el reloj entrega para un docente 07:59, 08:00, 09:49 y 18:10, y el rebote es de 5 minutos | el sistema las procesa en orden | la entrada es 07:59, la de 08:00 se rechaza como rebote, la salida es 09:49 y la de 18:10 se rechaza porque ya tiene entrada y salida. | Back + Front | Pasa (prueba unitaria) |
+| CP-RF022-32 | — | Conciliación de un día (v6.0) | que tengo la opción «Conciliación de marcas» | elijo una fecha | veo por persona su entrada y salida con la vía, sus marcas del reloj con estado y motivo y cuántas clases firmó y se señalan: marcas del reloj sin convertir, marcas del reloj o firmas de clase sin entrada, salida faltante de un día pasado y clases sin firma de quien registró asistencia y las marcas del reloj sin personal asociado aparecen aparte, junto con la última sincronización. | Back + Front | Pasa (Chrome, reloj simulado) |

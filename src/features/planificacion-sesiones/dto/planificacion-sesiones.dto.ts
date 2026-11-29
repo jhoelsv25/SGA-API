@@ -129,6 +129,21 @@ export class GuardarPlanificacionDto {
   @IsString({ each: true })
   criterios?: string[];
   @ApiPropertyOptional({
+    type: [String],
+    description: "Descripción de cada indicador de la lista de cotejo, en el orden de `criterios`",
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  @MaxLength(500, { each: true })
+  criteriosDescripcion?: string[];
+  @ApiPropertyOptional({ description: "Finalidad de la lista de cotejo" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  finalidad?: string;
+  @ApiPropertyOptional({
     description: "Código de `catalogo_sesion_opciones` (tipo instrumento_evaluacion)",
   })
   @IsOptional()
@@ -305,4 +320,38 @@ export class HistorialSupervisionQueryDto extends HistorialQueryDto {
   @IsOptional()
   @IsUUID()
   docenteId?: string;
+}
+
+export class NombreCurricularDto {
+  @ApiProperty({ maxLength: 150 })
+  @IsString()
+  @Matches(/\S/, { message: "Escriba el nombre." })
+  @MaxLength(150)
+  nombre!: string;
+}
+
+export class NombreCapacidadDto {
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @Matches(/\S/, { message: "Escriba el nombre." })
+  @MaxLength(500)
+  nombre!: string;
+}
+
+export class CrearCompetenciaDto {
+  @ApiProperty({ maxLength: 500 })
+  @IsString()
+  @Matches(/\S/, { message: "Escriba el nombre." })
+  @MaxLength(500)
+  nombre!: string;
+
+  @ApiPropertyOptional({ description: "Código del área; vacío si es transversal" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  areaCodigo?: string;
+}
+
+export class ActivoCurricularDto {
+  @ApiProperty() @IsBoolean() activo!: boolean;
 }

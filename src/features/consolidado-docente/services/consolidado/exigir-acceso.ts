@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../../marcaciones/utils/marcacion-reglas.util";
 import {
   BadRequestException,
   ConflictException,
@@ -21,8 +22,25 @@ export function exigirDirectorOAdmin(actor: ActorConsolidado) {
   }
 }
 
+function tieneAccesoGeneral(actor: ActorConsolidado): boolean {
+  return ["Director", "Subdirector", "Administrador"].includes(actor.role);
+}
+
 export function exigirAccesoGeneral(actor: ActorConsolidado) {
-  if (actor.role !== "Director" && actor.role !== "Subdirector" && actor.role !== "Administrador") {
+  if (!tieneAccesoGeneral(actor)) {
+    throw new ForbiddenException(MENSAJES_CONSOLIDADO.NO_TIENE_PERMISO);
+  }
+}
+
+/** Un consolidado lo ven los roles de acceso general y el docente al que pertenece (CP-RF013-20). */
+export async function exigirAccesoAlConsolidado(
+  deps: ConsolidadoDocenteServiceDeps,
+  docenteId: string,
+  actor: ActorConsolidado,
+) {
+  if (tieneAccesoGeneral(actor)) return;
+  const propio = await deps.repository.obtenerDocenteDePersona(actor.personaId);
+  if (propio?.id !== docenteId) {
     throw new ForbiddenException(MENSAJES_CONSOLIDADO.NO_TIENE_PERMISO);
   }
 }
@@ -52,7 +70,7 @@ export async function generarConsolidados(
   }
 
   // Validar ventana de generación (última semana o cerrado) - CP-RF013-03
-  const hoyIso = new Date().toISOString().split("T")[0];
+  const hoyIso = fechaEnColegio();
   const puedeGenerar = puedeGenerarConsolidadoPeriodo(periodo.fechaFin, periodo.estado, hoyIso);
   if (!puedeGenerar) {
     throw new BadRequestException(MENSAJES_CONSOLIDADO.BIMESTRE_AUN_ABIERTO);

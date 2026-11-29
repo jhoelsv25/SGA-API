@@ -12,17 +12,8 @@ export type EstadoSesion = (typeof ESTADOS_SESION)[number];
 export const ESTADOS_JUSTIFICACION = ["solicitada", "aprobada", "rechazada"] as const;
 export type EstadoJustificacion = (typeof ESTADOS_JUSTIFICACION)[number];
 
-/** Catálogo de motivos de justificación (RF-011 V3, HU4). */
-export const MOTIVOS_JUSTIFICACION = [
-  { codigo: "descanso_medico", etiqueta: "Descanso médico" },
-  { codigo: "permiso_personal", etiqueta: "Permiso personal" },
-  { codigo: "comision_de_servicio", etiqueta: "Comisión de servicio" },
-  { codigo: "licencia", etiqueta: "Licencia" },
-  { codigo: "caso_fortuito_o_fuerza_mayor", etiqueta: "Caso fortuito o fuerza mayor" },
-  { codigo: "otro", etiqueta: "Otro" },
-] as const;
-export type MotivoJustificacion = (typeof MOTIVOS_JUSTIFICACION)[number]["codigo"];
-export const CODIGOS_MOTIVO_JUSTIFICACION = MOTIVOS_JUSTIFICACION.map((m) => m.codigo);
+/** Los motivos están en la tabla del sistema `motivo_justificacion` (RF-026). */
+export type MotivoJustificacion = string;
 export const MOTIVO_PERMISO_PERSONAL: MotivoJustificacion = "permiso_personal";
 export const MOTIVO_OTRO: MotivoJustificacion = "otro";
 /** Motivos cuya solicitud no da derecho al permiso o licencia (Lineamientos MINEDU, art. 3). */
@@ -42,6 +33,31 @@ export const VARIABLES_SESION = {
   TOLERANCIA_SALIDA: "sesion.tolerancia_salida_min",
   SALIDA_AUTOMATICA: "sesion.salida_automatica_sin_firma",
   PERMITIR_FIRMA_WEB: "sesion.permitir_firma_web",
+} as const;
+
+/** RF-011 V6: roles que firman por el docente cuando el kiosko no funciona. */
+export const VARIABLE_ROLES_CONTINGENCIA = "sesion.roles_firma_contingencia";
+
+export const MENSAJES_CONTINGENCIA = {
+  SIN_PERMISO: "Su rol no está habilitado para firmar por contingencia.",
+  FALTA_MOTIVO: "Indique el motivo de la firma por contingencia.",
+} as const;
+
+/** RF-011 V8: quién registra la salida real de una sesión que quedó sin firma. */
+export const ROLES_REGISTRAN_SALIDA_REAL = ["Director", "Subdirector"] as const;
+export const PREFIJO_SALIDA_REGISTRADA = "Salida registrada con sustento: ";
+export const SUSTENTO_SALIDA_MAXIMO = 400;
+export const MENSAJES_SALIDA_REAL = {
+  FALTA_SUSTENTO: "Indique el sustento de la salida.",
+  HORA_INVALIDA: "Indique la hora de salida en formato HH:mm.",
+  NO_APLICA: "Solo se registra la salida de una sesión que quedó sin firma de salida.",
+  HORA_FUTURA: "La hora de salida no puede ser posterior a la hora actual.",
+  horaAnterior: (ingreso: string): string =>
+    `La hora de salida no puede ser anterior al ingreso (${ingreso}).`,
+  registrada: (hora: string, minutos: number): string =>
+    minutos === 0
+      ? `Salida registrada a las ${hora}. Sesión cumplida.`
+      : `Salida registrada a las ${hora}. Sesión parcial: ${minutos} minutos perdidos.`,
 } as const;
 
 /** Variables de sistema de las justificaciones (RF-004 V3, RF-011 V3). */
@@ -69,6 +85,10 @@ export const CRON_EVALUAR_ALERTAS = "*/5 6-18 * * 1-5";
 export const JOB_AVISAR_JUSTIFICACIONES_VENCIDAS = "avisar-justificaciones-vencidas";
 export const CRON_AVISAR_JUSTIFICACIONES_VENCIDAS = "30 6 * * 1-5";
 /** Quién resuelve las justificaciones; el Director las consulta pero no las resuelve (P-49). */
+/** RF-011 V7: archivo de la justificación (menos de 10 MB). */
+export const JUSTIFICACION_ARCHIVO_MAX_BYTES = 10 * 1024 * 1024;
+export const CARPETA_JUSTIFICACIONES = "justificaciones";
+
 export const ROLES_APROBADOR_JUSTIFICACION = ["Subdirector"] as const;
 
 export const JOB_GENERAR_SESIONES = "generar-sesiones-del-dia";
@@ -87,6 +107,8 @@ export const MENSAJES_SESION = {
   JUSTIFICACION_ENVIADA: "Su justificación fue enviada al subdirector.",
   JUSTIFICACION_SIN_MOTIVO: "Elija el motivo de la justificación.",
   JUSTIFICACION_SIN_DOCUMENTO: "Para este motivo debe adjuntar un documento.",
+  JUSTIFICACION_ARCHIVO_INVALIDO: "Adjunte un PDF, una imagen o un documento Word menor de 10 MB.",
+  JUSTIFICACION_ARCHIVO_NO_GUARDADO: "No se pudo guardar el archivo. Intente nuevamente.",
   JUSTIFICACION_SIN_OBSERVACION: "Indique la observación del motivo «Otro».",
   AVISO_NORMA: "Presentar la solicitud no da derecho al permiso o licencia; debe ser aprobada.",
   JUSTIFICACION_APROBADA: "Sesión justificada.",

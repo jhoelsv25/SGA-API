@@ -18,6 +18,25 @@ import type {
 import { formatearMinutosAHrsMin } from "../../utils";
 import type { ConsolidadoDocenteRepositoryDeps } from "./deps";
 
+/**
+ * Suma por sesión lo perdido por firma y lo ausente del aula sin pasar de lo que dura la clase:
+ * una sesión sin firmar ya está perdida entera y su ausencia no vuelve a restar.
+ */
+export function totalFueraDeClase(
+  sesiones: { id: string; duracion: number; minutosPerdidos: number }[],
+  ausencias: { sesionId: string; minutos: number | null }[],
+): number {
+  const fueraPorSesion = new Map<string, number>();
+  for (const a of ausencias) {
+    fueraPorSesion.set(a.sesionId, (fueraPorSesion.get(a.sesionId) ?? 0) + (a.minutos || 0));
+  }
+  return sesiones.reduce((total, s) => {
+    const suma = (s.minutosPerdidos || 0) + (fueraPorSesion.get(s.id) ?? 0);
+    const duracion = Number(s.duracion) || 0;
+    return total + (duracion > 0 ? Math.min(duracion, suma) : suma);
+  }, 0);
+}
+
 export async function calcularMetricasDocente(
   deps: ConsolidadoDocenteRepositoryDeps,
   docenteId: string,
@@ -67,7 +86,7 @@ export async function calcularMetricasDocente(
 
   const ausencias = await deps.db
     .select({
-      id: ausenciasSesion.id,
+      sesionId: ausenciasSesion.sesionClaseId,
       minutos: ausenciasSesion.minutos,
     })
     .from(ausenciasSesion)
@@ -84,7 +103,7 @@ export async function calcularMetricasDocente(
 
   const totalAusencias = ausencias.length;
   const minutosFueraAula = ausencias.reduce((sum, a) => sum + (a.minutos || 0), 0);
-  const minutosTotalFuera = minutosPerdidosFirma + minutosFueraAula;
+  const minutosTotalFuera = totalFueraDeClase(sesiones, ausencias);
 
   return {
     sesionesProgramadas: sesiones.length,

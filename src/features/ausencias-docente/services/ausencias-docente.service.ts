@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import { Injectable, Optional } from "@nestjs/common";
 import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
@@ -29,15 +30,22 @@ export class AusenciasDocenteService {
     private readonly notificacionesService: NotificacionesService,
     private readonly auditService: AuditService,
     private readonly anioLectivoCls: AnioLectivoCls,
+    catalogos: CatalogosService,
     @Optional() registroService?: AusenciasRegistroService,
     @Optional() correccionService?: AusenciasCorreccionService,
     @Optional() consultaService?: AusenciasConsultaService,
   ) {
     this.servicioRegistro =
       registroService ??
-      new AusenciasRegistroService(repository, notificacionesService, auditService, anioLectivoCls);
+      new AusenciasRegistroService(
+        repository,
+        notificacionesService,
+        auditService,
+        anioLectivoCls,
+        catalogos,
+      );
     this.servicioCorreccion =
-      correccionService ?? new AusenciasCorreccionService(repository, auditService);
+      correccionService ?? new AusenciasCorreccionService(repository, auditService, catalogos);
     this.servicioConsulta =
       consultaService ?? new AusenciasConsultaService(repository, auditService, anioLectivoCls);
   }

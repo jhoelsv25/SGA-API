@@ -7,6 +7,8 @@ export class JustificacionSesionDto {
   @ApiPropertyOptional({ nullable: true, description: "Código del catálogo de motivos" })
   motivoCodigo!: string | null;
   @ApiPropertyOptional({ nullable: true }) documentoUrl!: string | null;
+  @ApiPropertyOptional({ nullable: true, description: "Archivo adjunto (RF-011 V7)" })
+  archivoUrl?: string | null;
   @ApiPropertyOptional({ nullable: true }) comentario!: string | null;
   @ApiPropertyOptional({ nullable: true }) solicitadaEn!: string | null;
   @ApiPropertyOptional({ nullable: true }) revisadaEn!: string | null;
@@ -134,9 +136,31 @@ export class DetalleSolicitudJustificacionDto {
   permisosPersonales!: ContadorPermisosDto | null;
 }
 
+export class ResolucionJustificacionDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() sesionId!: string;
+  @ApiProperty({ enum: ["aprobada", "rechazada"] }) estado!: "aprobada" | "rechazada";
+  @ApiProperty({ example: "2028-05-10", description: "Hora de Lima" }) fechaResolucion!: string;
+  @ApiProperty({ example: "14:35", description: "Hora de Lima" }) horaResolucion!: string;
+  @ApiPropertyOptional({ nullable: true }) resueltaPor!: string | null;
+  @ApiPropertyOptional({ nullable: true }) rol!: string | null;
+  @ApiPropertyOptional({ nullable: true }) motivo!: string | null;
+  @ApiPropertyOptional({ nullable: true }) motivoCodigo!: string | null;
+  @ApiPropertyOptional({ nullable: true }) comentario!: string | null;
+  @ApiPropertyOptional({ nullable: true }) documentoUrl!: string | null;
+  @ApiPropertyOptional({ nullable: true }) archivoUrl!: string | null;
+  @ApiProperty() docenteNombre!: string;
+  @ApiProperty() fechaSesion!: string;
+  @ApiProperty() horaInicio!: string;
+  @ApiProperty() horaFin!: string;
+  @ApiProperty() cursoNombre!: string;
+  @ApiProperty() seccionNombre!: string;
+}
+
 export class MotivoJustificacionDto {
   @ApiProperty() codigo!: string;
   @ApiProperty() etiqueta!: string;
+  @ApiProperty({ description: "Se puede elegir hoy (RF-026)" }) disponible!: boolean;
   @ApiProperty() requiereDocumento!: boolean;
   @ApiProperty() requiereObservacion!: boolean;
   @ApiPropertyOptional({ nullable: true, description: "Aviso de la norma para este motivo" })

@@ -57,11 +57,10 @@ export class AsistenciaClaseService {
   ): Promise<ListaAsistenciaSesionResponseDto> {
     const sesion = await this.requireSesion(sesionId);
     const docenteId = await this.repository.findDocenteIdPorPersona(usuario.personaId);
-    const puedeVer =
-      this.esRolDeConsulta(usuario) ||
-      docenteId === sesion.docenteId ||
-      docenteId === sesion.tutorId;
-    if (!puedeVer) {
+    // Sin ficha de docente no se compara: una sección sin tutor también tiene `tutorId` nulo.
+    const esSuya =
+      docenteId !== null && (docenteId === sesion.docenteId || docenteId === sesion.tutorId);
+    if (!this.esRolDeConsulta(usuario) && !esSuya) {
       throw new ForbiddenException(MENSAJES_ASISTENCIA.SESION_AJENA);
     }
     const estudiantes = await this.repository.listarEstudiantesDeSesion(sesion);

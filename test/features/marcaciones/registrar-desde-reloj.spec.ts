@@ -139,30 +139,18 @@ describe("RF-022: registrar una marcación leída del reloj", () => {
     expect(repo.insertar).not.toHaveBeenCalled();
   });
 
-  it("CP-RF022-10b: una marca posterior a la salida la reemplaza: vale la última", async () => {
+  it("RF-022 V6: con la salida registrada, una marca posterior no la cambia y queda en la bitácora", async () => {
     repo.marcacionesDePersonaEnFecha!.mockResolvedValue([
       { id: "m1", tipo: "entrada", fechaHora: `${HOY} 07:35:12`, origen: "biometrico" },
       { id: "m2", tipo: "salida", fechaHora: `${HOY} 14:03:00`, origen: "biometrico" },
     ]);
     const r = await service.registrarDesdeReloj(docente, "eq-1", `${HOY} 15:00:00`, 5);
-    expect(r.estado).toBe("registrada");
-    expect(repo.reemplazar).toHaveBeenCalledWith(
-      "m2",
-      expect.objectContaining({ tipo: "salida", fechaHora: `${HOY} 15:00:00` }),
-    );
+    expect(r).toEqual({ estado: "ignorada", razon: "salida_fija" });
     expect(repo.insertar).not.toHaveBeenCalled();
+    expect(repo.reemplazar).not.toHaveBeenCalled();
     expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ accion: "actualizar", registroId: "m2" }),
+      expect.objectContaining({ tabla: "marcaciones_posteriores_a_salida" }),
     );
-  });
-
-  it("con la salida ya registrada, otra marca a los 2 minutos la actualiza (no es rebote)", async () => {
-    repo.marcacionesDePersonaEnFecha!.mockResolvedValue([
-      { id: "m1", tipo: "entrada", fechaHora: `${HOY} 07:35:12`, origen: "biometrico" },
-      { id: "m2", tipo: "salida", fechaHora: `${HOY} 14:03:00`, origen: "biometrico" },
-    ]);
-    await service.registrarDesdeReloj(docente, "eq-1", `${HOY} 14:05:00`, 5);
-    expect(repo.reemplazar).toHaveBeenCalled();
   });
 
   it("una marca entre la entrada y la salida no cuenta, pero queda en la bitácora", async () => {
@@ -220,6 +208,15 @@ describe("RF-022: registrar una marcación leída del reloj", () => {
     turnos.findByAplicaA!.mockResolvedValue(null);
     const r = await service.registrarDesdeReloj(docente, "eq-1", `${HOY} 07:35:12`, 5);
     expect(r).toEqual({ estado: "sin_turno" });
+  });
+
+  it("con el turno pausado, registra la marca tardía como puntual", async () => {
+    const turno = (await turnos.findByAplicaA!("docentes")) as object;
+    turnos.findByAplicaA!.mockResolvedValue({ ...turno, activo: false });
+    await service.registrarDesdeReloj(docente, "eq-1", `${HOY} 09:00:00`, 5);
+    expect(repo.insertar).toHaveBeenCalledWith(
+      expect.objectContaining({ resultado: "puntual", minutosTardanza: 0 }),
+    );
   });
 
   describe("marcaciones que llegan por otra vía (kiosko o manual)", () => {

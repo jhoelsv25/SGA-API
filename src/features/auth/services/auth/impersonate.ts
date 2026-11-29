@@ -18,6 +18,7 @@ import type {
   ImpersonatorInfo,
   JwtPayload,
 } from "../../interfaces/jwt-payload.interface";
+import { claveCacheUsuario } from "../../utils/cache-usuario.util";
 import type { AuthServiceDeps, AuthServiceCalls } from "./deps";
 
 export async function impersonate(
@@ -53,6 +54,10 @@ export async function impersonate(
   calls.assertUserIsActive(targetUser);
 
   const roles = await calls.resolveRoles(targetUser);
+  const esAdministrador = (rol: string) => rol.toLowerCase() === "administrador";
+  if (!esAdministrador(adminUser.role) && roles.some((r) => esAdministrador(r.nombre))) {
+    throw new ForbiddenException("Solo un Administrador puede ingresar como otro Administrador.");
+  }
   let targetRoleId: string | undefined;
 
   if (dto.roleId) {
@@ -234,7 +239,7 @@ export async function changePassword(
 export async function invalidarCacheUsuario(deps: AuthServiceDeps, userId: string): Promise<void> {
   if (!deps.cacheService) return;
   await Promise.all([
-    deps.cacheService.del(`auth:jwt:${userId}`),
+    deps.cacheService.del(claveCacheUsuario(userId)),
     deps.cacheService.delByPattern(`auth:contexto:${userId}:*`),
   ]);
 }

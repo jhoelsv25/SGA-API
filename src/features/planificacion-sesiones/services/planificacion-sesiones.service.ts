@@ -1,3 +1,4 @@
+import { CatalogosService } from "../../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
@@ -7,7 +8,7 @@ import {
 } from "@nestjs/common";
 import { AuditService } from "../../../common/services/audit.service";
 import { InstitucionService } from "../../institucion/institucion.service";
-import { MENSAJES_PLANIFICACION } from "../constants";
+import { MENSAJES_PLANIFICACION, CODIGO_LISTA_COTEJO } from "../constants";
 import { ahoraEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import type { CopiarPlanificacionDto, GuardarPlanificacionDto, HistorialQueryDto } from "../dto";
 import type {
@@ -21,6 +22,7 @@ import { PlanificacionSesionesRepository } from "../repositories";
 import {
   diaSemanaIso,
   duracionBloqueMin,
+  criteriosConDescripcion,
   faltantesParaLista,
   generarSesionDocx,
   generarSesionPdf,
@@ -37,6 +39,7 @@ export class PlanificacionSesionesService {
     private readonly repository: PlanificacionSesionesRepository,
     private readonly auditService: AuditService,
     private readonly institucion: InstitucionService,
+    private readonly catalogos: CatalogosService,
   ) {}
 
   private async docenteDe(actor: ActorPlanificacion): Promise<string> {
@@ -141,6 +144,13 @@ export class PlanificacionSesionesService {
     if (existente?.estado === "ejecutada") {
       throw new ConflictException(MENSAJES_PLANIFICACION.YA_EJECUTADA);
     }
+    if (dto.instrumentoCodigo) {
+      await this.catalogos.exigirDisponible(
+        "instrumento_evaluacion",
+        dto.instrumentoCodigo,
+        existente?.instrumentoCodigo,
+      );
+    }
     const datos = await this.armarDatos(
       dto,
       docenteId,
@@ -220,6 +230,8 @@ export class PlanificacionSesionesService {
         proposito: origen.proposito,
         evidencia: origen.evidencia,
         criterios: origen.criterios,
+        criteriosDescripcion: origen.criteriosDescripcion,
+        finalidad: origen.finalidad,
         instrumentoCodigo: origen.instrumentoCodigo,
         competenciasTransversales: origen.competenciasTransversales,
         enfoques: origen.enfoques,
@@ -286,7 +298,7 @@ export class PlanificacionSesionesService {
     fechas.sort();
     const instrumento =
       opciones.find((o) => o.codigo === p.instrumentoCodigo)?.nombre ?? p.instrumentoCodigo;
-    const alumnos = esListaDeCotejo(instrumento)
+    const alumnos = esListaDeCotejo(p.instrumentoCodigo)
       ? await this.repository.estudiantesDeCursosSeccion(secciones.map(([id]) => id))
       : [];
     const materiales = p.materiales as Record<string, string[] | undefined>;
@@ -328,6 +340,8 @@ export class PlanificacionSesionesService {
       momentos: p.momentos,
       mapaVisual: p.mapaVisual,
       criterios: p.criterios,
+      criteriosDescripcion: p.criteriosDescripcion,
+      finalidad: p.finalidad,
       evidencia: p.evidencia,
       producto: p.producto,
       instrumento,
@@ -343,7 +357,7 @@ export class PlanificacionSesionesService {
         comunidad: materiales.comunidad ?? [],
       },
       listasCotejo:
-        esListaDeCotejo(instrumento) && p.criterios.length > 0
+        esListaDeCotejo(p.instrumentoCodigo) && p.criterios.length > 0
           ? secciones.map(([id, seccion]) => ({
               seccion,
               estudiantes: alumnos.filter((a) => a.cursoSeccionId === id).map((a) => a.nombre),
@@ -476,7 +490,8 @@ export class PlanificacionSesionesService {
       titulo: dto.titulo.trim(),
       proposito: dto.proposito?.trim() || null,
       evidencia: dto.evidencia?.trim() || null,
-      criterios: (dto.criterios ?? []).map((c) => c.trim()).filter(Boolean),
+      ...criteriosConDescripcion(dto.criterios, dto.criteriosDescripcion),
+      finalidad: dto.finalidad?.trim() || null,
       instrumentoCodigo: dto.instrumentoCodigo ?? null,
       competenciasTransversales: dto.competenciasTransversales ?? [],
       enfoques: dto.enfoques ?? [],
@@ -514,7 +529,8 @@ export class PlanificacionSesionesService {
 const mismoCurso = (a: BloqueDocente, b: BloqueDocente) =>
   a.cursoNombre === b.cursoNombre && a.gradoNumero === b.gradoNumero;
 
-const esListaDeCotejo = (instrumento: string | null) => /lista de cotejo/i.test(instrumento ?? "");
+/** Por código: el nombre se puede cambiar en las tablas del sistema (RF-026). */
+const esListaDeCotejo = (codigo: string | null) => codigo === CODIGO_LISTA_COTEJO;
 
 /** El periodo puede llamarse solo «IV»: el documento dice «IV Bimestre». */
 const nombreBimestre = (nombre: string) =>

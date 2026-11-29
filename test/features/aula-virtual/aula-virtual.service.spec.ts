@@ -128,6 +128,7 @@ describe("RF-015: Aula virtual - unidades y materiales", () => {
       findSolicitudAbierta: jest.fn().mockResolvedValue(null),
       crearSolicitud: jest.fn().mockResolvedValue({ id: "sol-1" }),
       usuariosConRol: jest.fn().mockResolvedValue(["u-sub"]),
+      valorDeVariable: jest.fn().mockResolvedValue(null),
       usuariosEstudiantesDeSeccion: jest.fn().mockResolvedValue(["u-e1", "u-e2"]),
       publicarMaterial: jest.fn((id: string, contenido: ContenidoMaterial, publicadoEn: string) =>
         Promise.resolve(material({ id, ...contenido, publicadoEn, fechaProgramada: "2027-05-15" })),
@@ -401,6 +402,32 @@ describe("RF-015: Aula virtual - unidades y materiales", () => {
       expect(notificaciones.enviar).toHaveBeenCalledWith(
         expect.objectContaining({ usuarioId: "u-doc" }),
       );
+    });
+
+    it.each(["Docente", "Director", "Secretaria"])(
+      "por defecto %s no puede aprobar ni rechazar (P-14)",
+      async (role) => {
+        repo.findSolicitud?.mockResolvedValue(solicitud);
+        const usuario = { ...docente, role };
+
+        await expect(service.aprobarSolicitud("sol-1", {}, usuario)).rejects.toThrow(
+          ForbiddenException,
+        );
+        await expect(
+          service.rechazarSolicitud("sol-1", { respuesta: "No" }, usuario),
+        ).rejects.toThrow(ForbiddenException);
+        expect(repo.aprobarSolicitud).not.toHaveBeenCalled();
+        expect(repo.rechazarSolicitud).not.toHaveBeenCalled();
+      },
+    );
+
+    it("aprueba el rol que indique la variable del sistema", async () => {
+      repo.findSolicitud?.mockResolvedValue(solicitud);
+      repo.valorDeVariable?.mockResolvedValue("Director, Subdirector");
+
+      await service.aprobarSolicitud("sol-1", {}, { ...docente, id: "u-dir", role: "Director" });
+
+      expect(repo.aprobarSolicitud).toHaveBeenCalledWith("sol-1", "u-dir", null);
     });
 
     it("al rechazar exige la respuesta", async () => {

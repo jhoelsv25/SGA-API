@@ -191,6 +191,18 @@ describe("RF-010: Asistencia en clase (HU3)", () => {
     ).rejects.toThrow("Un estudiante enviado no tiene matrícula vigente en la sección.");
   });
 
+  it.each(["Estudiante", "Apoderado", "Soporte TI"])(
+    "%s no ve la lista de una sección sin tutor",
+    async (role) => {
+      repo.findSesion!.mockResolvedValue({ ...sesion, tutorId: null });
+      repo.findDocenteIdPorPersona!.mockResolvedValue(null);
+      await expect(
+        service.listaDeSesion("ses-1", { ...docente, role, personaId: "per-ajena" }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(repo.listarEstudiantesDeSesion).not.toHaveBeenCalled();
+    },
+  );
+
   describe("justificar falta (CP-RF010-22)", () => {
     const registro = {
       id: "a1",

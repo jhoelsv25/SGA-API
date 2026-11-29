@@ -1,3 +1,4 @@
+import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import { BadRequestException, Injectable } from "@nestjs/common";
 import {
   MATRICULA_MESSAGES,
@@ -113,7 +114,7 @@ function normalizarTipoMatricula(raw?: string): MatriculaTipo | null {
 }
 
 function validarFechaIsoOpcional(fecha?: string): string | null {
-  if (!fecha) return new Date().toISOString().split("T")[0];
+  if (!fecha) return fechaEnColegio();
   const limpia = fecha.trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(limpia)) return limpia;
   const dmy = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(limpia);

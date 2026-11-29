@@ -15,14 +15,17 @@ export const TIPOS_OPCION_CATALOGO = [
 ] as const;
 export type TipoOpcionCatalogo = (typeof TIPOS_OPCION_CATALOGO)[number];
 
+/** Instrumento que imprime el anexo (RF-024, RF-026). */
+export const CODIGO_LISTA_COTEJO = "lista_de_cotejo";
+
 export const ROL_ADMINISTRADOR = "Administrador";
 export const GRADO_MINIMO = 1;
 export const GRADO_MAXIMO = 5;
 
 export const MENSAJES_PLANIFICACION = {
   GUARDADA: "Planificación guardada como borrador.",
-  WORD_SOLO_LISTA: "Marque la sesión como lista para descargarla en Word.",
-  LISTA: "Planificación lista. El supervisor ya puede verla.",
+  WORD_SOLO_LISTA: "Publique la sesión para descargarla en Word.",
+  LISTA: "Sesión publicada para seguimiento. La dirección ya puede revisarla.",
   NO_ENCONTRADA: "La planificación no existe.",
   BLOQUE_NO_ENCONTRADO: "El bloque del horario no existe o no es suyo.",
   OTRO_DOCENTE: "Esta sesión está asignada a otro docente.",
@@ -34,6 +37,7 @@ export const MENSAJES_PLANIFICACION = {
   FALTA_COMPETENCIA:
     "Complete el propósito, al menos una competencia con su desempeño y los tres momentos didácticos.",
   COMPETENCIA_NO_ENCONTRADA: "Una de las competencias elegidas no existe en el catálogo.",
+  AREA_NO_ENCONTRADA: "El área curricular no existe.",
   COMPETENCIA_OTRA_AREA: "Una competencia elegida no pertenece al área del curso.",
   DESEMPENO_NO_ENCONTRADO: "Uno de los desempeños elegidos no existe en el catálogo.",
   MOMENTOS_REPETIDOS: "Cada momento (inicio, desarrollo, cierre) solo puede aparecer una vez.",
@@ -49,4 +53,12 @@ export const MENSAJES_PLANIFICACION = {
   DESEMPENO_CATALOGO_NO_ENCONTRADO: "El desempeño del catálogo no existe.",
   tiemposNoCuadran: (suma: number, bloque: number) =>
     `Los tiempos de Inicio, Desarrollo y Cierre suman ${suma} min; el bloque dura ${bloque}.`,
+} as const;
+
+/** Tabla de la bitácora de cada elemento del catálogo curricular (RF-026). */
+export const TABLA_DE_NIVEL = {
+  competencia: "competencias_curriculares",
+  capacidad: "capacidades_curriculares",
+  enfoque: "enfoques_transversales",
+  valor: "enfoques_valores",
 } as const;

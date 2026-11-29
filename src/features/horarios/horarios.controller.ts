@@ -24,7 +24,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { HEADER_ANIO_ACADEMICO } from "../../common/anio-lectivo";
-import { MENU_HORARIOS } from "../../common/constants";
+import { MENU_HORARIOS, MENU_REPORTES } from "../../common/constants";
 import { ClientInfo, type ClientInfoData, CurrentUser, MenuAccess } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { MENSAJES_HORARIOS, REGEX_HORA_HH_MM } from "./constants";
@@ -128,6 +128,7 @@ export class HorariosController {
   }
 
   @Get("pdf")
+  @MenuAccess(MENU_HORARIOS, MENU_REPORTES)
   @ApiOperation({
     summary: "Descargar horarios semanales consolidados en PDF (todas las secciones o filtrados)",
   })
@@ -172,6 +173,7 @@ export class HorariosController {
   }
 
   @Get("seccion/:seccionId/pdf")
+  @MenuAccess(MENU_HORARIOS, MENU_REPORTES)
   @ApiOperation({ summary: "Descargar el horario semanal de una sección en PDF" })
   @ApiParam({ name: "seccionId", description: "UUID de la sección escolar" })
   @ApiQuery({

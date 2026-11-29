@@ -1,3 +1,4 @@
+import { valoresDe } from "../../helpers/catalogos.fake";
 import { Workbook } from "exceljs";
 import {
   PLANTILLAS,
@@ -21,6 +22,8 @@ async function leer(tipo: TipoImportacion): Promise<Workbook> {
   await wb.xlsx.load(buffer as unknown as ArrayBuffer);
   return wb;
 }
+
+const PARENTESCOS = valoresDe("parentesco").map((v) => v.codigo);
 
 describe("plantillas Excel estándar", () => {
   it.each(Object.values(TIPO_IMPORTACION))(
@@ -169,13 +172,14 @@ describe("normalizadores y validadores de fila", () => {
   });
 
   it("apoderado: parentesco de la lista y principal SI/NO", () => {
-    expect(validarCamposApoderadoFila({ parentesco: "madre", esPrincipal: "SI" }).esValida).toBe(
-      true,
-    );
-    expect(validarCamposApoderadoFila({}).esValida).toBe(false);
-    expect(validarCamposApoderadoFila({ parentesco: "vecino" }).esValida).toBe(false);
     expect(
-      validarCamposApoderadoFila({ parentesco: "madre", esPrincipal: "tal vez" }).esValida,
+      validarCamposApoderadoFila({ parentesco: "madre", esPrincipal: "SI" }, PARENTESCOS).esValida,
+    ).toBe(true);
+    expect(validarCamposApoderadoFila({}, PARENTESCOS).esValida).toBe(false);
+    expect(validarCamposApoderadoFila({ parentesco: "vecino" }, PARENTESCOS).esValida).toBe(false);
+    expect(
+      validarCamposApoderadoFila({ parentesco: "madre", esPrincipal: "tal vez" }, PARENTESCOS)
+        .esValida,
     ).toBe(false);
   });
 });

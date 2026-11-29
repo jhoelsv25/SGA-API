@@ -2,20 +2,26 @@ import { Injectable, Optional, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PassportStrategy } from "@nestjs/passport";
 import type { Request } from "express";
+import { ClsService } from "nestjs-cls";
 import { ExtractJwt, Strategy } from "passport-jwt";
+import { CLAVE_ACTOR_REAL } from "../../../common/utils/actor-real.util";
 import { hashSha256 } from "../../../common/utils";
 import { CacheService } from "../../../core/cache/cache.service";
 import type { UsuarioRolRecord, UsuarioJwtRecord } from "../interfaces/auth-repository.interface";
 import type { AuthenticatedUser, JwtPayload } from "../interfaces/jwt-payload.interface";
 import { AuthRepository } from "../repositories/auth.repository";
+import { claveCacheUsuario } from "../utils/cache-usuario.util";
 import { getJwtSecret } from "../utils/jwt-secret.util";
 
 const TTL_JWT_CACHE_SEGUNDOS = 60;
 const TTL_REVOCADO_CACHE_SEGUNDOS = 3_600;
+const MAXIMO_SESIONES_EN_CACHE = 20;
 
 interface JwtUsuarioCacheado {
   usuario: UsuarioJwtRecord;
   roles: UsuarioRolRecord[];
+  /** Sesiones (hash del token) que ya se comprobaron abiertas: otra sesión vuelve a consultar la base. */
+  sesiones?: string[];
 }
 
 const extraerToken = ExtractJwt.fromExtractors([
@@ -32,6 +38,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     configService: ConfigService,
     private readonly authRepository: AuthRepository,
     @Optional() private readonly cacheService?: CacheService,
+    @Optional() private readonly cls?: ClsService,
   ) {
     super({
       jwtFromRequest: extraerToken,
@@ -49,11 +56,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException("La sesión fue cerrada. Ingrese nuevamente.");
     }
 
-    const claveUsuario = `auth:jwt:${payload.sub}`;
+    const claveUsuario = claveCacheUsuario(payload.sub);
     const cacheado = await this.cacheService?.get<JwtUsuarioCacheado>(claveUsuario);
+    const comprobada = !tokenHash || cacheado?.sesiones?.includes(tokenHash) === true;
 
-    let usuario: UsuarioJwtRecord | null = cacheado?.usuario ?? null;
-    let roles: UsuarioRolRecord[] = cacheado?.roles ?? [];
+    let usuario: UsuarioJwtRecord | null = comprobada ? (cacheado?.usuario ?? null) : null;
+    let roles: UsuarioRolRecord[] = comprobada ? (cacheado?.roles ?? []) : [];
 
     if (!usuario) {
       if (this.authRepository.validarJwtUsuario) {
@@ -89,7 +97,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       if (usuario && usuario.eliminadoEn === null && usuario.estado === "activo") {
         await this.cacheService?.set<JwtUsuarioCacheado>(
           claveUsuario,
-          { usuario, roles },
+          {
+            usuario,
+            roles,
+            sesiones: [...(cacheado?.sesiones ?? []), ...(tokenHash ? [tokenHash] : [])].slice(
+              -MAXIMO_SESIONES_EN_CACHE,
+            ),
+          },
           TTL_JWT_CACHE_SEGUNDOS,
         );
       }
@@ -119,6 +133,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!activeRole) {
       throw new UnauthorizedException("Su rol ya no está asignado. Ingrese nuevamente.");
+    }
+
+    if (payload.impersonatedBy && this.cls?.isActive()) {
+      const { userId, username, role } = payload.impersonatedBy;
+      this.cls.set(CLAVE_ACTOR_REAL, { userId, username, role });
     }
 
     return {

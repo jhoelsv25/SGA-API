@@ -8,7 +8,7 @@ import {
   MaxLength,
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { GRAVEDADES_FALTA, GravedadFalta, TIPOS_INCIDENCIA, TipoIncidencia } from "../constants";
+import { GravedadFalta, TIPOS_INCIDENCIA, TipoIncidencia } from "../constants";
 
 export class CrearIncidenciaDto {
   @ApiProperty({
@@ -47,11 +47,11 @@ export class CrearIncidenciaDto {
 
   @ApiPropertyOptional({
     description: "Gravedad (obligatoria si tipo='falta', prohibida si tipo='merito')",
-    enum: GRAVEDADES_FALTA,
     example: "leve",
   })
   @IsOptional()
-  @IsIn(GRAVEDADES_FALTA)
+  @IsString()
+  @MaxLength(30)
   gravedad?: GravedadFalta;
 
   @ApiProperty({

@@ -17,6 +17,8 @@ export interface TurnoParaEvaluar {
   ventanaSalidaFin: string;
   toleranciaMin: number;
   diasLaborables: string;
+  /** false: turno pausado. */
+  activo?: boolean;
 }
 
 export interface EvaluacionMarcacion {
@@ -88,6 +90,11 @@ export function evaluarMarcacion(
   hora: string,
   diaConClases: boolean,
 ): EvaluacionMarcacion {
+  // RF-004: con el turno pausado se marca sin calcular tardanza ni salida anticipada
+  if (turno.activo === false && diaConClases) {
+    return { resultado: "puntual", minutosTardanza: 0 };
+  }
+  if (turno.activo === false) return { resultado: "fuera_de_turno", minutosTardanza: 0 };
   return tipo === "entrada"
     ? evaluarEntrada(turno, hora, diaConClases)
     : evaluarSalida(turno, hora, diaConClases);
@@ -113,19 +120,22 @@ export type DecisionMarca =
       /** La entrada ya guardada pasa a ser la salida porque la nueva marca es anterior a ella. */
       reetiquetar?: MarcacionDelDia & { tipo: "entrada" };
     }
-  /** La marca nueva ocupa el lugar de una guardada: es una salida más tarde o una entrada más temprana. */
+  /** La marca nueva ocupa el lugar de una guardada: es una entrada más temprana. */
   | { accion: "reemplazar"; tipo: TipoMarcacion; marca: MarcacionDelDia }
   | { accion: "ignorar"; razon: "duplicada_entre_vias"; con: MarcacionDelDia }
-  /** `intermedia`: cae entre la entrada y la salida. `jornada_completa`: el estudiante ya marcó su entrada. */
-  | { accion: "ignorar"; razon: "intermedia" | "jornada_completa" };
+  /**
+   * `intermedia`: cae entre la entrada y la salida. `salida_fija`: es posterior a la salida ya registrada.
+   * `jornada_completa`: el estudiante ya marcó su entrada.
+   */
+  | { accion: "ignorar"; razon: "intermedia" | "salida_fija" | "jornada_completa" };
 
 /**
  * Decide qué hacer con una marcación nueva según las que ya hay ese día, sin importar la vía por la que llegó:
  *  1. Si hay una marca de OTRA vía a menos de `minutosEntreVias`, es la misma asistencia: se ignora (el llamador
  *     deja el rastro). Una segunda marca de la misma vía no entra aquí: sigue su propia regla (antirrebote).
- *  2. Como en el reloj biométrico: la entrada es la marca MÁS TEMPRANA del día y la salida la MÁS TARDÍA, por la
- *     hora de la marca y no por el orden de llegada. Una sola marca es entrada, sea la hora que sea. Las
- *     intermedias no cuentan.
+ *  2. Una sola entrada y una sola salida por turno (RF-010 V8, RF-022 V6). La entrada es la marca más temprana
+ *     por su hora, no por el orden de llegada; la salida es la primera que se registra después de ella y queda
+ *     fija: las demás marcas no la cambian. Un error se corrige con una marca manual.
  * El personal admite entrada y salida; los estudiantes solo entrada.
  */
 export function decidirMarca(params: {
@@ -155,7 +165,7 @@ export function decidirMarca(params: {
   const salida = previas.find((m) => m.tipo === "salida");
   if (!entrada) {
     if (!salida || fechaHora < salida.fechaHora) return { accion: "registrar", tipo: "entrada" };
-    return { accion: "reemplazar", tipo: "salida", marca: salida };
+    return { accion: "ignorar", razon: "salida_fija" };
   }
   if (fechaHora < entrada.fechaHora) {
     // Sin salida, la entrada guardada pasa a ser la salida; con salida, queda como marca intermedia.
@@ -164,8 +174,7 @@ export function decidirMarca(params: {
       : { accion: "registrar", tipo: "entrada", reetiquetar: { ...entrada, tipo: "entrada" } };
   }
   if (!salida) return { accion: "registrar", tipo: "salida" };
-  if (fechaHora > salida.fechaHora) return { accion: "reemplazar", tipo: "salida", marca: salida };
-  return { accion: "ignorar", razon: "intermedia" };
+  return { accion: "ignorar", razon: fechaHora > salida.fechaHora ? "salida_fija" : "intermedia" };
 }
 
 /** Hora del servidor en la zona de Lima (nunca la del equipo). */

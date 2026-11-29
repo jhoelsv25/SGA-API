@@ -1,26 +1,8 @@
-export const GRADOS_INSTRUCCION = [
-  "sin_estudios",
-  "primaria",
-  "secundaria",
-  "tecnica",
-  "universitaria",
-  "posgrado",
-] as const;
-export type GradoInstruccion = (typeof GRADOS_INSTRUCCION)[number];
+/** Los valores están en la tabla del sistema `grado_instruccion` (RF-026). */
+export type GradoInstruccion = string;
 
-export const PARENTESCOS = [
-  "padre",
-  "madre",
-  "abuelo",
-  "abuela",
-  "hermano",
-  "hermana",
-  "tio",
-  "tia",
-  "tutor_legal",
-  "otro",
-] as const;
-export type Parentesco = (typeof PARENTESCOS)[number];
+/** Los valores están en la tabla del sistema `parentesco` (RF-026). */
+export type Parentesco = string;
 
 export const APODERADO_MESSAGES = {
   SEGUNDO_PRINCIPAL: "El estudiante ya tiene un apoderado principal. Se cambiará al nuevo.",

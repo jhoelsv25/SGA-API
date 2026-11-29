@@ -1,3 +1,4 @@
+import { catalogosFake } from "../../helpers/catalogos.fake";
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import {
   MENSAJES_PLANIFICACION,
@@ -40,6 +41,8 @@ const fila = (p: Record<string, unknown> = {}) => ({
   proposito: "Explora juegos",
   evidencia: "Ficha",
   criterios: ["c1"],
+  criteriosDescripcion: ["d1"],
+  finalidad: null,
   instrumentoCodigo: null,
   competenciasTransversales: [],
   enfoques: [],
@@ -106,6 +109,7 @@ function armar() {
     repo as never,
     audit as never,
     institucion as never,
+    catalogosFake(),
   );
   const supervision = new SupervisionPlanificacionService(
     repo as never,
@@ -264,9 +268,10 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
       bloque,
       { ...bloque, horarioId: "h-2", cursoSeccionId: "cs-2", seccionNombre: "B", diaSemana: 2 },
     ]);
-    repo.opciones.mockResolvedValue([{ codigo: "lc", nombre: "Lista de cotejo" }]);
+    // El anexo depende del código: el nombre se puede cambiar en las tablas del sistema (RF-026)
+    repo.opciones.mockResolvedValue([{ codigo: "lista_de_cotejo", nombre: "Lista de cotejo" }]);
     repo.planificacion.mockResolvedValue(
-      fila({ instrumentoCodigo: "lc", seccionesAdicionales: ["cs-2"] }),
+      fila({ instrumentoCodigo: "lista_de_cotejo", seccionesAdicionales: ["cs-2"] }),
     );
     repo.estudiantesDeCursosSeccion.mockResolvedValue([
       { cursoSeccionId: "cs-2", nombre: "Quispe, Ana" },
@@ -343,6 +348,21 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
     });
   });
 
+  it("RF-024 V3: la copia conserva la finalidad y la descripción de los indicadores", async () => {
+    const { service, repo } = armar();
+    repo.planificacion.mockResolvedValue(fila({ finalidad: "Para verificar el informe" }));
+    await service.copiar(
+      "pl-1",
+      { destinos: [{ horarioId: "h-1", fecha: "2027-03-25" }] },
+      actorDocente,
+    );
+    expect((repo.guardar.mock.calls[0] as [DatosGuardarPlanificacion])[0]).toMatchObject({
+      criterios: ["c1"],
+      criteriosDescripcion: ["d1"],
+      finalidad: "Para verificar el informe",
+    });
+  });
+
   it("al firmar, la planificación del bloque pasa a ejecutada y queda ligada a la sesión", async () => {
     const { service, repo } = armar();
     repo.sesion.mockResolvedValue({ id: "s-1", horarioId: "h-1", fecha: "2027-03-18" });
@@ -372,6 +392,15 @@ describe("RF-024 V1: supervisión (solo ver, comentar y horas reales)", () => {
     const { supervision, noti } = armar();
     noti.enviar.mockRejectedValue(new Error("cola caída"));
     await expect(supervision.comentar("pl-1", "ok", supervisor)).resolves.toBeDefined();
+  });
+
+  it("OBS-21: ve el documento sin ser el autor", async () => {
+    const { supervision, service } = armar();
+    const armado = jest
+      .spyOn(service, "armarDocumento")
+      .mockResolvedValue({ titulo: "x" } as never);
+    await expect(supervision.documento("pl-1")).resolves.toEqual({ titulo: "x" });
+    expect(armado).toHaveBeenCalled();
   });
 
   it("nadie comenta su propia planificación", async () => {

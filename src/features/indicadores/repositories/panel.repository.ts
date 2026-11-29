@@ -10,10 +10,15 @@ import {
   sesionesClase,
 } from "@/core/database/schema";
 import type { IPanelRepository } from "../interfaces/panel.repository.interface";
+import { buscarAnioEnCurso } from "./anio-en-curso";
 
 @Injectable()
 export class PanelRepository implements IPanelRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  anioEnCurso(): Promise<string | null> {
+    return buscarAnioEnCurso(this.db);
+  }
 
   async contarEstudiantesMatriculadosActivos(anioAcademicoId: string): Promise<number> {
     const [resultado] = await this.db
