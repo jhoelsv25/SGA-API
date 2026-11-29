@@ -38,8 +38,8 @@ FROM base AS runner
 
 ENV NODE_ENV=production
 
-# Instalar netcat-openbsd para el script de espera de PostgreSQL
-RUN apk add --no-cache netcat-openbsd
+# Instalar netcat-openbsd (espera de PostgreSQL) y su-exec (ejecución como usuario no-root node)
+RUN apk add --no-cache netcat-openbsd su-exec
 
 # Copiar dependencias una sola vez hacia la imagen final
 COPY --from=dependencies /app/node_modules ./node_modules
@@ -54,7 +54,9 @@ COPY --from=builder /app/src/core/database/procedures ./src/core/database/proced
 COPY --from=builder /app/src/core/database/apply-procedures.ts ./src/core/database/apply-procedures.ts
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh && mkdir -p /app/uploads
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh && \
+    mkdir -p /app/uploads /app/logs && \
+    chown -R node:node /app/uploads /app/logs
 
 EXPOSE 3000
 
