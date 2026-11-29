@@ -15,16 +15,22 @@ done
 
 echo "✅ [SGA-API] PostgreSQL está listo."
 
+# Asegurar permisos de volúmenes persistentes antes de bajar privilegios a usuario no-root (node)
+if [ "$(id -u)" = "0" ]; then
+  mkdir -p /app/uploads /app/logs
+  chown -R node:node /app/uploads /app/logs
+fi
+
 echo "=== [SGA-API] Ejecutando migraciones Drizzle... ==="
-pnpm db:migrate || {
+su-exec node pnpm db:migrate || {
   echo "⚠️ Error al ejecutar migraciones (o ya estaban al día). Continuando..."
 }
 
 echo "=== [SGA-API] Aplicando procedimientos almacenados y funciones SQL... ==="
-pnpm db:procedures || {
+su-exec node pnpm db:procedures || {
   echo "⚠️ Advertencia al aplicar procedimientos. Continuando..."
 }
 
-echo "=== [SGA-API] Iniciando NestJS en producción... ==="
-exec "$@"
+echo "=== [SGA-API] Iniciando NestJS en producción (usuario node)... ==="
+exec su-exec node "$@"
 
