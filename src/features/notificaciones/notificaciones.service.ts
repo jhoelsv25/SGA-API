@@ -1,7 +1,7 @@
 import { InjectQueue } from "@nestjs/bullmq";
 import { Injectable, Logger, NotFoundException, Optional } from "@nestjs/common";
 import { Queue } from "bullmq";
-import { QUEUES } from "../../core/queues/queues.constants";
+import { QUEUES, RETENCION_FALLIDOS_DEFECTO } from "../../core/queues/queues.constants";
 import { NotificacionesRepository } from "./repositories";
 
 import type { EnviarNotificacionParams } from "./interfaces";
@@ -46,7 +46,7 @@ export class NotificacionesService {
             delay: 1000,
           },
           removeOnComplete: true,
-          removeOnFail: false,
+          removeOnFail: RETENCION_FALLIDOS_DEFECTO,
         });
         return;
       } catch (queueError) {

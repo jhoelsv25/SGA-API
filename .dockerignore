@@ -12,5 +12,12 @@ TAREAS
 !.env.example
 test
 coverage
+docs
+logs
 uploads/*
+AGENTS.md
+CLAUDE.md
+README.md
+bun.lock
+package-lock.json
 

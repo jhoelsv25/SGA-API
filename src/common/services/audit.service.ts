@@ -3,7 +3,7 @@ import { Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import { Queue } from "bullmq";
 import { Database, DRIZZLE } from "../../core/database";
 import { bitacoraAuditoria } from "../../core/database/schema";
-import { QUEUES } from "../../core/queues/queues.constants";
+import { QUEUES, RETENCION_FALLIDOS_DEFECTO } from "../../core/queues/queues.constants";
 
 export type AuditAction = "crear" | "actualizar" | "eliminar" | "iniciar_sesion" | "cerrar_sesion";
 
@@ -38,7 +38,7 @@ export class AuditService {
             delay: 1000,
           },
           removeOnComplete: true,
-          removeOnFail: false,
+          removeOnFail: RETENCION_FALLIDOS_DEFECTO,
         });
         return;
       } catch (queueError) {

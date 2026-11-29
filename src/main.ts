@@ -85,6 +85,9 @@ async function bootstrap() {
     setupSwagger(app);
   }
 
+  // Habilitar apagado limpio (OnModuleDestroy) para cerrar conexiones de PostgreSQL, Redis y BullMQ
+  app.enableShutdownHooks();
+
   const port = configService.get<number>("PORT", 3000);
   await app.listen(port);
 }
