@@ -1,4 +1,4 @@
-import { BadGatewayException, Injectable } from "@nestjs/common";
+import { BadGatewayException, GatewayTimeoutException, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createGateway, generateText, jsonSchema, JSONSchema7, Output } from "ai";
 import { IA_DEFAULTS } from "../constants";
@@ -10,7 +10,7 @@ import {
   SolicitudTextoIa,
   UsoTokensIa,
 } from "../interfaces";
-import { obtenerConfigIa } from "../utils";
+import { crearExcepcionAmigableIa, obtenerConfigIa } from "../utils";
 
 /**
  * Adaptador unificado usando Vercel AI SDK (`ai`) + Vercel AI Gateway.
@@ -20,6 +20,7 @@ import { obtenerConfigIa } from "../utils";
 @Injectable()
 export class ProveedorVercelGateway implements ProveedorIa {
   readonly nombre = IA_DEFAULTS.NOMBRE_PROVEEDOR;
+  private readonly logger = new Logger(ProveedorVercelGateway.name);
 
   private readonly apiKey: string;
   private readonly modeloPorDefecto: string;
@@ -120,8 +121,9 @@ export class ProveedorVercelGateway implements ProveedorIa {
     };
   }
 
-  private envolverError(error: unknown): BadGatewayException {
+  private envolverError(error: unknown): BadGatewayException | GatewayTimeoutException {
     const mensaje = error instanceof Error ? error.message : "Error desconocido en AI Gateway";
-    return new BadGatewayException(`Error al consultar Vercel AI Gateway: ${mensaje}`);
+    this.logger.error(`Error en Vercel AI Gateway: ${mensaje}`);
+    return crearExcepcionAmigableIa(mensaje);
   }
 }

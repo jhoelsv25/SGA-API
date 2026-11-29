@@ -8,6 +8,7 @@ import { CatalogoCurricularAltasService } from "./services/catalogo-curricular-a
 import { CatalogoCurricularController } from "./controllers/catalogo-curricular.controller";
 import { CatalogoCurricularService } from "./services/catalogo-curricular.service";
 import { PlanificacionSesionesController } from "./controllers/planificacion-sesiones.controller";
+import { PlanificacionIaService } from "./services/planificacion-ia.service";
 import { PlanificacionSesionesService } from "./services/planificacion-sesiones.service";
 import { CatalogoCurricularAltasRepository, PlanificacionSesionesRepository } from "./repositories";
 import { SupervisionPlanificacionController } from "./controllers/supervision-planificacion.controller";
@@ -27,6 +28,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     CatalogoCurricularService,
     CatalogoCurricularAltasRepository,
     CatalogoCurricularAltasService,
+    PlanificacionIaService,
     PlanificacionSesionesService,
     SupervisionPlanificacionService,
     AuditService,
