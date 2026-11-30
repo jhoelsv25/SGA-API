@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Controller,
   Delete,
@@ -10,14 +11,13 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { Roles } from "../../common/decorators";
 import { AuditService } from "./audit.service";
 import { AuditDetailResponseDto, PaginatedAuditResponseDto } from "./dto/audit-response.dto";
 import { QueryAuditDto } from "./dto/query-audit.dto";
 
 @ApiTags("Seguridad - Bitácora de Auditoría")
 @ApiBearerAuth()
-@Roles("Administrador")
+@Permiso("permiso.auditoria.consultar")
 @Controller("audit")
 export class AuditController {
   constructor(private readonly auditService: AuditService) {}

@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_ESTUDIANTES } from "../../common/constants/menu-rutas.constants";
 import {
@@ -18,7 +19,7 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { Throttle } from "@nestjs/throttler";
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { DarBajaFichaActualDto } from "../personas/dto/baja-ficha.dto";
 import { EstudiantesService } from "./estudiantes.service";
@@ -40,7 +41,7 @@ export class EstudiantesController {
   constructor(private readonly estudiantesService: EstudiantesService) {}
 
   @Get()
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.estudiantes.consultar")
   @ApiOperation({
     summary: "Listar estudiantes con paginación por cursor y filtros",
   })
@@ -50,7 +51,7 @@ export class EstudiantesController {
   }
 
   @Get("resumen")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.estudiantes.consultar")
   @ApiOperation({
     summary: "Resumen de totales del padrón de estudiantes por estado",
   })
@@ -59,7 +60,7 @@ export class EstudiantesController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.estudiantes.consultar")
   @ApiOperation({ summary: "Obtener detalle completo de un estudiante por ID" })
   @ApiResponse({ status: 200, type: EstudianteResponseDto })
   @ApiResponse({ status: 404, description: "Estudiante no encontrado" })
@@ -68,7 +69,7 @@ export class EstudiantesController {
   }
 
   @Post("ocr-documento")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.estudiantes.editar")
   @HttpCode(HttpStatus.OK)
   @Throttle({ long: { limit: 10, ttl: 60000 } })
   @UseInterceptors(FileInterceptor("archivo", { limits: { fileSize: 10 * 1024 * 1024 } }))
@@ -86,7 +87,7 @@ export class EstudiantesController {
   }
 
   @Post()
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.estudiantes.editar")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
@@ -104,7 +105,7 @@ export class EstudiantesController {
   }
 
   @Patch(":id")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.estudiantes.editar")
   @ApiOperation({ summary: "Actualizar datos de la ficha médica o escolar del estudiante" })
   @ApiResponse({ status: 200, type: EstudianteResponseDto })
   @ApiResponse({ status: 400, description: "Datos inválidos" })
@@ -119,7 +120,7 @@ export class EstudiantesController {
   }
 
   @Delete(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.estudiantes.eliminar")
   @ApiOperation({ summary: "Eliminar lógicamente la ficha del estudiante" })
   @ApiResponse({ status: 200, description: "Estudiante eliminado correctamente" })
   @ApiResponse({ status: 404, description: "Estudiante no encontrado" })
@@ -133,7 +134,7 @@ export class EstudiantesController {
 
   @Post(":id/baja")
   @HttpCode(HttpStatus.OK)
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.estudiantes.editar")
   @ApiOperation({
     summary: "Dar de baja la ficha del estudiante (retirado). Se bloquea si tiene matrícula activa",
   })
@@ -151,7 +152,7 @@ export class EstudiantesController {
 
   @Post(":id/reactivar")
   @HttpCode(HttpStatus.OK)
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.estudiantes.editar")
   @ApiOperation({
     summary: "Reactivar un estudiante retirado o trasladado (sin ficha de docente vigente)",
   })

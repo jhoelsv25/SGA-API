@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_APODERADOS } from "../../common/constants/menu-rutas.constants";
 import {
@@ -14,7 +15,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { ApoderadosService } from "./apoderados.service";
 import {
@@ -37,7 +38,7 @@ export class ApoderadosController {
   constructor(private readonly apoderadosService: ApoderadosService) {}
 
   @Get()
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.apoderados.consultar")
   @ApiOperation({
     summary: "Listar apoderados con paginación por cursor y filtros",
   })
@@ -47,7 +48,7 @@ export class ApoderadosController {
   }
 
   @Get("resumen")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.apoderados.consultar")
   @ApiOperation({
     summary: "Resumen de totales del padrón de apoderados",
   })
@@ -56,7 +57,7 @@ export class ApoderadosController {
   }
 
   @Get("mis-estudiantes")
-  @Roles("Apoderado")
+  @Permiso("permiso.apoderados.mis_estudiantes")
   @ApiOperation({
     summary: "Listar los estudiantes vinculados al apoderado autenticado",
   })
@@ -68,7 +69,7 @@ export class ApoderadosController {
   }
 
   @Get("estudiante/:estudianteId")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria", "Docente")
+  @Permiso("permiso.apoderados.de_estudiante")
   @ApiOperation({ summary: "Listar apoderados vinculados a un estudiante específico" })
   @ApiResponse({ status: 200, type: [ApoderadoResponseDto] })
   async findByEstudianteId(
@@ -78,7 +79,7 @@ export class ApoderadosController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.apoderados.consultar")
   @ApiOperation({ summary: "Obtener detalle completo de un apoderado por ID" })
   @ApiResponse({ status: 200, type: ApoderadoResponseDto })
   @ApiResponse({ status: 404, description: "Apoderado no encontrado" })
@@ -87,7 +88,7 @@ export class ApoderadosController {
   }
 
   @Post()
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.apoderados.editar")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary:
@@ -104,7 +105,7 @@ export class ApoderadosController {
   }
 
   @Patch(":id")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.apoderados.editar")
   @ApiOperation({ summary: "Actualizar datos laborales o de instrucción del apoderado" })
   @ApiResponse({ status: 200, type: ApoderadoResponseDto })
   @ApiResponse({ status: 404, description: "Apoderado no encontrado" })
@@ -118,7 +119,7 @@ export class ApoderadosController {
   }
 
   @Delete(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.apoderados.eliminar")
   @ApiOperation({ summary: "Dar de baja una ficha de apoderado (soft delete)" })
   @ApiResponse({ status: 200, description: "Apoderado eliminado correctamente" })
   @ApiResponse({ status: 404, description: "Apoderado no encontrado" })
@@ -131,7 +132,7 @@ export class ApoderadosController {
   }
 
   @Post("vincular")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.apoderados.editar")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Vincular o actualizar parentesco entre un estudiante y apoderado" })
   @ApiResponse({ status: 200, type: VinculoFamiliarResponseDto })
@@ -144,7 +145,7 @@ export class ApoderadosController {
   }
 
   @Delete("desvincular/:estudianteId/:apoderadoId")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.apoderados.editar")
   @ApiOperation({ summary: "Desvincular a un apoderado de un estudiante" })
   @ApiResponse({ status: 200, description: "Vínculo familiar retirado correctamente" })
   @ApiResponse({ status: 404, description: "Vínculo no encontrado" })

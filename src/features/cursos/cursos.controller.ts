@@ -1,8 +1,9 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_CURRICULO } from "../../common/constants/menu-rutas.constants";
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { CreateCursoDto, CursoResponseDto, FilterCursoDto, UpdateCursoDto } from "./dto";
 import { CursosService } from "./cursos.service";
@@ -15,7 +16,7 @@ export class CursosController {
   constructor(private readonly service: CursosService) {}
 
   @Get()
-  @Roles("Administrador", "Director", "Coordinador", "Subdirector", "Secretaria", "Docente")
+  @Permiso("permiso.cursos.consultar")
   @ApiOperation({ summary: "Listar catálogo de cursos (con filtros de estado, área y búsqueda)" })
   @ApiResponse({
     status: 200,
@@ -27,7 +28,7 @@ export class CursosController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Director", "Coordinador", "Subdirector", "Secretaria", "Docente")
+  @Permiso("permiso.cursos.consultar")
   @ApiOperation({ summary: "Obtener detalle de un curso por ID" })
   @ApiParam({ name: "id", description: "UUID del curso" })
   @ApiResponse({
@@ -40,7 +41,7 @@ export class CursosController {
   }
 
   @Post()
-  @Roles("Administrador")
+  @Permiso("permiso.cursos.administrar")
   @ApiOperation({ summary: "Registrar una nueva asignatura en el catálogo (Solo Administrador)" })
   @ApiResponse({
     status: 201,
@@ -56,7 +57,7 @@ export class CursosController {
   }
 
   @Patch(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.cursos.administrar")
   @ApiOperation({ summary: "Modificar datos de un curso (Solo Administrador)" })
   @ApiParam({ name: "id", description: "UUID del curso" })
   @ApiResponse({
@@ -74,7 +75,7 @@ export class CursosController {
   }
 
   @Patch(":id/desactivar")
-  @Roles("Administrador")
+  @Permiso("permiso.cursos.administrar")
   @ApiOperation({
     summary: "Desactivar un curso del catálogo si no está en uso (Solo Administrador)",
   })
@@ -93,7 +94,7 @@ export class CursosController {
   }
 
   @Patch(":id/reactivar")
-  @Roles("Administrador")
+  @Permiso("permiso.cursos.administrar")
   @ApiOperation({ summary: "Reactivar un curso inactivo en el catálogo (Solo Administrador)" })
   @ApiParam({ name: "id", description: "UUID del curso" })
   @ApiResponse({

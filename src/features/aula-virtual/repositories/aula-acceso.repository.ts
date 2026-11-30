@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   aniosAcademicos,
@@ -32,6 +33,8 @@ import { estadoParaModificarSql } from "../../cierre-bimestre/cierre-bimestre.sq
  * Repositorio especializado en contexto de cursos, períodos, variables de sistema
  * y verificación de permisos de acceso (docente, estudiante, apoderado y directivos).
  */
+const hijo = alias(personas, "hijo");
+
 @Injectable()
 export class AulaAccesoRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
@@ -216,10 +219,13 @@ export class AulaAccesoRepository {
         areaCurricular: cursos.areaCurricular,
         gradoNombre: grados.nombre,
         totalEstudiantes: totalEstudiantesSeccionSql,
+        estudianteId: estudiantes.id,
+        estudianteNombre: sql<string>`concat(${hijo.apellidoPaterno}, ' ', ${hijo.apellidoMaterno}, ', ', ${hijo.nombres})`,
       })
       .from(estudianteApoderados)
       .innerJoin(apoderados, eq(apoderados.id, estudianteApoderados.apoderadoId))
       .innerJoin(estudiantes, eq(estudiantes.id, estudianteApoderados.estudianteId))
+      .innerJoin(hijo, eq(hijo.id, estudiantes.personaId))
       .innerJoin(matriculas, eq(matriculas.estudianteId, estudiantes.id))
       .innerJoin(secciones, eq(secciones.id, matriculas.seccionId))
       .innerJoin(grados, eq(grados.id, secciones.gradoId))
@@ -235,12 +241,14 @@ export class AulaAccesoRepository {
       )
       .orderBy(asc(grados.numero), asc(secciones.nombre), asc(cursos.nombre));
 
-    const vistos = new Set<string>();
-    return filas.filter((f) => {
-      if (vistos.has(f.cursoSeccionId)) return false;
-      vistos.add(f.cursoSeccionId);
-      return true;
-    });
+    // Hermanos en la misma sección comparten el curso: sale una vez, con ambos
+    const porCurso = new Map<string, CursoAulaResumen>();
+    for (const { estudianteId, estudianteNombre, ...fila } of filas) {
+      const curso = porCurso.get(fila.cursoSeccionId) ?? { ...fila, hijos: [] };
+      curso.hijos?.push({ estudianteId, nombreCompleto: estudianteNombre });
+      porCurso.set(fila.cursoSeccionId, curso);
+    }
+    return [...porCurso.values()];
   }
 
   async apoderadoTieneHijoEnSeccion(

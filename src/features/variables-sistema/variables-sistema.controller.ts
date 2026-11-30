@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Get, Param, Patch, Put, Query } from "@nestjs/common";
 import {
   ApiBearerAuth,
@@ -19,7 +20,7 @@ export class VariablesSistemaController {
   constructor(private readonly service: VariablesSistemaService) {}
 
   @Get()
-  @Roles("Administrador", "Director", "Soporte TI")
+  @Permiso("permiso.variables.consultar")
   @ApiOperation({ summary: "Listar variables de configuración vigentes del sistema" })
   @ApiQuery({ name: "modulo", required: false, description: "Filtrar por módulo específico" })
   @ApiResponse({
@@ -32,7 +33,7 @@ export class VariablesSistemaController {
   }
 
   @Get(":codigo")
-  @Roles("Administrador", "Director", "Soporte TI")
+  @Permiso("permiso.variables.consultar")
   @ApiOperation({ summary: "Consultar valor vigente de una variable de configuración" })
   @ApiParam({ name: "codigo", example: "sesion.tolerancia_ingreso_min" })
   @ApiResponse({
@@ -45,7 +46,7 @@ export class VariablesSistemaController {
   }
 
   @Get(":codigo/historial")
-  @Roles("Administrador", "Director", "Soporte TI")
+  @Permiso("permiso.variables.consultar")
   @ApiOperation({ summary: "Consultar historial de versiones de una variable" })
   @ApiParam({ name: "codigo", example: "sesion.tolerancia_ingreso_min" })
   @ApiResponse({

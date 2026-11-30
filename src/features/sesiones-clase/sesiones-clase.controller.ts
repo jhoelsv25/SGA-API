@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -32,7 +33,6 @@ import {
   CurrentUser,
   MenuAccess,
   Public,
-  Roles,
 } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import {
@@ -159,7 +159,7 @@ export class SesionesClaseController {
   @Get("sin-salida")
   @ApiBearerAuth()
   @MenuAccess(MENU_SESIONES_HOY)
-  @Roles(...ROLES_REGISTRAN_SALIDA_REAL)
+  @Permiso("permiso.sesiones.salida_real")
   @ApiOperation({ summary: "Sesiones que quedaron sin firma de salida" })
   @ApiResponse({ status: 200, type: [SesionResponseDto] })
   async sesionesSinSalida(): Promise<SesionResponseDto[]> {
@@ -169,7 +169,7 @@ export class SesionesClaseController {
   @Patch(":id/salida-real")
   @ApiBearerAuth()
   @MenuAccess(MENU_SESIONES_HOY)
-  @Roles(...ROLES_REGISTRAN_SALIDA_REAL)
+  @Permiso("permiso.sesiones.salida_real")
   @ApiOperation({ summary: "Registrar con sustento la hora real de una salida sin firma" })
   @ApiResponse({ status: 200, type: FirmaSesionResponseDto })
   async registrarSalidaReal(
@@ -242,7 +242,7 @@ export class SesionesClaseController {
   @Patch(":id/justificacion/aprobar")
   @ApiBearerAuth()
   @MenuAccess(MENU_JUSTIFICACIONES_SESION)
-  @Roles(...ROLES_RESUELVEN_JUSTIFICACION)
+  @Permiso("permiso.sesiones.resolver_justificacion")
   @ApiOperation({ summary: "Aprobar la justificación de una sesión no cumplida" })
   @ApiResponse({ status: 200, type: MensajeSesionResponseDto })
   async aprobarJustificacion(
@@ -257,7 +257,7 @@ export class SesionesClaseController {
   @Patch(":id/justificacion/rechazar")
   @ApiBearerAuth()
   @MenuAccess(MENU_JUSTIFICACIONES_SESION)
-  @Roles(...ROLES_RESUELVEN_JUSTIFICACION)
+  @Permiso("permiso.sesiones.resolver_justificacion")
   @ApiOperation({ summary: "Rechazar la justificación con un comentario" })
   @ApiResponse({ status: 200, type: MensajeSesionResponseDto })
   async rechazarJustificacion(
@@ -272,7 +272,7 @@ export class SesionesClaseController {
   // --- Docente
 
   @Get("mi-jornada-hoy")
-  @Roles("Docente")
+  @Permiso("permiso.sesiones.firmar")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Sesiones de hoy del docente autenticado para firma rápida en header" })
   @ApiResponse({ status: 200, type: MiJornadaHoyResponseDto })
@@ -282,7 +282,7 @@ export class SesionesClaseController {
 
   @Post(":id/ingreso")
   @HttpCode(200)
-  @Roles("Docente")
+  @Permiso("permiso.sesiones.firmar")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Firmar ingreso de una sesión desde la web del docente" })
   @ApiResponse({ status: 200, type: FirmaSesionResponseDto })
@@ -297,7 +297,7 @@ export class SesionesClaseController {
 
   @Post(":id/sugerir-tema")
   @HttpCode(200)
-  @Roles("Docente")
+  @Permiso("permiso.sesiones.firmar")
   @Throttle({ long: { limit: 10, ttl: 60000 } })
   @ApiBearerAuth()
   @ApiOperation({ summary: "Sugerir o pulir el tema de la sesión con IA" })
@@ -312,7 +312,7 @@ export class SesionesClaseController {
 
   @Post(":id/salida")
   @HttpCode(200)
-  @Roles("Docente")
+  @Permiso("permiso.sesiones.firmar")
   @ApiBearerAuth()
   @ApiOperation({ summary: "Firmar salida de una sesión desde la web del docente" })
   @ApiResponse({ status: 200, type: FirmaSesionResponseDto })

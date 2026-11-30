@@ -1,8 +1,9 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_CURRICULO } from "../../common/constants/menu-rutas.constants";
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import {
   AddCursoPlanDto,
@@ -20,7 +21,7 @@ export class PlanEstudiosController {
   constructor(private readonly service: PlanEstudiosService) {}
 
   @Get(":gradoId")
-  @Roles("Administrador", "Director", "Coordinador", "Subdirector", "Secretaria", "Docente")
+  @Permiso("permiso.plan_estudios.consultar")
   @ApiOperation({ summary: "Obtener el plan de estudios y total de horas semanales de un grado" })
   @ApiParam({ name: "gradoId", description: "UUID del grado" })
   @ApiResponse({
@@ -35,7 +36,7 @@ export class PlanEstudiosController {
   }
 
   @Post(":gradoId")
-  @Roles("Administrador")
+  @Permiso("permiso.plan_estudios.administrar")
   @ApiOperation({ summary: "Agregar una asignatura con horas semanales al plan del grado" })
   @ApiParam({ name: "gradoId", description: "UUID del grado" })
   @ApiResponse({
@@ -53,7 +54,7 @@ export class PlanEstudiosController {
   }
 
   @Patch(":id/horas")
-  @Roles("Administrador")
+  @Permiso("permiso.plan_estudios.administrar")
   @ApiOperation({ summary: "Actualizar las horas semanales de una asignatura en el plan" })
   @ApiParam({ name: "id", description: "UUID del registro de plan de estudios" })
   @ApiResponse({
@@ -71,7 +72,7 @@ export class PlanEstudiosController {
   }
 
   @Delete(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.plan_estudios.administrar")
   @ApiOperation({
     summary:
       "Quitar una asignatura del plan si no tiene carga académica en el grado (Solo Administrador)",
@@ -90,7 +91,7 @@ export class PlanEstudiosController {
   }
 
   @Post(":destinoGradoId/copiar-de/:origenGradoId")
-  @Roles("Administrador")
+  @Permiso("permiso.plan_estudios.administrar")
   @ApiOperation({ summary: "Copiar el plan de estudios de un grado origen a un grado destino" })
   @ApiParam({ name: "destinoGradoId", description: "UUID del grado que recibirá las asignaturas" })
   @ApiParam({ name: "origenGradoId", description: "UUID del grado fuente a copiar" })

@@ -18,19 +18,3 @@ export const CREDENCIAL_MESSAGES = {
     "No quedan códigos libres con esa cantidad de cifras. Use códigos de 4 cifras en las variables.",
   SIN_ACCESO: "No tiene permiso para ver la credencial de otra persona.",
 } as const;
-
-/** Roles que emiten carnés: ven los de cualquier persona y los descargan por lote. */
-export const ROLES_EMISION_CARNES = [
-  "Administrador",
-  "Secretaria",
-  "Director",
-  "Subdirector",
-] as const;
-
-/** RF-007 V7: pantalla «Accesos y credenciales». */
-export const ROLES_ACCESOS = ["Administrador", "Soporte TI"] as const;
-
-export const ROLES_REEMISION = ["Administrador", "Secretaria", "Soporte TI"] as const;
-
-/** RF-007: solo TI cambia el PIN de marcación; nadie cambia el suyo desde su cuenta. */
-export const ROLES_CAMBIO_PIN = ["Soporte TI"] as const;

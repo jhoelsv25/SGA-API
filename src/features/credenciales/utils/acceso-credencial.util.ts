@@ -1,6 +1,7 @@
 import { ForbiddenException } from "@nestjs/common";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
-import { CREDENCIAL_MESSAGES, ROLES_EMISION_CARNES, ROLES_REEMISION } from "../constants";
+import { tienePermiso } from "../../../common/permisos/permisos.registro";
+import { CREDENCIAL_MESSAGES } from "../constants";
 
 /**
  * El carné lleva el código con el que se marca: lo ve su dueño o quien lo emite o restablece
@@ -11,7 +12,10 @@ export function exigirAccesoACredencial(
   personaId: string,
 ): void {
   const esPropia = usuario.personaId === personaId;
-  if (!esPropia && ![...ROLES_EMISION_CARNES, ...ROLES_REEMISION].includes(usuario.role as never)) {
+  const puedeEmitir =
+    tienePermiso("permiso.carnes.imprimir", usuario.role) ||
+    tienePermiso("permiso.carnes.reemitir", usuario.role);
+  if (!esPropia && !puedeEmitir) {
     throw new ForbiddenException(CREDENCIAL_MESSAGES.SIN_ACCESO);
   }
 }

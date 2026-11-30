@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -14,7 +15,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { ChangeUserRoleDto } from "./dto/change-user-role.dto";
 import { CreateUserDto } from "./dto/create-user.dto";
@@ -33,7 +34,7 @@ import { UsersService } from "./users.service";
 
 @ApiTags("Seguridad - Cuentas de Usuario")
 @ApiBearerAuth()
-@Roles("Administrador")
+@Permiso("permiso.usuarios.administrar")
 @Controller("users")
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -192,7 +193,7 @@ export class UsersController {
   }
 
   @Post(":id/reset-password")
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.usuarios.restablecer_clave")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

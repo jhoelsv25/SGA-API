@@ -1,12 +1,7 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import {
-  ClientInfo,
-  type ClientInfoData,
-  CurrentUser,
-  MenuAccess,
-  Roles,
-} from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser, MenuAccess } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { AutorizacionesBimestreService } from "./autorizaciones.service";
 import { MENU_AUTORIZACIONES_BIMESTRE, ROL_AUTORIZA_BIMESTRE } from "./constants";
@@ -26,7 +21,7 @@ export class AutorizacionesBimestreController {
   }
 
   @Post()
-  @Roles(ROL_AUTORIZA_BIMESTRE)
+  @Permiso("permiso.bimestre.autorizar")
   @ApiOperation({ summary: "Abrir un bimestre cerrado hasta una fecha (solo el Director)" })
   autorizar(
     @Body() dto: AutorizarBimestreDto,
@@ -37,7 +32,7 @@ export class AutorizacionesBimestreController {
   }
 
   @Patch(":id/revocar")
-  @Roles(ROL_AUTORIZA_BIMESTRE)
+  @Permiso("permiso.bimestre.autorizar")
   @ApiOperation({ summary: "Retirar una autorización antes de que venza (solo el Director)" })
   revocar(
     @Param("id", ParseUUIDPipe) id: string,

@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -15,7 +16,7 @@ import { ApiBearerAuth, ApiHeader, ApiOperation, ApiResponse, ApiTags } from "@n
 import { createReadStream } from "fs";
 import type { Response } from "express";
 import { HEADER_ANIO_ACADEMICO } from "../../common/anio-lectivo";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import { ApoderadoQueryDto as ApoderadoQuery } from "../apoderados/dto";
 import { DocenteQueryDto } from "../docentes/dto";
 import { EstudianteQueryDto } from "../estudiantes/dto";
@@ -63,7 +64,7 @@ export class ExportacionController {
 
   @Post("trabajos")
   @HttpCode(HttpStatus.ACCEPTED)
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({
     summary: "Encolar la generación asíncrona de un reporte Excel en BullMQ (reports-queue)",
   })
@@ -77,7 +78,7 @@ export class ExportacionController {
   }
 
   @Get("trabajos")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({ summary: "Listar trabajos de reportes recientes del usuario en cola BullMQ" })
   @ApiResponse({ status: 200, type: [TrabajoReporteResponseDto] })
   async listarTrabajos(
@@ -87,7 +88,7 @@ export class ExportacionController {
   }
 
   @Get("trabajos/:jobId")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({ summary: "Consultar estado y progreso de un trabajo de reporte" })
   @ApiResponse({ status: 200, type: TrabajoReporteResponseDto })
   async obtenerTrabajo(
@@ -98,7 +99,7 @@ export class ExportacionController {
   }
 
   @Get("trabajos/:jobId/descargar")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({ summary: "Descargar el archivo Excel generado por un trabajo completado" })
   async descargarTrabajo(
     @Param("jobId") jobId: string,
@@ -121,7 +122,7 @@ export class ExportacionController {
 
   @Delete("trabajos/:jobId")
   @HttpCode(HttpStatus.NO_CONTENT)
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({ summary: "Quitar un reporte finalizado de la lista de descargas recientes" })
   async eliminarTrabajo(
     @Param("jobId") jobId: string,
@@ -131,14 +132,14 @@ export class ExportacionController {
   }
 
   @Delete("trabajos")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({ summary: "Limpiar todos los reportes finalizados del usuario" })
   async limpiarTrabajos(@CurrentUser() user: AuthenticatedUser): Promise<{ eliminados: number }> {
     return this.reportesCola.limpiarTrabajosUsuario(user);
   }
 
   @Get("personas")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.exportar.padrones")
   @ApiOperation({ summary: "Exportar a Excel el padrón de personas con los filtros actuales" })
   async personas(
     @Query() q: PersonaQueryDto,
@@ -149,7 +150,7 @@ export class ExportacionController {
   }
 
   @Get("estudiantes")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.exportar.padrones")
   @ApiOperation({ summary: "Exportar a Excel los estudiantes con los filtros actuales" })
   async estudiantes(
     @Query() q: EstudianteQueryDto,
@@ -160,7 +161,7 @@ export class ExportacionController {
   }
 
   @Get("docentes")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.exportar.padrones")
   @ApiOperation({ summary: "Exportar a Excel los docentes con los filtros actuales" })
   async docentes(
     @Query() q: DocenteQueryDto,
@@ -171,7 +172,7 @@ export class ExportacionController {
   }
 
   @Get("apoderados")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.exportar.padrones")
   @ApiOperation({ summary: "Exportar a Excel los apoderados (una fila por estudiante vinculado)" })
   async apoderados(
     @Query() q: ApoderadoQuery,
@@ -182,7 +183,7 @@ export class ExportacionController {
   }
 
   @Get("usuarios")
-  @Roles("Administrador")
+  @Permiso("permiso.exportar.usuarios")
   @ApiOperation({ summary: "Exportar a Excel los usuarios del sistema con los filtros actuales" })
   async usuarios(
     @Query() q: UserQueryDto,
@@ -193,7 +194,7 @@ export class ExportacionController {
   }
 
   @Get("matriculas")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector")
+  @Permiso("permiso.exportar.matriculas")
   @ApiOperation({ summary: "Exportar a Excel la nómina de matrículas del año académico" })
   async matriculas(
     @Query() q: MatriculaQueryDto,
@@ -204,7 +205,7 @@ export class ExportacionController {
   }
 
   @Get("marcaciones")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar")
+  @Permiso("permiso.exportar.asistencia")
   @ApiOperation({
     summary: "Exportar a Excel el reporte de asistencia y marcaciones por período o fechas",
   })
@@ -217,7 +218,7 @@ export class ExportacionController {
   }
 
   @Get("libretas")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Docente")
+  @Permiso("permiso.exportar.libretas")
   @ApiOperation({
     summary: "Exportar a Excel el seguimiento y detalle de entrega de libretas SIAGIE por bimestre",
   })
@@ -230,7 +231,7 @@ export class ExportacionController {
   }
 
   @Get("asistencia-seccion")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar", "Docente")
+  @Permiso("permiso.exportar.trabajos")
   @ApiOperation({
     summary:
       "Exportar a Excel la asistencia consolidada (colegio + por curso) por sección, grado o todo el colegio",
@@ -244,7 +245,7 @@ export class ExportacionController {
   }
 
   @Get("asistencia-personal")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Auxiliar")
+  @Permiso("permiso.exportar.asistencia")
   @ApiOperation({
     summary:
       "Exportar a Excel la asistencia consolidada de docentes y personal administrativo (resumen + detalle)",
@@ -258,7 +259,7 @@ export class ExportacionController {
   }
 
   @Get("horarios")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector")
+  @Permiso("permiso.exportar.matriculas")
   @ApiOperation({
     summary:
       "Exportar a Excel todos los horarios escolares del año académico (o filtrados por grado/sección)",

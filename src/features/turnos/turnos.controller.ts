@@ -1,6 +1,7 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { CreateTurnoDto, TurnoResponseDto, UpdateTurnoDto } from "./dto";
 import { TurnosService } from "./turnos.service";
@@ -12,7 +13,7 @@ export class TurnosController {
   constructor(private readonly turnosService: TurnosService) {}
 
   @Get()
-  @Roles("Administrador", "Director")
+  @Permiso("permiso.turnos.consultar")
   @ApiOperation({ summary: "Listar turnos oficiales de marcación" })
   @ApiResponse({ status: 200, type: [TurnoResponseDto] })
   async findAll(): Promise<TurnoResponseDto[]> {
@@ -20,7 +21,7 @@ export class TurnosController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Director")
+  @Permiso("permiso.turnos.consultar")
   @ApiOperation({ summary: "Obtener detalle de un turno" })
   @ApiResponse({ status: 200, type: TurnoResponseDto })
   async findById(@Param("id", ParseUUIDPipe) id: string): Promise<TurnoResponseDto> {
@@ -28,7 +29,7 @@ export class TurnosController {
   }
 
   @Post()
-  @Roles("Administrador")
+  @Permiso("permiso.turnos.administrar")
   @ApiOperation({ summary: "Registrar turno para estudiantes, docentes o administrativos" })
   @ApiResponse({ status: 201, type: TurnoResponseDto })
   async create(
@@ -40,7 +41,7 @@ export class TurnosController {
   }
 
   @Put(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.turnos.administrar")
   @ApiOperation({ summary: "Modificar horarios y ventanas de un turno" })
   @ApiResponse({ status: 200, type: TurnoResponseDto })
   async update(
@@ -53,7 +54,7 @@ export class TurnosController {
   }
 
   @Patch(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.turnos.administrar")
   @ApiOperation({ summary: "Modificar parcialmente horarios y ventanas de un turno" })
   @ApiResponse({ status: 200, type: TurnoResponseDto })
   async patch(
@@ -66,7 +67,7 @@ export class TurnosController {
   }
 
   @Patch(":id/toggle-activo")
-  @Roles("Administrador")
+  @Permiso("permiso.turnos.administrar")
   @ApiOperation({ summary: "Activar o desactivar un turno" })
   @ApiResponse({ status: 200, type: TurnoResponseDto })
   async toggleActivo(

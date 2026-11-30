@@ -2,6 +2,7 @@ import { catalogosFake } from "../../helpers/catalogos.fake";
 import type { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { ROLES_KEY } from "@/common/decorators/roles.decorator";
+import { rolesExigidos } from "../../helpers/roles-exigidos";
 import { RolesGuard } from "@/common/guards/roles.guard";
 import type { RolMenusService } from "@/common/services/rol-menus.service";
 import type { AuditService } from "@/common/services/audit.service";
@@ -236,7 +237,7 @@ describe("RF-019 V2: notificaciones del seguimiento docente", () => {
     it.each(["aprobarJustificacion", "rechazarJustificacion"] as const)(
       "%s exige rol Subdirector (o Administrador)",
       async (metodo) => {
-        const roles = Reflect.getMetadata(ROLES_KEY, proto[metodo]) as string[];
+        const roles = rolesExigidos(proto[metodo]);
         expect(roles).toEqual(["Subdirector", "Administrador"]);
         expect(await guard.canActivate(contexto(proto[metodo], "Subdirector"))).toBe(true);
         expect(await guard.canActivate(contexto(proto[metodo], "Director"))).toBe(false);

@@ -1,6 +1,7 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { BiometricoService } from "./biometrico.service";
 import {
@@ -11,8 +12,6 @@ import {
   SincronizacionRelojResponseDto,
 } from "./dto";
 
-const ROLES_BIOMETRICO = ["Administrador", "Soporte TI", "Secretaria"] as const;
-
 @ApiTags("Biométrico (RF-022)")
 @Controller("biometrico")
 export class BiometricoController {
@@ -20,7 +19,7 @@ export class BiometricoController {
 
   @Get("personas/:personaId/codigo")
   @ApiBearerAuth()
-  @Roles(...ROLES_BIOMETRICO)
+  @Permiso("permiso.biometrico.codigos")
   @ApiOperation({ summary: "Consultar el código biométrico de una persona" })
   @ApiResponse({ status: 200, type: CodigoBiometricoResponseDto })
   async obtenerCodigo(
@@ -31,7 +30,7 @@ export class BiometricoController {
 
   @Put("personas/:personaId/codigo")
   @ApiBearerAuth()
-  @Roles(...ROLES_BIOMETRICO)
+  @Permiso("permiso.biometrico.codigos")
   @ApiOperation({ summary: "Asignar el código biométrico (ID del reloj) a una persona" })
   @ApiResponse({ status: 200, type: CodigoBiometricoResponseDto })
   async asignarCodigo(
@@ -45,7 +44,7 @@ export class BiometricoController {
 
   @Delete("personas/:personaId/codigo")
   @ApiBearerAuth()
-  @Roles(...ROLES_BIOMETRICO)
+  @Permiso("permiso.biometrico.codigos")
   @ApiOperation({ summary: "Quitar el código biométrico de una persona" })
   @ApiResponse({ status: 200, type: CodigoBiometricoResponseDto })
   async quitarCodigo(
@@ -58,7 +57,7 @@ export class BiometricoController {
 
   @Get("programacion")
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.biometrico.consultar")
   @ApiOperation({ summary: "Horas en que el programa del reloj debe sincronizar" })
   @ApiResponse({ status: 200, type: ProgramacionResponseDto })
   async obtenerProgramacion(): Promise<ProgramacionResponseDto> {
@@ -67,7 +66,7 @@ export class BiometricoController {
 
   @Put("programacion")
   @ApiBearerAuth()
-  @Roles("Administrador")
+  @Permiso("permiso.biometrico.programar")
   @ApiOperation({ summary: "Guardar las horas de sincronización (reemplaza la lista completa)" })
   @ApiResponse({ status: 200, type: ProgramacionResponseDto })
   async guardarProgramacion(
@@ -80,7 +79,7 @@ export class BiometricoController {
 
   @Get("sincronizaciones")
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.biometrico.consultar")
   @ApiOperation({ summary: "Última sincronización de cada reloj" })
   @ApiResponse({ status: 200, type: [SincronizacionRelojResponseDto] })
   async listarSincronizaciones(): Promise<SincronizacionRelojResponseDto[]> {

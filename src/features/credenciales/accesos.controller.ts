@@ -1,13 +1,12 @@
+import { Permiso } from "../../common/permisos";
 import { Controller, Get, Param, ParseUUIDPipe, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
-import { Roles } from "../../common/decorators/roles.decorator";
 import { AccesosService } from "./accesos.service";
-import { ROLES_ACCESOS } from "./constants";
 import { BuscarAccesosDto } from "./dto";
 
 @ApiTags("Comunidad - Accesos y credenciales (RF-007)")
 @ApiBearerAuth()
-@Roles(...ROLES_ACCESOS)
+@Permiso("permiso.accesos.consultar")
 @Controller("accesos")
 export class AccesosController {
   constructor(private readonly service: AccesosService) {}

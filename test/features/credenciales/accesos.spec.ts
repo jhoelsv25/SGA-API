@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { ROLES_KEY } from "@/common/decorators/roles.decorator";
+import { rolesExigidos } from "../../helpers/roles-exigidos";
 import { AccesosController } from "@/features/credenciales/accesos.controller";
 import { AccesosService } from "@/features/credenciales/accesos.service";
 import { CredencialesController } from "@/features/credenciales/credenciales.controller";
@@ -63,7 +63,7 @@ describe("RF-007 V7: accesos y credenciales", () => {
   });
 
   it("limita cada acción a los roles acordados", () => {
-    const roles = (objetivo: object) => Reflect.getMetadata(ROLES_KEY, objetivo) as string[];
+    const roles = rolesExigidos;
     const metodos = (clase: object) => clase as Record<string, object>;
     expect(roles(AccesosController)).toEqual(["Administrador", "Soporte TI"]);
     expect(roles(metodos(CredencialesController.prototype).reemitir)).toEqual([

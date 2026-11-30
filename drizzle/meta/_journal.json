@@ -372,6 +372,20 @@
       "when": 1796040000000,
       "tag": "0053_rf024_titulo_mapa_visual",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796126400000,
+      "tag": "0054_permisos_por_variable",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796212800000,
+      "tag": "0055_busqueda_por_nombre_completo",
+      "breakpoints": true
     }
   ]
 }

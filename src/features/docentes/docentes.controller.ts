@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_DOCENTES } from "../../common/constants/menu-rutas.constants";
 import {
@@ -13,7 +14,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { DocentesService } from "./docentes.service";
 import {
@@ -34,7 +35,7 @@ export class DocentesController {
   constructor(private readonly docentesService: DocentesService) {}
 
   @Get()
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.docentes.consultar")
   @ApiOperation({
     summary: "Listar docentes con paginación por cursor y filtros",
   })
@@ -44,7 +45,7 @@ export class DocentesController {
   }
 
   @Get("resumen")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.docentes.consultar")
   @ApiOperation({
     summary: "Resumen de totales de la plana docente por estado y régimen laboral",
   })
@@ -53,7 +54,7 @@ export class DocentesController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Director", "Subdirector", "Secretaria")
+  @Permiso("permiso.docentes.consultar")
   @ApiOperation({ summary: "Obtener detalle completo de un docente por ID" })
   @ApiResponse({ status: 200, type: DocenteResponseDto })
   @ApiResponse({ status: 404, description: "Docente no encontrado" })
@@ -62,7 +63,7 @@ export class DocentesController {
   }
 
   @Post()
-  @Roles("Administrador")
+  @Permiso("permiso.docentes.administrar")
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({
     summary: "Registrar docente con vinculación al padrón, cargo, cuenta y credencial de marcación",
@@ -79,7 +80,7 @@ export class DocentesController {
   }
 
   @Patch(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.docentes.administrar")
   @ApiOperation({ summary: "Actualizar datos de la ficha docente" })
   @ApiResponse({ status: 200, type: DocenteResponseDto })
   @ApiResponse({ status: 400, description: "Fechas inválidas" })
@@ -94,7 +95,7 @@ export class DocentesController {
   }
 
   @Post(":id/cesar")
-  @Roles("Administrador")
+  @Permiso("permiso.docentes.administrar")
   @ApiOperation({
     summary: "Registrar cese del docente, evaluando retiro de rol o desactivación de cuenta",
   })
@@ -111,7 +112,7 @@ export class DocentesController {
   }
 
   @Post(":id/reactivar")
-  @Roles("Administrador")
+  @Permiso("permiso.docentes.administrar")
   @ApiOperation({
     summary: "Reactivar un docente cesado (la persona no debe tener ficha de estudiante vigente)",
   })

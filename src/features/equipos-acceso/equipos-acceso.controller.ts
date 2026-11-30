@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -9,7 +10,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { ESTADOS_EQUIPO_ACCESO } from "./constants";
 import { AutorizarEquipoAccesoDto, EquipoAccesoResponseDto, MotivoEquipoAccesoDto } from "./dto";
@@ -22,7 +23,7 @@ export class EquiposAccesoController {
   constructor(private readonly equiposAccesoService: EquiposAccesoService) {}
 
   @Get()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.equipos_acceso.administrar")
   @ApiOperation({
     summary: "Listar los equipos desde los que los usuarios inician sesión en SGA-NET",
   })
@@ -35,7 +36,7 @@ export class EquiposAccesoController {
   }
 
   @Post(":id/autorizar")
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.equipos_acceso.administrar")
   @ApiOperation({ summary: "Autorizar un equipo de acceso (opcionalmente hasta una fecha)" })
   @ApiResponse({ status: 201, type: EquipoAccesoResponseDto })
   autorizar(
@@ -48,7 +49,7 @@ export class EquiposAccesoController {
   }
 
   @Post(":id/rechazar")
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.equipos_acceso.administrar")
   @ApiOperation({ summary: "Rechazar la solicitud de un equipo pendiente" })
   @ApiResponse({ status: 201, type: EquipoAccesoResponseDto })
   rechazar(
@@ -61,7 +62,7 @@ export class EquiposAccesoController {
   }
 
   @Post(":id/revocar")
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.equipos_acceso.administrar")
   @ApiOperation({ summary: "Revocar un equipo autorizado" })
   @ApiResponse({ status: 201, type: EquipoAccesoResponseDto })
   revocar(
