@@ -102,9 +102,11 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           : exception.message;
 
         errorName = exception.name;
-        message = isProduction
-          ? "Error interno del servidor. Si el problema persiste, contacte a soporte."
-          : mensajeCompleto;
+        const esErrorSql = exception.message.includes("Failed query:") || Boolean(detalleCausa);
+        message =
+          isProduction || esErrorSql
+            ? "Error interno del servidor. Si el problema persiste, contacte a soporte."
+            : exception.message;
 
         this.logger.error(
           `Error no controlado [${request.method} ${request.url}]: ${mensajeCompleto}`,

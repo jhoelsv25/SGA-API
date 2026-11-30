@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   institucion,
@@ -60,12 +60,21 @@ export class AuthRepository implements IAuthRepository {
     const [result] = await this.db
       .select({
         id: usuarios.id,
+        personaId: personas.id,
         nombreUsuario: usuarios.nombreUsuario,
         fechaNacimiento: personas.fechaNacimiento,
       })
       .from(usuarios)
       .innerJoin(personas, eq(usuarios.personaId, personas.id))
-      .where(and(eq(usuarios.nombreUsuario, username), isNull(usuarios.eliminadoEn)))
+      .where(
+        and(
+          or(
+            eq(sql`LOWER(${usuarios.nombreUsuario})`, username),
+            eq(personas.numeroDocumento, username),
+          ),
+          isNull(usuarios.eliminadoEn),
+        ),
+      )
       .limit(1);
 
     return result ?? null;

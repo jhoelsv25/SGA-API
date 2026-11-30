@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
 import { AuditService } from "../../../common/services/audit.service";
+import { SolicitudesAccesoService } from "../../solicitudes-acceso/solicitudes-acceso.service";
 import { VariablesSistemaRepository } from "../../variables-sistema/repositories";
 import {
   DEFAULT_INTENTOS_BLOQUEO,
@@ -30,6 +31,7 @@ export class AuthPasswordService {
     private readonly sessionService: SessionService,
     @Optional() private readonly auditService?: AuditService,
     @Optional() private readonly variablesRepository?: VariablesSistemaRepository,
+    @Optional() private readonly solicitudesAccesoService?: SolicitudesAccesoService,
   ) {}
 
   async verifyPassword(plainPassword: string, user: UsuarioRecord): Promise<void> {
@@ -159,9 +161,24 @@ export class AuthPasswordService {
       throw identidadNoVerificada;
     }
 
+    if (this.solicitudesAccesoService && userWithPersona.personaId) {
+      try {
+        await this.solicitudesAccesoService.registrarSolicitud({
+          tipo: "restablecer_contrasena",
+          personaId: userWithPersona.personaId,
+          usuarioId: userWithPersona.id,
+          detalle: { origen: "forgot-password", usernameIngresado: normalizedUsername },
+        });
+      } catch (error) {
+        this.logger.error(
+          `No se pudo registrar la solicitud de acceso para usuario ${userWithPersona.id}: ${(error as Error).message}`,
+        );
+      }
+    }
+
     return {
       message:
-        "Tu identidad ha sido verificada. Comunícate con la administración académica para obtener tu clave de restablecimiento.",
+        "Tu identidad ha sido verificada. Se notificó a la administración académica para atender tu clave de restablecimiento.",
     };
   }
 
