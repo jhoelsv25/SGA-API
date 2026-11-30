@@ -9,10 +9,12 @@ describe("AuthRepository.findUserByUsername", () => {
     const db = {
       select: () => ({
         from: () => ({
-          where: (c: SQL) => {
-            condicion = c;
-            return { limit: () => Promise.resolve([]) };
-          },
+          leftJoin: () => ({
+            where: (c: SQL) => {
+              condicion = c;
+              return { limit: () => Promise.resolve([]) };
+            },
+          }),
         }),
       }),
     };
@@ -24,6 +26,8 @@ describe("AuthRepository.findUserByUsername", () => {
 
     const { sql, params } = new PgDialect().sqlToQuery(condicion!);
     expect(sql).toContain('lower("usuarios".');
+    expect(sql).toContain('"personas"."numero_documento"');
     expect(params).toContain("e2eest01");
+    expect(params).toContain("E2EEst01");
   });
 });

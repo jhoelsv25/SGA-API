@@ -23,6 +23,7 @@ export interface SessionData {
 
 export interface UserWithPersonaBirthdate {
   id: string;
+  personaId?: string;
   nombreUsuario: string;
   fechaNacimiento: string | null;
 }

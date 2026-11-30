@@ -9,6 +9,7 @@ import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { AuthRepository } from "./repositories/auth.repository";
 import { NotificacionesModule } from "../notificaciones/notificaciones.module";
+import { SolicitudesAccesoModule } from "../solicitudes-acceso/solicitudes-acceso.module";
 import { AuthPasswordService, SessionService } from "./services";
 import { JwtStrategy } from "./strategies/jwt.strategy";
 
@@ -16,6 +17,7 @@ import { JwtStrategy } from "./strategies/jwt.strategy";
   imports: [
     VariablesSistemaModule,
     NotificacionesModule,
+    SolicitudesAccesoModule,
     PassportModule.register({ defaultStrategy: "jwt" }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
