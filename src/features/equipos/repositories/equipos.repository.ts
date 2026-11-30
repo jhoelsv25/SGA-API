@@ -153,6 +153,16 @@ export class EquiposRepository implements IEquiposRepository {
     return this.mapToDto(row);
   }
 
+  /** Quita la autorización solo si el equipo sigue en manos de esa llave. */
+  async revocar(id: string, tokenHash: string): Promise<void> {
+    await this.db
+      .update(equiposAutorizados)
+      .set({ autorizado: false, tokenAutorizacion: null, actualizadoEn: sql`CURRENT_TIMESTAMP` })
+      .where(
+        and(eq(equiposAutorizados.id, id), eq(equiposAutorizados.tokenAutorizacion, tokenHash)),
+      );
+  }
+
   async updateLastAccess(id: string): Promise<void> {
     await this.db
       .update(equiposAutorizados)

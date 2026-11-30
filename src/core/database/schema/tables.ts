@@ -1480,6 +1480,8 @@ export const solicitudesKiosko = pgTable(
     id: uuid().defaultRandom().primaryKey().notNull(),
     codigo: varchar({ length: 20 }).notNull(),
     secretoHash: varchar("secreto_hash", { length: 64 }).notNull(),
+    // Nombre que le pone el administrador a la computadora, para reconocerla
+    nombre: varchar({ length: 100 }),
     estado: smallint().default(1).notNull(),
     equipoId: uuid("equipo_id"),
     solicitadoEn: timestamp("solicitado_en", { withTimezone: true, mode: "string" })
@@ -1504,7 +1506,7 @@ export const solicitudesKiosko = pgTable(
       foreignColumns: [usuarios.id],
       name: "fk_solicitudes_kiosko_resuelto_por",
     }),
-    check("ck_solicitudes_kiosko_estado", sql`estado IN (1, 2, 3)`),
+    check("ck_solicitudes_kiosko_estado", sql`estado IN (1, 2, 3, 4)`),
   ],
 );
 

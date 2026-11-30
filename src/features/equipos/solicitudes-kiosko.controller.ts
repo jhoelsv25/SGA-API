@@ -1,5 +1,5 @@
 import { Permiso } from "../../common/permisos";
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { ClientInfo, type ClientInfoData, CurrentUser, Public } from "../../common/decorators";
@@ -8,6 +8,7 @@ import {
   AprobarSolicitudKioskoDto,
   EstadoSolicitudKioskoDto,
   LlaveKioskoDto,
+  RenombrarSolicitudKioskoDto,
   SolicitudKioskoResponseDto,
 } from "./dto";
 import { SolicitudesKioskoService } from "./solicitudes-kiosko.service";
@@ -48,7 +49,34 @@ export class SolicitudesKioskoController {
     @CurrentUser() user: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<void> {
-    return this.solicitudesService.aprobar(id, dto.equipoId, user.id, clientInfo.ip);
+    return this.solicitudesService.aprobar(id, dto.equipoId, user.id, clientInfo.ip, dto.nombre);
+  }
+
+  @Patch(":id/nombre")
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @Permiso("permiso.kioskos.aprobar")
+  @ApiOperation({ summary: "Poner o cambiar el nombre de una computadora kiosko" })
+  renombrar(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: RenombrarSolicitudKioskoDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<void> {
+    return this.solicitudesService.renombrar(id, dto.nombre, user.id, clientInfo.ip);
+  }
+
+  @Post(":id/revocar")
+  @HttpCode(204)
+  @ApiBearerAuth()
+  @Permiso("permiso.kioskos.aprobar")
+  @ApiOperation({ summary: "Revocar un kiosko aprobado" })
+  revocar(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<void> {
+    return this.solicitudesService.revocar(id, user.id, clientInfo.ip);
   }
 
   @Post(":id/rechazar")

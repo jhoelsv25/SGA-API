@@ -15,6 +15,7 @@ import { PROPOSITO_EQUIPO_SESIONES } from "../../../sesiones-clase/constants/ses
 import {
   MENSAJES_MARCACION,
   PROPOSITO_EQUIPO_MARCACION,
+  VARIABLE_ESTUDIANTE_REQUIERE_PIN,
   mensajeYaMarcoEntrada,
   mensajeYaMarcoReciente,
 } from "../../constants";
@@ -59,7 +60,31 @@ export async function marcarEnKiosko(
     throw new ForbiddenException(MENSAJES_MARCACION.EQUIPO_SIN_PROPOSITO);
   }
 
-  const { credencial, persona } = await calls.autenticarCredencial(dto.codigo, dto.pin);
+  let identificada: { credencialId: string | null; persona: PersonaAutenticada };
+  if (dto.pin) {
+    const { credencial, persona } = await calls.autenticarCredencial(dto.codigo, dto.pin);
+    identificada = { credencialId: credencial.id, persona };
+  } else {
+    const estudiante = await estudianteSinPin(deps, dto.codigo);
+    if (!estudiante) {
+      // Donde solo marcan estudiantes no hay a quién pedirle PIN: el dato está mal
+      const soloEstudiantes =
+        !equipoPermite(equipo.usuariosPermitidos, "docentes") &&
+        !equipoPermite(equipo.usuariosPermitidos, "administrativos");
+      if (soloEstudiantes && !(await estudianteRequierePin(deps))) {
+        throw new BadRequestException(MENSAJES_MARCACION.DNI_O_CODIGO_INCORRECTO);
+      }
+      return {
+        registrada: false,
+        requierePin: true,
+        mensaje: MENSAJES_MARCACION.INGRESE_PIN,
+        nombreCompleto: "",
+        fotoUrl: null,
+      };
+    }
+    identificada = estudiante;
+  }
+  const { credencialId, persona } = identificada;
   const { fecha, hora, fechaHora } = ahoraEnColegio();
   if (!equipoPermite(equipo.usuariosPermitidos, persona.tipoPersona)) {
     throw new ForbiddenException(MENSAJES_MARCACION.EQUIPO_EQUIVOCADO);
@@ -115,7 +140,7 @@ export async function marcarEnKiosko(
         repositorio,
         {
           personaId: persona.personaId,
-          credencialId: credencial.id,
+          credencialId,
           turnoId: turnoVigente.id,
           tipo: decision.tipo,
           fechaHora,
@@ -324,6 +349,38 @@ export async function autenticarCredencial(
     throw new ForbiddenException(MENSAJES_MARCACION.USE_CODIGO_Y_VERIFICACION);
   }
   return { credencial, persona };
+}
+
+/**
+ * RF-010 V10: el estudiante marca solo con su DNI, su código de estudiante o su carné. Devuelve
+ * null si el dato no es de un estudiante o si la variable exige el PIN.
+ */
+async function estudianteSinPin(
+  deps: MarcacionesServiceDeps,
+  codigo: string,
+): Promise<{ credencialId: string | null; persona: PersonaAutenticada } | null> {
+  const texto = codigo.trim();
+  if (esCodigoDeMarcado(texto) || (await estudianteRequierePin(deps))) return null;
+
+  const carne = await deps.repository.findCredencialPorCarne(texto);
+  if (carne) {
+    const persona = await personaVigente(deps, carne);
+    return persona.tipoPersona === "estudiantes" ? { credencialId: carne.id, persona } : null;
+  }
+  const personaId = await deps.repository.findPersonaDeEstudiante(texto);
+  if (!personaId) return null;
+  const persona = await deps.repository.findPersonaParaMarcar(personaId);
+  if (persona?.tipoPersona !== "estudiantes" || !persona.vigente) return null;
+  const credencial = await deps.repository.findCredencialDePersona(personaId);
+  return {
+    credencialId: credencial?.id ?? null,
+    persona: { ...persona, tipoPersona: persona.tipoPersona },
+  };
+}
+
+async function estudianteRequierePin(deps: MarcacionesServiceDeps): Promise<boolean> {
+  const { codigo, porDefecto } = VARIABLE_ESTUDIANTE_REQUIERE_PIN;
+  return (await deps.variablesService.getValor(codigo, porDefecto)) === "true";
 }
 
 /**

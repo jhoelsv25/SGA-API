@@ -73,7 +73,13 @@ export class SolicitudesKioskoService {
     return estado(actual.codigo, actual.estado as EstadoSolicitudKioskoDto["estado"]);
   }
 
-  async aprobar(id: string, equipoId: string, actorId: string, ip?: string): Promise<void> {
+  async aprobar(
+    id: string,
+    equipoId: string,
+    actorId: string,
+    ip?: string,
+    nombre?: string,
+  ): Promise<void> {
     const solicitud = await this.obtener(id);
     if (solicitud.estado === ESTADO_SOLICITUD_KIOSKO.APROBADA) {
       throw new BadRequestException("Esta solicitud ya fue aprobada.");
@@ -87,6 +93,7 @@ export class SolicitudesKioskoService {
     // La llave del navegador pasa a identificar al kiosko; reemplaza la anterior
     await this.equipos.authorize(equipoId, solicitud.secretoHash, actorId);
     await this.solicitudes.resolver(id, ESTADO_SOLICITUD_KIOSKO.APROBADA, actorId, equipoId);
+    if (nombre?.trim()) await this.solicitudes.renombrar(id, nombre.trim());
 
     await this.auditService.log({
       usuarioId: actorId,
@@ -113,6 +120,41 @@ export class SolicitudesKioskoService {
       registroId: id,
       valorAnterior: { estado: solicitud.estado },
       valorNuevo: { estado: ESTADO_SOLICITUD_KIOSKO.RECHAZADA, codigo: solicitud.codigo },
+      direccionIp: ip,
+    });
+  }
+
+  async renombrar(id: string, nombre: string, actorId: string, ip?: string): Promise<void> {
+    const solicitud = await this.obtener(id);
+    await this.solicitudes.renombrar(id, nombre);
+    await this.auditService.log({
+      usuarioId: actorId,
+      accion: "actualizar",
+      tabla: TABLA,
+      registroId: id,
+      valorAnterior: { nombre: solicitud.nombre },
+      valorNuevo: { nombre },
+      direccionIp: ip,
+    });
+  }
+
+  /** La computadora aprobada deja de funcionar de inmediato; se puede volver a aprobar. */
+  async revocar(id: string, actorId: string, ip?: string): Promise<void> {
+    const solicitud = await this.obtener(id);
+    if (solicitud.estado !== ESTADO_SOLICITUD_KIOSKO.APROBADA) {
+      throw new BadRequestException("Solo se puede revocar un kiosko aprobado.");
+    }
+    if (solicitud.equipoId) {
+      await this.equipos.revocar(solicitud.equipoId, solicitud.secretoHash);
+    }
+    await this.solicitudes.resolver(id, ESTADO_SOLICITUD_KIOSKO.REVOCADA, actorId, null);
+    await this.auditService.log({
+      usuarioId: actorId,
+      accion: "actualizar",
+      tabla: TABLA,
+      registroId: id,
+      valorAnterior: { estado: solicitud.estado, equipoId: solicitud.equipoId },
+      valorNuevo: { estado: ESTADO_SOLICITUD_KIOSKO.REVOCADA, codigo: solicitud.codigo },
       direccionIp: ip,
     });
   }

@@ -31,18 +31,42 @@ describe("SolicitudesKioskoService", () => {
       registrarConsulta: jest.fn(),
       reabrir: jest.fn(),
       resolver: jest.fn(),
+      renombrar: jest.fn(),
       numeroDe: jest.fn().mockResolvedValue(3),
     };
     equipos = {
       findById: jest.fn().mockResolvedValue({ id: "equipo-id", activo: true }),
       findByTokenHash: jest.fn().mockResolvedValue(null),
       authorize: jest.fn(),
+      revocar: jest.fn(),
     };
     service = new SolicitudesKioskoService(
       solicitudes as unknown as SolicitudesKioskoRepository,
       equipos as unknown as EquiposRepository,
       { log: jest.fn() } as unknown as AuditService,
     );
+  });
+
+  it("al revocar, quita la clave del kiosko y marca la solicitud", async () => {
+    solicitudes.findById.mockResolvedValue({
+      ...solicitud,
+      estado: 2,
+      equipoId: "equipo-id",
+      secretoHash: "huella",
+    });
+
+    await service.revocar("solicitud-id", "actor");
+
+    expect(equipos.revocar).toHaveBeenCalledWith("equipo-id", "huella");
+    expect(solicitudes.resolver).toHaveBeenCalledWith("solicitud-id", 4, "actor", null);
+  });
+
+  it("no revoca lo que no está aprobado", async () => {
+    solicitudes.findById.mockResolvedValue({ ...solicitud, estado: 1 });
+    await expect(service.revocar("solicitud-id", "actor")).rejects.toThrow(
+      "Solo se puede revocar un kiosko aprobado.",
+    );
+    expect(equipos.revocar).not.toHaveBeenCalled();
   });
 
   it("entrega un código estable y guarda solo la huella de la llave", async () => {

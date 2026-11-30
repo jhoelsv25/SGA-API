@@ -24,6 +24,9 @@ export class MarcacionResponseDto {
 }
 
 export class MarcacionKioskoResponseDto {
+  @ApiProperty({ required: false, description: "No se registró: falta el PIN" })
+  requierePin?: boolean;
+
   @ApiProperty({ description: "false si no se registró nada (ya había marcado)" })
   registrada!: boolean;
   @ApiProperty() mensaje!: string;

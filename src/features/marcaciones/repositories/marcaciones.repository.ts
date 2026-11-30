@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, inArray, sql, type SQL, notInArray } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL, notInArray, isNull, or } from "drizzle-orm";
 import {
   CARGOS_ESTUDIANTE_APODERADO,
   esEstudianteSql,
@@ -156,6 +156,27 @@ export class MarcacionesRepository implements IMarcacionesRepository {
 
   findCredencialPorClaveMarcado(codigo: string): Promise<CredencialParaMarcar | null> {
     return this.primeraCredencial(eq(clavesMarcado.codigo, codigo));
+  }
+
+  findCredencialPorCarne(codigo: string): Promise<CredencialParaMarcar | null> {
+    return this.primeraCredencial(eq(credenciales.codigo, codigo));
+  }
+
+  findCredencialDePersona(personaId: string): Promise<CredencialParaMarcar | null> {
+    return this.primeraCredencial(eq(credenciales.personaId, personaId));
+  }
+
+  /** La persona de un estudiante por su DNI o su código de estudiante; el DNI tiene prioridad. */
+  async findPersonaDeEstudiante(texto: string): Promise<string | null> {
+    const porDocumento = eq(personas.numeroDocumento, texto);
+    const [fila] = await this.db
+      .select({ personaId: personas.id })
+      .from(estudiantes)
+      .innerJoin(personas, eq(personas.id, estudiantes.personaId))
+      .where(and(isNull(estudiantes.eliminadoEn), or(porDocumento, eq(estudiantes.codigo, texto))))
+      .orderBy(desc(sql`${porDocumento}`))
+      .limit(1);
+    return fila?.personaId ?? null;
   }
 
   /** La credencial activa más reciente que cumple la condición; la clave de marcado es de la persona. */
