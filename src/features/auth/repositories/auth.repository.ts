@@ -31,19 +31,24 @@ export class AuthRepository implements IAuthRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   async findUserByUsername(username: string): Promise<UsuarioRecord | null> {
-    const [user] = await this.db
-      .select()
+    const limpio = username.trim();
+    const [row] = await this.db
+      .select({ usuario: usuarios })
       .from(usuarios)
-      // El login llega en minúsculas y hay cuentas guardadas con mayúsculas (código de estudiante).
+      .leftJoin(personas, eq(usuarios.personaId, personas.id))
+      // El login acepta tanto nombre_usuario (sin distinguir mayúsculas) como DNI (numero_documento).
       .where(
         and(
-          sql`lower(${usuarios.nombreUsuario}) = ${username.toLowerCase()}`,
+          or(
+            sql`lower(${usuarios.nombreUsuario}) = ${limpio.toLowerCase()}`,
+            eq(personas.numeroDocumento, limpio),
+          ),
           isNull(usuarios.eliminadoEn),
         ),
       )
       .limit(1);
 
-    return user ?? null;
+    return row?.usuario ?? null;
   }
 
   async findUserById(id: string): Promise<UsuarioRecord | null> {
