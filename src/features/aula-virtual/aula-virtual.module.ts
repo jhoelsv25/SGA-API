@@ -30,6 +30,7 @@ import {
   AulaMaterialesService,
   AulaRecordatoriosService,
   AulaSolicitudesService,
+  AulaTareasIaService,
   AulaTareasService,
   AulaUnidadesService,
 } from "./services";
@@ -59,6 +60,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     AulaMaterialesService,
     AulaSolicitudesService,
     AulaTareasService,
+    AulaTareasIaService,
     AulaEntregasService,
     AulaCalificacionesService,
     AulaRecordatoriosService,
@@ -75,6 +77,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     AulaMaterialesService,
     AulaSolicitudesService,
     AulaTareasService,
+    AulaTareasIaService,
     AulaEntregasService,
     AulaCalificacionesService,
     AulaRecordatoriosService,

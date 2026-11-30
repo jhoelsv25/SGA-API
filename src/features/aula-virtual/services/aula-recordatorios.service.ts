@@ -40,7 +40,7 @@ export class AulaRecordatoriosService {
       );
       const esExamen = tarea.tipo === "examen" || tarea.tipo === "cuestionario";
       const tipoNombre = esExamen ? "examen" : "trabajo";
-      const enlaceUrl = `/admin/aula-virtual/${tarea.cursoSeccionId}?tareaId=${tarea.id}&alerta=recordatorio_30m`;
+      const enlaceUrl = `/admin/aula-virtual/${tarea.cursoSeccionId}?tab=tareas&tareaId=${tarea.id}&alerta=recordatorio_30m`;
       const msRestantes = new Date(tarea.fechaLimite).getTime() - ahora.getTime();
       const minRestantes = Math.max(1, Math.round(msRestantes / (60 * 1000)));
 
@@ -71,7 +71,7 @@ export class AulaRecordatoriosService {
         tarea.seccionId,
         tarea.anioAcademicoId,
       );
-      const enlaceUrl = `/admin/aula-virtual/${tarea.cursoSeccionId}?tareaId=${tarea.id}&alerta=vencida`;
+      const enlaceUrl = `/admin/aula-virtual/${tarea.cursoSeccionId}?tab=tareas&tareaId=${tarea.id}&alerta=vencida`;
 
       for (const estudiante of sinEntrega) {
         if (await this.repository.yaSeNotifico(estudiante.usuarioId, enlaceUrl)) continue;

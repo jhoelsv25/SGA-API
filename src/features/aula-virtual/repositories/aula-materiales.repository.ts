@@ -186,6 +186,7 @@ export class AulaMaterialesRepository {
           url: contenido.url,
           archivoNombre: contenido.archivoNombre,
           archivoTamanoBytes: contenido.archivoTamanoBytes,
+          adjuntos: contenido.adjuntos ?? [],
           publicadoEn,
           actualizadoEn: sql`CURRENT_TIMESTAMP`,
         })
@@ -219,6 +220,7 @@ export class AulaMaterialesRepository {
           url: contenido.url,
           archivoNombre: contenido.archivoNombre,
           archivoTamanoBytes: contenido.archivoTamanoBytes,
+          adjuntos: contenido.adjuntos ?? [],
           actualizadoEn: sql`CURRENT_TIMESTAMP`,
         })
         .where(eq(materiales.id, materialId));

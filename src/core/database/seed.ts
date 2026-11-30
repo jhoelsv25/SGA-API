@@ -16,6 +16,8 @@ import {
   MENU_ASISTENCIA_SECCION,
   MENU_MI_ASISTENCIA,
   MENU_AULA_VIRTUAL,
+  MENU_MIS_ESTUDIANTES,
+  MENU_MIS_CALIFICACIONES,
   MENU_SOLICITUDES_CAMBIO_FECHA,
   MENU_MATERIALES_BIMESTRE,
   MENU_LIBRETAS,
@@ -1423,6 +1425,20 @@ WHERE mo.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Kiosko y s
       icono: "Calendar03Icon",
       orden: 3,
       roles: ["Docente", "Subdirector"],
+    },
+    {
+      nombre: "Mis estudiantes",
+      ruta: MENU_MIS_ESTUDIANTES,
+      icono: "UserGroupIcon",
+      orden: 4,
+      roles: ["Docente"],
+    },
+    {
+      nombre: "Mis calificaciones",
+      ruta: MENU_MIS_CALIFICACIONES,
+      icono: "Award01Icon",
+      orden: 5,
+      roles: ["Estudiante", "Apoderado"],
     },
   ];
   for (const menu of MENUS_AULA_VIRTUAL) {

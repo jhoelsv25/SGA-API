@@ -483,7 +483,7 @@ export class AulaTareasService {
           titulo: `Nueva tarea en ${curso.cursoNombre}`,
           mensaje: `Se publicó la tarea «${tarea.titulo}». Fecha límite: ${formatearFecha(fechaHoyLima(tarea.fechaLimite))}.`,
           tipo: "informacion",
-          enlaceUrl: `/admin/aula-virtual/${curso.id}`,
+          enlaceUrl: `/admin/aula-virtual/${curso.id}?tab=tareas&tareaId=${tarea.id}`,
         }),
       ),
     );

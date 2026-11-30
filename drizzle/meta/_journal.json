@@ -369,8 +369,36 @@
     {
       "idx": 52,
       "version": "7",
-      "when": 1796040000000,
-      "tag": "0053_rf024_titulo_mapa_visual",
+      "when": 1795992000000,
+      "tag": "0053_menu_mis_estudiantes",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1795995600000,
+      "tag": "0054_menu_mis_calificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1796043600000,
+      "tag": "0055_muro_multiples_adjuntos",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796047200000,
+      "tag": "0056_materiales_multiples_adjuntos",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1796050800000,
+      "tag": "0057_muro_encuestas",
       "breakpoints": true
     }
   ]

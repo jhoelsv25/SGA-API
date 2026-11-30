@@ -31,6 +31,9 @@ export class EstudianteTareaProximaDto {
   id!: string;
 
   @ApiProperty()
+  cursoSeccionId!: string;
+
+  @ApiProperty()
   titulo!: string;
 
   @ApiProperty()

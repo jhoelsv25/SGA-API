@@ -8,4 +8,5 @@ export * from "./aula-recordatorios.service";
 export * from "./aula-servicios.factory";
 export * from "./aula-solicitudes.service";
 export * from "./aula-tareas.service";
+export * from "./aula-tareas-ia.service";
 export * from "./aula-unidades.service";

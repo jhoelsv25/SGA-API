@@ -118,6 +118,7 @@ export class DashboardDocenteRepository {
         this.db
           .select({
             id: tareas.id,
+            cursoSeccionId: tareas.cursoSeccionId,
             titulo: tareas.titulo,
             curso: cursos.nombre,
             seccion: sql<string>`concat(${grados.nombre}, ' ', ${secciones.nombre})`,
@@ -141,6 +142,7 @@ export class DashboardDocenteRepository {
           )
           .groupBy(
             tareas.id,
+            tareas.cursoSeccionId,
             tareas.titulo,
             cursos.nombre,
             grados.nombre,
@@ -206,6 +208,7 @@ export class DashboardDocenteRepository {
       sesionesHoy,
       tareasPorCorregir: tareasRecientesRows.map((t) => ({
         id: t.id,
+        cursoSeccionId: t.cursoSeccionId,
         titulo: t.titulo,
         curso: t.curso,
         seccion: t.seccion,

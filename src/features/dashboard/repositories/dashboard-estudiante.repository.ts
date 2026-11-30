@@ -155,6 +155,7 @@ export class DashboardEstudianteRepository {
         this.db
           .select({
             id: tareas.id,
+            cursoSeccionId: tareas.cursoSeccionId,
             titulo: tareas.titulo,
             cursoNombre: cursos.nombre,
             fechaLimite: tareas.fechaLimite,
@@ -226,6 +227,7 @@ export class DashboardEstudianteRepository {
       }
       return {
         id: t.id,
+        cursoSeccionId: t.cursoSeccionId,
         titulo: t.titulo,
         curso: t.cursoNombre,
         fechaLimite: isoDeInstanteUtc(t.fechaLimite),

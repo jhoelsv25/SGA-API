@@ -62,6 +62,58 @@ export interface HijoAulaResponse {
   nombreCompleto: string;
 }
 
+export interface ApoderadoEstudianteAulaResponse {
+  nombreCompleto: string;
+  parentesco: string;
+  telefono: string | null;
+  celular: string | null;
+  esPrincipal: boolean;
+  contactoEmergencia: boolean;
+}
+
+export interface EstudianteAulaResponse {
+  estudianteId: string;
+  matriculaId: string;
+  codigo: string;
+  numeroDocumento: string;
+  nombreCompleto: string;
+  fechaNacimiento: string | null;
+  fotoUrl: string | null;
+  correo: string | null;
+  celular: string | null;
+  estadoMatricula: string;
+  tieneDiscapacidad: boolean;
+  detalleDiscapacidad: string | null;
+  alergias: string | null;
+  condicionesMedicas: string | null;
+  grupoSanguineo: string | null;
+  apoderadoPrincipal: ApoderadoEstudianteAulaResponse | null;
+  apoderados: ApoderadoEstudianteAulaResponse[];
+}
+
+export interface EstudiantesAulaResponse {
+  cursoSeccionId: string;
+  cursoNombre: string;
+  seccionNombre: string;
+  total: number;
+  estudiantes: EstudianteAulaResponse[];
+}
+
+export interface SeccionConEstudiantesResponse {
+  seccionId: string;
+  seccionNombre: string;
+  gradoNombre: string | null;
+  cursos: { cursoSeccionId: string; cursoNombre: string }[];
+  total: number;
+  estudiantes: EstudianteAulaResponse[];
+}
+
+export interface MisEstudiantesResponse {
+  totalUnicos: number;
+  totalSecciones: number;
+  secciones: SeccionConEstudiantesResponse[];
+}
+
 export interface AulaVirtualResponse {
   cursoSeccionId: string;
   cursoNombre: string;

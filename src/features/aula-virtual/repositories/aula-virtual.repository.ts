@@ -89,6 +89,10 @@ export class AulaVirtualRepository implements IAulaVirtualRepository {
     return this.accesoRepo.cursosDelDocente(docenteId, anioAcademicoId);
   }
 
+  seccionesDelDocente(docenteId: string, anioAcademicoId: string) {
+    return this.accesoRepo.seccionesDelDocente(docenteId, anioAcademicoId);
+  }
+
   cursosDelEstudiante(personaId: string, anioAcademicoId: string): Promise<CursoAulaResumen[]> {
     return this.accesoRepo.cursosDelEstudiante(personaId, anioAcademicoId);
   }
@@ -121,6 +125,14 @@ export class AulaVirtualRepository implements IAulaVirtualRepository {
 
   estudiantesDeApoderadoEnSeccion(apoderadoPersonaId: string, seccionId: string) {
     return this.accesoRepo.estudiantesDeApoderadoEnSeccion(apoderadoPersonaId, seccionId);
+  }
+
+  hijosDelApoderado(apoderadoPersonaId: string, anioAcademicoId: string) {
+    return this.accesoRepo.hijosDelApoderado(apoderadoPersonaId, anioAcademicoId);
+  }
+
+  estudiantesDeSeccion(seccionId: string) {
+    return this.accesoRepo.estudiantesDeSeccion(seccionId);
   }
 
   usuariosConRol(nombresRol: readonly string[]): Promise<string[]> {
@@ -394,16 +406,25 @@ export class AulaVirtualRepository implements IAulaVirtualRepository {
   listarPublicacionesMuro(
     cursoSeccionId: string,
     verOcultos: boolean,
+    usuarioId?: string,
   ): Promise<PublicacionMuroFila[]> {
-    return this.interaccionRepo.listarPublicacionesMuro(cursoSeccionId, verOcultos);
+    return this.interaccionRepo.listarPublicacionesMuro(cursoSeccionId, verOcultos, usuarioId);
   }
 
-  obtenerPublicacion(id: string): Promise<PublicacionMuroFila | null> {
-    return this.interaccionRepo.obtenerPublicacion(id);
+  obtenerPublicacion(id: string, usuarioId?: string): Promise<PublicacionMuroFila | null> {
+    return this.interaccionRepo.obtenerPublicacion(id, usuarioId);
   }
 
   crearPublicacion(...args: Parameters<AulaInteraccionRepository["crearPublicacion"]>) {
     return this.interaccionRepo.crearPublicacion(...args);
+  }
+
+  votarEncuesta(...args: Parameters<AulaInteraccionRepository["votarEncuesta"]>) {
+    return this.interaccionRepo.votarEncuesta(...args);
+  }
+
+  cerrarEncuesta(...args: Parameters<AulaInteraccionRepository["cerrarEncuesta"]>) {
+    return this.interaccionRepo.cerrarEncuesta(...args);
   }
 
   actualizarPublicacion(...args: Parameters<AulaInteraccionRepository["actualizarPublicacion"]>) {
@@ -416,6 +437,10 @@ export class AulaVirtualRepository implements IAulaVirtualRepository {
 
   listarComentarios(publicacionId: string, verOcultos: boolean): Promise<ComentarioMuroFila[]> {
     return this.interaccionRepo.listarComentarios(publicacionId, verOcultos);
+  }
+
+  obtenerAutoresComentariosDePublicacion(publicacionId: string): Promise<string[]> {
+    return this.interaccionRepo.obtenerAutoresComentariosDePublicacion(publicacionId);
   }
 
   obtenerComentario(id: string): Promise<ComentarioMuroFila | null> {

@@ -9,6 +9,7 @@ import type {
 import type {
   ActividadEstudianteMaterial,
   ActividadEstudianteTarea,
+  AdjuntoPublicacion,
   ComentarioMuroFila,
   HistorialModeracionFila,
   MensajeChatFila,
@@ -47,6 +48,17 @@ export interface IAulaVirtualRepository {
   findPeriodoEnCurso(anioAcademicoId: string): Promise<PeriodoAula | null>;
   leerVariableEntera(codigo: string, porDefecto: number): Promise<number>;
   cursosDelDocente(docenteId: string, anioAcademicoId: string): Promise<CursoAulaResumen[]>;
+  seccionesDelDocente?(
+    docenteId: string,
+    anioAcademicoId: string,
+  ): Promise<
+    Array<{
+      seccionId: string;
+      seccionNombre: string;
+      gradoNombre: string | null;
+      cursos: { cursoSeccionId: string; cursoNombre: string }[];
+    }>
+  >;
   cursosDelEstudiante(personaId: string, anioAcademicoId: string): Promise<CursoAulaResumen[]>;
   cursosDelAnio(anioAcademicoId: string): Promise<CursoAulaResumen[]>;
   cursosDelApoderado(
@@ -68,6 +80,54 @@ export interface IAulaVirtualRepository {
       personaId: string;
       matriculaId: string;
       nombreCompleto: string;
+    }>
+  >;
+  hijosDelApoderado?(
+    apoderadoPersonaId: string,
+    anioAcademicoId: string,
+  ): Promise<
+    Array<{
+      estudianteId: string;
+      personaId: string;
+      codigo: string;
+      nombreCompleto: string;
+      seccionNombre: string;
+      gradoNombre: string;
+    }>
+  >;
+  estudiantesDeSeccion?(seccionId: string): Promise<
+    Array<{
+      estudianteId: string;
+      matriculaId: string;
+      codigo: string;
+      numeroDocumento: string;
+      nombreCompleto: string;
+      fechaNacimiento: string | null;
+      fotoUrl: string | null;
+      correo: string | null;
+      celular: string | null;
+      estadoMatricula: string;
+      tieneDiscapacidad: boolean;
+      detalleDiscapacidad: string | null;
+      alergias: string | null;
+      condicionesMedicas: string | null;
+      grupoSanguineo: string | null;
+      apoderadoPrincipal: {
+        nombreCompleto: string;
+        parentesco: string;
+        telefono: string | null;
+        celular: string | null;
+        esPrincipal: boolean;
+        contactoEmergencia: boolean;
+      } | null;
+      apoderados: Array<{
+        nombreCompleto: string;
+        parentesco: string;
+        telefono: string | null;
+        celular: string | null;
+        esPrincipal: boolean;
+        contactoEmergencia: boolean;
+      }>;
     }>
   >;
 
@@ -227,15 +287,21 @@ export interface IAulaVirtualRepository {
     autorId: string;
     contenido?: string | null;
     adjuntoUrl?: string | null;
+    adjuntos?: AdjuntoPublicacion[];
     fijada?: boolean;
   }): Promise<PublicacionMuroFila>;
   actualizarPublicacion(
     id: string,
-    datos: { contenido?: string | null; adjuntoUrl?: string | null },
+    datos: {
+      contenido?: string | null;
+      adjuntoUrl?: string | null;
+      adjuntos?: AdjuntoPublicacion[];
+    },
   ): Promise<PublicacionMuroFila>;
   fijarPublicacion(id: string, fijada: boolean): Promise<PublicacionMuroFila>;
   listarComentarios(publicacionId: string, verOcultos: boolean): Promise<ComentarioMuroFila[]>;
   obtenerComentario(id: string): Promise<ComentarioMuroFila | null>;
+  obtenerAutoresComentariosDePublicacion?(publicacionId: string): Promise<string[]>;
   crearComentario(datos: {
     publicacionId: string;
     autorId: string;

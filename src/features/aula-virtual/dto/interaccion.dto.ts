@@ -28,6 +28,36 @@ export class CrearPublicacionDto {
   @IsString()
   @MaxLength(1000)
   enlaceAdjunto?: string;
+
+  @ApiPropertyOptional({
+    description: "Arreglo JSON de enlaces adjuntos (ej. ['https://youtube.com/...']).",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  enlacesAdjuntos?: string;
+
+  @ApiPropertyOptional({
+    description: "Encuesta opcional en formato JSON ({ pregunta, opciones: string[] }).",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(3000)
+  encuesta?: string;
+}
+
+export class VotarEncuestaDto {
+  @ApiProperty({ description: "Identificador de la opción elegida en la encuesta." })
+  @IsString()
+  @IsNotEmpty({ message: "Selecciona una opción para votar." })
+  @MaxLength(64)
+  opcionId!: string;
+}
+
+export class CerrarEncuestaDto {
+  @ApiProperty({ description: "true para cerrar la encuesta, false para reabrirla." })
+  @IsBoolean()
+  cerrada!: boolean;
 }
 
 export class EditarPublicacionDto {
@@ -46,6 +76,22 @@ export class EditarPublicacionDto {
   @IsString()
   @MaxLength(1000)
   enlaceAdjunto?: string;
+
+  @ApiPropertyOptional({
+    description: "Arreglo JSON de nuevos enlaces adjuntos.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  enlacesAdjuntos?: string;
+
+  @ApiPropertyOptional({
+    description: "Arreglo JSON de adjuntos existentes que se conservan al editar.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(8000)
+  adjuntosConservados?: string;
 }
 
 export class FijarPublicacionDto {
