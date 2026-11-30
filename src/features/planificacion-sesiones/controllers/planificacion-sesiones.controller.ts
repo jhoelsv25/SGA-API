@@ -23,6 +23,8 @@ import {
   GuardarPlanificacionDto,
   HistorialQueryDto,
   SemanaQueryDto,
+  PredeterminadosQueryDto,
+  EstudiantesQueryDto,
 } from "../dto";
 import type { ActorPlanificacion } from "../interfaces";
 import { PlanificacionIaService } from "../services/planificacion-ia.service";
@@ -77,8 +79,27 @@ export class PlanificacionSesionesController {
 
   @Get("predeterminados")
   @ApiOperation({ summary: "Coordinador y acuerdos de mi última sesión, para proponerlos" })
-  predeterminados(@CurrentUser() usuario: AuthenticatedUser) {
-    return this.service.predeterminados(actorDe(usuario));
+  predeterminados(
+    @Query() query: PredeterminadosQueryDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ) {
+    return this.service.predeterminados(actorDe(usuario), query.horarioId);
+  }
+
+  @Get("estudiantes")
+  @ApiOperation({ summary: "Matriculados de las secciones de una sesión propia" })
+  estudiantes(@Query() query: EstudiantesQueryDto, @CurrentUser() usuario: AuthenticatedUser) {
+    return this.service.estudiantes(
+      actorDe(usuario),
+      query.horarioId,
+      query.secciones?.split(",").filter(Boolean) ?? [],
+    );
+  }
+
+  @Get("cabecera")
+  @ApiOperation({ summary: "Datos del sistema para la cabecera de una sesión, antes de guardarla" })
+  cabecera(@Query() query: SemanaQueryDto, @CurrentUser() usuario: AuthenticatedUser) {
+    return this.service.cabecera(actorDe(usuario), query.fecha ?? ahoraEnColegio().fecha);
   }
 
   @Get(":id")

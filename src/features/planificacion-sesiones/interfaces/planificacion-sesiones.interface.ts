@@ -81,6 +81,8 @@ export interface PlanificacionFila {
   coordinador: string | null;
   acuerdos: string[];
   mapaVisual: ConceptoMapa[];
+  mapaVisualTitulo: string | null;
+  autoguardado: boolean;
   /** `curso_seccion` de las otras secciones que figuran en el documento. */
   seccionesAdicionales: string[];
   estado: EstadoPlanificacion;
@@ -117,6 +119,8 @@ export interface DatosGuardarPlanificacion {
   coordinador: string | null;
   acuerdos: string[];
   mapaVisual: ConceptoMapa[];
+  mapaVisualTitulo: string | null;
+  autoguardado: boolean;
   /** `curso_seccion` de las otras secciones que figuran en el documento. */
   seccionesAdicionales: string[];
   estado: EstadoPlanificacion;

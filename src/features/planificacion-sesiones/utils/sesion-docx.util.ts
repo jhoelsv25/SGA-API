@@ -14,6 +14,7 @@ import {
   WidthType,
 } from "docx";
 import { DOCUMENTO_SESION as M } from "../constants/sesion-documento.constants";
+import { elementoDeLista, leer } from "./formato.util";
 import {
   anchosListaCotejo,
   type DatosSesion,
@@ -35,19 +36,35 @@ const SIN_BORDES = { top: SIN_BORDE, bottom: SIN_BORDE, left: SIN_BORDE, right: 
 
 type Bloque = Paragraph | Table;
 
-const texto = (t: string, negrita = false, color?: string) =>
-  new TextRun({ text: t, bold: negrita, font: FUENTE, size: TAMANO, color });
-const parrafo = (t: string, negrita = false) => new Paragraph({ children: [texto(t, negrita)] });
+/** Los tramos con su negrita, cursiva y subrayado; cada línea después de la primera salta. */
+const texto = (t: string, negrita = false, color?: string): TextRun[] =>
+  leer(t).flatMap((linea, n) =>
+    (linea.length > 0 ? linea : [{ t: "", b: false, i: false, u: false }]).map(
+      (x, k) =>
+        new TextRun({
+          text: x.t,
+          bold: negrita || x.b,
+          italics: x.i,
+          underline: x.u ? {} : undefined,
+          break: n > 0 && k === 0 ? 1 : undefined,
+          font: FUENTE,
+          size: TAMANO,
+          color,
+        }),
+    ),
+  );
+const parrafo = (t: string, negrita = false) => new Paragraph({ children: texto(t, negrita) });
 const centrado = (t: string, negrita = false, color?: string) =>
-  new Paragraph({ alignment: AlignmentType.CENTER, children: [texto(t, negrita, color)] });
+  new Paragraph({ alignment: AlignmentType.CENTER, children: texto(t, negrita, color) });
 const vinetas = (items: string[]) =>
-  items.map(
-    (i) =>
-      new Paragraph({
-        children: [texto(i)],
-        bullet: { level: 0 },
-        indent: { left: 220, hanging: 180 }, // viñeta pegada al borde, sin desperdiciar la celda
-      }),
+  items.map(elementoDeLista).map((x) =>
+    x.vineta
+      ? new Paragraph({
+          children: texto(x.texto),
+          bullet: { level: 0 },
+          indent: { left: 220, hanging: 180 }, // viñeta pegada al borde, sin desperdiciar la celda
+        })
+      : parrafo(x.texto),
   );
 /** Separación mínima entre tablas: sin ella Word las une. */
 const separador = () =>
@@ -136,7 +153,7 @@ function actividades(d: DatosSesion, momento: string): Bloque[] {
   if (momento === "inicio" && d.proposito) {
     hijos.push(
       new Paragraph({
-        children: [texto(M.momentos.etiquetaProposito, true), texto(d.proposito)],
+        children: [...texto(M.momentos.etiquetaProposito, true), ...texto(d.proposito)],
       }),
     );
   }
@@ -148,7 +165,10 @@ function actividades(d: DatosSesion, momento: string): Bloque[] {
       tabla(
         Array<number>(columnas).fill(100 / columnas),
         [d.mapaVisual.map((c) => [centrado(c.concepto, true), centrado(c.definicion)])],
-        { titulo: M.momentos.mapaVisual, ancho },
+        {
+          titulo: `${M.momentos.mapaVisual}${d.mapaVisualTitulo || M.momentos.mapaVisualTitulo}`,
+          ancho,
+        },
       ),
       // Word exige que la celda termine en un párrafo
       new Paragraph({}),
@@ -213,7 +233,7 @@ function anexos(d: DatosSesion): Bloque[] {
         ]
       : []),
     new Paragraph({
-      children: [texto(L.instrucciones)],
+      children: texto(L.instrucciones),
       spacing: { before: 60, after: 60 },
     }),
     tabla(

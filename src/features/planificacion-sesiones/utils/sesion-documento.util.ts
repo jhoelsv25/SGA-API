@@ -22,6 +22,7 @@ export interface DatosSesion {
   transversales: { competencia: string; capacidades: string[]; actividad: string | null }[];
   momentos: MomentoPlanificado[];
   mapaVisual: ConceptoMapa[];
+  mapaVisualTitulo: string | null;
   criterios: string[];
   /** Mismo orden que `criterios`; cadena vacía si no se escribió. */
   criteriosDescripcion: string[];

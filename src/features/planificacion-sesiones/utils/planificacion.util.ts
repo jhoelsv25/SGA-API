@@ -36,6 +36,8 @@ export function faltantesParaLista(
   datos: {
     proposito: string | null;
     evidencia: string | null;
+    criterios: string[];
+    instrumentoCodigo: string | null;
     competencias: Pick<CompetenciaPlanificada, "desempenos">[];
     momentos: MomentoPlanificado[];
   },
@@ -55,6 +57,9 @@ export function faltantesParaLista(
     const suma = datos.momentos.reduce((a, m) => a + (m.minutos ?? 0), 0);
     if (suma !== duracionMin)
       faltas.push(MENSAJES_PLANIFICACION.tiemposNoCuadran(suma, duracionMin));
+  }
+  if (!datos.criterios.some((c) => c.trim()) || !datos.instrumentoCodigo) {
+    faltas.push(MENSAJES_PLANIFICACION.FALTA_EVALUACION);
   }
   return faltas;
 }

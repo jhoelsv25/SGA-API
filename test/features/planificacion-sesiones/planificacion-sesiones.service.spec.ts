@@ -216,6 +216,7 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
 
   it("la deja lista cuando está completa", async () => {
     const { service, repo } = armar();
+    repo.planificacion.mockResolvedValue(fila({ instrumentoCodigo: "lista_de_cotejo" }));
     repo.competenciasDe.mockResolvedValue([
       {
         orden: 1,
@@ -295,6 +296,7 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
     await expect(service.predeterminados(actorDocente)).resolves.toEqual({
       coordinador: "Ana",
       acuerdos: ["Respeto"],
+      numero: null,
     });
   });
 

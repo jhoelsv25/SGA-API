@@ -55,7 +55,8 @@ export const DOCUMENTO_SESION = {
     orden: ["inicio", "desarrollo", "cierre"],
     nombres: { inicio: "INICIO", desarrollo: "DESARROLLO", cierre: "CIERRE" },
     etiquetaProposito: "Propósito: ",
-    mapaVisual: "MAPA VISUAL: Conceptos clave",
+    mapaVisual: "MAPA VISUAL: ",
+    mapaVisualTitulo: "Conceptos clave",
   },
   evaluacion: {
     titulo: "VII. EVALUACIÓN DE LOS APRENDIZAJES:",

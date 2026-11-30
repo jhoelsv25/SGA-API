@@ -165,6 +165,14 @@ export class PlanificacionSesionesRepository {
     return documento.estudiantesDeCursosSeccion(this.dependencias(), ids);
   }
 
+  nombreDeDocente(docenteId: string) {
+    return documento.nombreDeDocente(this.dependencias(), docenteId);
+  }
+
+  ultimoNumero(docenteId: string, horarioId: string) {
+    return documento.ultimoNumero(this.dependencias(), docenteId, horarioId);
+  }
+
   ultimosDatosDeDocente(docenteId: string) {
     return documento.ultimosDatosDeDocente(this.dependencias(), docenteId);
   }

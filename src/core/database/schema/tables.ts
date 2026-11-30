@@ -3334,6 +3334,8 @@ export const planificacionesSesion = pgTable(
     coordinador: varchar({ length: 150 }),
     acuerdos: jsonb().default([]).notNull(),
     mapaVisual: jsonb("mapa_visual").default([]).notNull(),
+    mapaVisualTitulo: varchar("mapa_visual_titulo", { length: 150 }),
+    autoguardado: boolean().default(true).notNull(),
     seccionesAdicionales: jsonb("secciones_adicionales").default([]).notNull(),
     estado: varchar({ length: 12 }).default("borrador").notNull(),
     copiadaDeId: uuid("copiada_de_id"),
