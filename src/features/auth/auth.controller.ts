@@ -186,7 +186,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiCookieAuth()
   @ApiOperation({
-    summary: "Fijar el rol elegido en el paso 2 del inicio de sesión",
+    summary: "Elegir el rol al iniciar sesión o cambiarlo dentro del sistema",
   })
   @ApiResponse({
     status: 200,
@@ -195,7 +195,7 @@ export class AuthController {
   })
   @ApiResponse({
     status: 403,
-    description: "No tiene ese rol, o el rol ya se eligió (solo se elige al iniciar sesión)",
+    description: "No tiene ese rol, o la sesión es una vista simulada",
   })
   async switchRole(
     @CurrentUser() user: AuthenticatedUser,

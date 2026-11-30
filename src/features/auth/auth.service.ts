@@ -109,7 +109,7 @@ export class AuthService {
   async switchRole(
     userId: string,
     dto: SwitchRoleDto,
-    session: { rolPendiente?: boolean; recordar?: boolean },
+    session: { recordar?: boolean; impersonatedBy?: ImpersonatorInfo },
     oldToken?: string,
     ipAddress?: string,
     userAgent?: string,

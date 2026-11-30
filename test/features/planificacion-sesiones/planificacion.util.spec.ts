@@ -16,6 +16,8 @@ const momentos = (i: number, d: number, c: number) => [
 const completa = {
   proposito: "Explora juegos tradicionales",
   evidencia: "Ficha de trabajo",
+  criterios: ["Participa"],
+  instrumentoCodigo: "lista_de_cotejo",
   competencias: [{ desempenos: [{ desempenoId: null, base: null, texto: "Adapta movimientos" }] }],
   momentos: momentos(15, 65, 10),
 };
@@ -56,6 +58,15 @@ describe("RF-024 V1: reglas de la planificación", () => {
     expect(faltantesParaLista({ ...completa, competencias: [{ desempenos: [] }] }, 90)).toContain(
       MENSAJES_PLANIFICACION.FALTA_COMPETENCIA,
     );
+  });
+
+  it("sin criterios o sin instrumento no se publica", () => {
+    for (const datos of [
+      { ...completa, criterios: [] },
+      { ...completa, instrumentoCodigo: null },
+    ]) {
+      expect(faltantesParaLista(datos, 90)).toEqual([MENSAJES_PLANIFICACION.FALTA_EVALUACION]);
+    }
   });
 
   it("detecta momentos repetidos", () => {

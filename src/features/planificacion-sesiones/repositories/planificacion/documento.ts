@@ -1,6 +1,7 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   cursosSeccion,
+  docentes,
   estudiantes,
   matriculas,
   personas,
@@ -8,6 +9,7 @@ import {
   variablesSistema,
 } from "../../../../core/database/schema";
 import type { PlanificacionSesionesRepositoryDeps } from "./deps";
+import { nombrePersona } from "./shared";
 
 export async function lemaAnual(deps: PlanificacionSesionesRepositoryDeps): Promise<string> {
   const [fila] = await deps.db
@@ -55,15 +57,49 @@ export async function estudiantesDeCursosSeccion(
 export async function ultimosDatosDeDocente(
   deps: PlanificacionSesionesRepositoryDeps,
   docenteId: string,
-): Promise<{ coordinador: string | null; acuerdos: string[] } | null> {
+): Promise<{ coordinador: string | null; unidad: string | null; acuerdos: string[] } | null> {
   const [fila] = await deps.db
     .select({
       coordinador: planificacionesSesion.coordinador,
+      unidad: planificacionesSesion.unidad,
       acuerdos: planificacionesSesion.acuerdos,
     })
     .from(planificacionesSesion)
     .where(eq(planificacionesSesion.docenteId, docenteId))
     .orderBy(desc(planificacionesSesion.actualizadoEn))
     .limit(1);
-  return fila ? { coordinador: fila.coordinador, acuerdos: fila.acuerdos as string[] } : null;
+  return fila ? { ...fila, acuerdos: fila.acuerdos as string[] } : null;
+}
+
+export async function nombreDeDocente(
+  deps: PlanificacionSesionesRepositoryDeps,
+  docenteId: string,
+): Promise<string | null> {
+  const [fila] = await deps.db
+    .select({ nombre: nombrePersona })
+    .from(docentes)
+    .innerJoin(personas, eq(personas.id, docentes.personaId))
+    .where(eq(docentes.id, docenteId))
+    .limit(1);
+  return fila?.nombre ?? null;
+}
+
+/** Mayor número de sesión del año para el mismo curso y grado que el bloque; 0 si no hay. */
+export async function ultimoNumero(
+  deps: PlanificacionSesionesRepositoryDeps,
+  docenteId: string,
+  horarioId: string,
+): Promise<number> {
+  const result = await deps.db.execute(sql`
+    SELECT COALESCE(MAX(p.numero), 0)::int AS numero
+    FROM planificaciones_sesion p
+    JOIN horarios h ON h.id = p.horario_id
+    JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
+    JOIN secciones s ON s.id = cs.seccion_id
+    JOIN horarios h0 ON h0.id = ${horarioId}
+    JOIN cursos_seccion cs0 ON cs0.id = h0.curso_seccion_id
+    JOIN secciones s0 ON s0.id = cs0.seccion_id
+    WHERE p.docente_id = ${docenteId} AND cs.curso_id = cs0.curso_id
+      AND s.grado_id = s0.grado_id AND s.anio_academico_id = s0.anio_academico_id`);
+  return Number((result.rows[0] as { numero?: number } | undefined)?.numero ?? 0);
 }

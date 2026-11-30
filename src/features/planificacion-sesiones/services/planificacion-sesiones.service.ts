@@ -19,6 +19,7 @@ import type {
   PlanificacionFila,
 } from "../interfaces";
 import { PlanificacionSesionesRepository } from "../repositories";
+import { separarCriterios, separarVinetas } from "../utils/vinetas.util";
 import {
   diaSemanaIso,
   duracionBloqueMin,
@@ -93,11 +94,55 @@ export class PlanificacionSesionesService {
     return { desde: lunes, hasta: viernes, bloques: dias };
   }
 
-  /** Lo que se propone en una sesión nueva: coordinador y acuerdos de la anterior. */
-  async predeterminados(actor: ActorPlanificacion) {
+  /** Lo que se propone en una sesión nueva: datos de la anterior y el número que sigue. */
+  async predeterminados(actor: ActorPlanificacion, horarioId?: string) {
     const docenteId = await this.docenteDe(actor);
     const ultimos = await this.repository.ultimosDatosDeDocente(docenteId);
-    return ultimos ?? { coordinador: null, acuerdos: [] };
+    const bloque = horarioId ? await this.repository.bloque(horarioId) : null;
+    // La numeración es por curso y grado del docente en el año
+    const numero =
+      bloque?.docenteId === docenteId
+        ? (await this.repository.ultimoNumero(docenteId, bloque.horarioId)) + 1
+        : null;
+    return { ...(ultimos ?? { coordinador: null, unidad: null, acuerdos: [] }), numero };
+  }
+
+  /** Lo que pone el sistema en la cabecera, sin esperar a que la sesión se guarde. */
+  async cabecera(actor: ActorPlanificacion, fecha: string) {
+    const docenteId = await this.docenteDe(actor);
+    const [colegio, lema, periodo, docente] = await Promise.all([
+      this.institucion.get().catch(() => null),
+      this.repository.lemaAnual(),
+      this.repository.periodoDeFecha(fecha),
+      this.repository.nombreDeDocente(docenteId),
+    ]);
+    return {
+      lema,
+      institucion: colegio?.nombre ?? "I.E.",
+      docente,
+      bimestre: periodo ? nombreBimestre(periodo.nombre) : null,
+    };
+  }
+
+  /** Matriculados de cada sección de la sesión, para ver la lista de cotejo al escribirla. */
+  async estudiantes(actor: ActorPlanificacion, horarioId: string, adicionales: string[]) {
+    const docenteId = await this.docenteDe(actor);
+    const bloque = await this.repository.bloque(horarioId);
+    if (bloque?.docenteId !== docenteId)
+      throw new ForbiddenException(MENSAJES_PLANIFICACION.OTRO_DOCENTE);
+    const validas = await this.validarSecciones(adicionales, docenteId, bloque);
+    const propios = await this.repository.bloquesDeDocente(docenteId);
+    const secciones = [bloque.cursoSeccionId, ...validas].map((id) => ({
+      id,
+      seccion: propios.find((b) => b.cursoSeccionId === id)?.seccionNombre ?? bloque.seccionNombre,
+    }));
+    const alumnos = await this.repository.estudiantesDeCursosSeccion(secciones.map((x) => x.id));
+    return secciones
+      .sort((a, b) => a.seccion.localeCompare(b.seccion))
+      .map(({ id, seccion }) => ({
+        seccion,
+        estudiantes: alumnos.filter((a) => a.cursoSeccionId === id).map((a) => a.nombre),
+      }));
   }
 
   /** Todas mis planificaciones, pasadas y futuras, en un rango de fechas. */
@@ -241,6 +286,8 @@ export class PlanificacionSesionesService {
         coordinador: origen.coordinador,
         acuerdos: origen.acuerdos,
         mapaVisual: origen.mapaVisual,
+        mapaVisualTitulo: origen.mapaVisualTitulo,
+        autoguardado: origen.autoguardado,
         seccionesAdicionales: (origen.seccionesAdicionales ?? []).filter(
           (s) => s !== bloque.cursoSeccionId,
         ),
@@ -339,13 +386,13 @@ export class PlanificacionSesionesService {
       })),
       momentos: p.momentos,
       mapaVisual: p.mapaVisual,
-      criterios: p.criterios,
-      criteriosDescripcion: p.criteriosDescripcion,
+      mapaVisualTitulo: p.mapaVisualTitulo,
+      ...separarCriterios(p.criterios, p.criteriosDescripcion),
       finalidad: p.finalidad,
-      evidencia: p.evidencia,
+      evidencia: p.evidencia && separarVinetas([p.evidencia]).join("\n"),
       producto: p.producto,
       instrumento,
-      acuerdos: p.acuerdos,
+      acuerdos: separarVinetas(p.acuerdos),
       materiales: {
         // Lo escrito con el formato anterior (impresos, manipulativos, digitales) se conserva aquí
         recursos: [
@@ -500,6 +547,8 @@ export class PlanificacionSesionesService {
       producto: dto.producto?.trim() || null,
       coordinador: dto.coordinador?.trim() || null,
       acuerdos: (dto.acuerdos ?? []).map((a) => a.trim()).filter(Boolean),
+      mapaVisualTitulo: dto.mapaVisualTitulo?.trim() || null,
+      autoguardado: dto.autoguardado ?? true,
       mapaVisual: (dto.mapaVisual ?? [])
         .map((c) => ({ concepto: c.concepto.trim(), definicion: c.definicion.trim() }))
         .filter((c) => c.concepto || c.definicion),

@@ -1,5 +1,7 @@
 import PDFDocument from "pdfkit";
 import { DOCUMENTO_SESION as M } from "../constants/sesion-documento.constants";
+import { elementoDeLista } from "./formato.util";
+import { altoDeTexto, escribirTexto } from "./sesion-pdf-texto.util";
 import {
   anchosListaCotejo,
   type DatosSesion,
@@ -32,7 +34,12 @@ export async function generarSesionPdf(d: DatosSesion): Promise<Buffer> {
     doc.on("error", reject);
 
     const puntos = (items: string[]) =>
-      items.length > 0 ? items.map((i) => `• ${i}`).join("\n") : M.vacio;
+      items.length > 0
+        ? items
+            .map(elementoDeLista)
+            .map((x) => (x.vineta ? `• ${x.texto}` : x.texto))
+            .join("\n")
+        : M.vacio;
     const centrado = (t: string, opciones: { subrayado?: boolean; tinta?: string } = {}) =>
       doc
         .font("Helvetica-Bold")
@@ -65,12 +72,9 @@ export async function generarSesionPdf(d: DatosSesion): Promise<Buffer> {
         fondo: (k: number) => string | null,
         centrar: boolean,
       ) => {
-        const fuente = (enNegrita: boolean) =>
-          doc.font(enNegrita ? "Helvetica-Bold" : "Helvetica").fontSize(TAMANO);
-        const medir = (t: string, enNegrita: boolean, width: number) => {
-          fuente(enNegrita);
-          return doc.heightOfString(t || " ", { width });
-        };
+        doc.fontSize(TAMANO);
+        const medir = (t: string, negritaCelda: boolean, width: number) =>
+          altoDeTexto(doc, t, { width, negrita: negritaCelda });
         const h =
           Math.max(
             ...celdas.map((c, k) => {
@@ -89,17 +93,15 @@ export async function generarSesionPdf(d: DatosSesion): Promise<Buffer> {
           const relleno = fondo(k);
           if (relleno) doc.rect(x, y, anchosFila[k], h).fillAndStroke(relleno, color("borde"));
           else doc.rect(x, y, anchosFila[k], h).stroke(color("borde"));
-          const opciones = {
-            width: anchosFila[k] - 2 * PAD,
-            align: centrar ? ("center" as const) : ("left" as const),
-          };
-          fuente(typeof c === "string" ? negrita(k) : true);
-          doc
-            .fillColor("#000000")
-            .text(typeof c === "string" ? c : c.titulo, x + PAD, y + PAD, opciones);
+          const opciones = { width: anchosFila[k] - 2 * PAD, centrado: centrar };
+          doc.fillColor("#000000");
+          escribirTexto(doc, typeof c === "string" ? c : c.titulo, x + PAD, y + PAD, {
+            ...opciones,
+            negrita: typeof c === "string" ? negrita(k) : true,
+          });
           if (typeof c !== "string" && c.detalle) {
-            fuente(false);
-            doc.fillColor(color("detalle")).text(c.detalle, x + PAD, doc.y, opciones);
+            doc.fillColor(color("detalle"));
+            escribirTexto(doc, c.detalle, x + PAD, doc.y, { ...opciones, negrita: false });
           }
           x += anchosFila[k];
         });
@@ -183,7 +185,7 @@ export async function generarSesionPdf(d: DatosSesion): Promise<Buffer> {
         if (m === "desarrollo" && d.mapaVisual.length > 0) {
           lineas.push(
             "",
-            M.momentos.mapaVisual,
+            `${M.momentos.mapaVisual}${d.mapaVisualTitulo || M.momentos.mapaVisualTitulo}`,
             ...d.mapaVisual.map((c) => `• ${c.concepto}: ${c.definicion}`),
           );
         }

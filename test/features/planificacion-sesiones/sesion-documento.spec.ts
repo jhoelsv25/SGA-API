@@ -45,6 +45,7 @@ const datos: DatosSesion = {
     { momento: "desarrollo", actividades: "Trabajo en grupos", minutos: 60 },
     { momento: "cierre", actividades: "Metacognición", minutos: 15 },
   ],
+  mapaVisualTitulo: null,
   mapaVisual: [{ concepto: "Múltiplo", definicion: "a = k·b" }],
   criterios: ["Incluye la tabla"],
   criteriosDescripcion: ["Se observa la tabla completa"],

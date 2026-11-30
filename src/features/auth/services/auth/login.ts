@@ -223,15 +223,14 @@ export async function switchRole(
   calls: AuthServiceCalls,
   userId: string,
   dto: SwitchRoleDto,
-  session: { rolPendiente?: boolean; recordar?: boolean },
+  session: { recordar?: boolean; impersonatedBy?: ImpersonatorInfo },
   oldToken?: string,
   ipAddress?: string,
   userAgent?: string,
 ): Promise<AuthResponseDto> {
-  if (!session.rolPendiente) {
-    throw new ForbiddenException(
-      "El rol se elige al iniciar sesión. Cierre sesión para ingresar con otro rol.",
-    );
+  // El token nuevo perdería la marca de simulación y quedaría como una sesión real del usuario
+  if (session.impersonatedBy) {
+    throw new ForbiddenException("En una vista simulada no se cambia de rol.");
   }
 
   const user = await deps.authRepository.findUserById(userId);
