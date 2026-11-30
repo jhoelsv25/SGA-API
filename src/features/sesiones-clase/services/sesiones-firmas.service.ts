@@ -49,6 +49,7 @@ interface DocenteEnKiosko {
   docenteId: string;
   nombre: string;
   equipoId: string;
+  equipoCodigo?: string;
 }
 
 /**
@@ -100,6 +101,7 @@ export class SesionesFirmasService {
       docenteId: docente.docenteId,
       temaRaw: dto.tema,
       equipoId: docente.equipoId,
+      equipoCodigo: docente.equipoCodigo,
       canal: "kiosko",
       ip,
     });
@@ -116,6 +118,7 @@ export class SesionesFirmasService {
       sesionId,
       docenteId: docente.docenteId,
       equipoId: docente.equipoId,
+      equipoCodigo: docente.equipoCodigo,
       canal: "kiosko",
       ip,
     });
@@ -375,6 +378,7 @@ export class SesionesFirmasService {
     docenteId: string;
     temaRaw: string | undefined;
     equipoId: string | null;
+    equipoCodigo?: string;
     actorId?: string;
     canal: "kiosko" | "web" | "contingencia";
     motivo?: string;
@@ -412,6 +416,7 @@ export class SesionesFirmasService {
       tema,
       minutosRetraso: evaluacion.minutosRetraso,
       equipoId: params.equipoId,
+      equipoCodigo: params.equipoCodigo,
     });
     if (!firmada) throw new ConflictException(MENSAJES_SESION.INGRESO_YA_FIRMADO);
 
@@ -430,6 +435,7 @@ export class SesionesFirmasService {
         tema,
         minutosRetraso: evaluacion.minutosRetraso,
         equipoId: params.equipoId,
+        equipoCodigo: params.equipoCodigo,
       },
       direccionIp: params.ip,
     });
@@ -454,6 +460,7 @@ export class SesionesFirmasService {
     sesionId: string;
     docenteId: string;
     equipoId: string | null;
+    equipoCodigo?: string;
     actorId?: string;
     canal: "kiosko" | "web" | "contingencia";
     motivo?: string;
@@ -483,6 +490,7 @@ export class SesionesFirmasService {
       minutosPerdidos,
       estado,
       equipoId: params.equipoId,
+      equipoCodigo: params.equipoCodigo,
     });
     if (!firmada) throw new ConflictException(MENSAJES_SESION.SALIDA_YA_FIRMADA);
 
@@ -500,6 +508,7 @@ export class SesionesFirmasService {
         hora,
         minutosPerdidos,
         equipoId: params.equipoId,
+        equipoCodigo: params.equipoCodigo,
       },
       direccionIp: params.ip,
     });
@@ -518,7 +527,7 @@ export class SesionesFirmasService {
     token: string | undefined,
     dto: CredencialesKioskoDto,
   ): Promise<DocenteEnKiosko> {
-    const { equipo } = await this.equiposService.validarKiosko(token);
+    const { equipo, codigo: equipoCodigo } = await this.equiposService.validarKiosko(token);
     if (!equipo || equipo.proposito !== PROPOSITO_EQUIPO_SESIONES) {
       throw new ForbiddenException(MENSAJES_SESION.EQUIPO_NO_AUTORIZADO);
     }
@@ -530,6 +539,11 @@ export class SesionesFirmasService {
     if (!docente?.activo) {
       throw new ForbiddenException(MENSAJES_SESION.SOLO_DOCENTES);
     }
-    return { docenteId: docente.id, nombre: persona.nombreCompleto, equipoId: equipo.id };
+    return {
+      docenteId: docente.id,
+      nombre: persona.nombreCompleto,
+      equipoId: equipo.id,
+      equipoCodigo,
+    };
   }
 }

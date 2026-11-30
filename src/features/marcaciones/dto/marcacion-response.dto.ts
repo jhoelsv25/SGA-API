@@ -21,6 +21,12 @@ export class MarcacionResponseDto {
   @ApiPropertyOptional({ nullable: true }) motivoJustificacion!: string | null;
   @ApiPropertyOptional({ nullable: true }) justificadaEn!: string | null;
   @ApiPropertyOptional({ nullable: true }) observacion!: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: "Código de la computadora kiosko" })
+  equipoCodigo?: string | null;
+
+  @ApiPropertyOptional({ nullable: true, description: "Nombre actual de esa computadora" })
+  equipoNombre?: string | null;
 }
 
 export class MarcacionKioskoResponseDto {

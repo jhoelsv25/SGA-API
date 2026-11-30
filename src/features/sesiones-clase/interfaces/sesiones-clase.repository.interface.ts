@@ -8,6 +8,7 @@ export interface DatosFirmaIngreso {
   tema: string;
   minutosRetraso: number;
   equipoId: string | null;
+  equipoCodigo?: string;
 }
 
 export interface DatosFirmaSalida {
@@ -15,6 +16,7 @@ export interface DatosFirmaSalida {
   minutosPerdidos: number;
   estado: Extract<EstadoSesion, "cumplida" | "parcial">;
   equipoId: string | null;
+  equipoCodigo?: string;
 }
 
 export interface DatosSalidaReal {

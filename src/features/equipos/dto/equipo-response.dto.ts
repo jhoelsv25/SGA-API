@@ -43,4 +43,7 @@ export class EquipoResponseDto {
 
   @ApiProperty({ description: "Fecha de última actualización ISO-8601" })
   actualizadoEn!: string;
+
+  @ApiPropertyOptional({ description: "Computadora que hoy opera el kiosko" })
+  computadora?: { codigo: string; nombre: string | null } | null;
 }

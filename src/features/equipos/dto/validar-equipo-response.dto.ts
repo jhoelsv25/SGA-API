@@ -10,4 +10,10 @@ export class ValidarEquipoResponseDto {
 
   @ApiPropertyOptional({ description: "Datos públicos del equipo validado" })
   equipo?: EquipoResponseDto;
+
+  @ApiPropertyOptional({ description: "Código de la computadora que llama" })
+  codigo?: string;
+
+  @ApiPropertyOptional({ description: "Nombre y código de la computadora, para reconocerla" })
+  computadora?: { nombre: string; codigo: string };
 }

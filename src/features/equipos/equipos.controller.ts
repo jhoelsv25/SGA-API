@@ -13,11 +13,15 @@ import {
 } from "./dto";
 import { FirmadoPorKiosko, LlaveKiosko } from "./decorators/llave-kiosko.decorator";
 import { EquiposService } from "./equipos.service";
+import { SolicitudesKioskoService } from "./solicitudes-kiosko.service";
 
 @ApiTags("Equipos Autorizados")
 @Controller("equipos")
 export class EquiposController {
-  constructor(private readonly equiposService: EquiposService) {}
+  constructor(
+    private readonly equiposService: EquiposService,
+    private readonly solicitudesService: SolicitudesKioskoService,
+  ) {}
 
   @Get()
   @ApiBearerAuth()
@@ -34,7 +38,9 @@ export class EquiposController {
   @ApiOperation({ summary: "Validar si una terminal física de kiosko está autorizada (Público)" })
   @ApiResponse({ status: 200, type: ValidarEquipoResponseDto })
   async validarKiosko(@LlaveKiosko() llave: string | undefined): Promise<ValidarEquipoResponseDto> {
-    return this.equiposService.validarKiosko(llave);
+    const validacion = await this.equiposService.validarKiosko(llave);
+    // `validarKiosko` ya rechazó la petición sin llave
+    return { ...validacion, computadora: await this.solicitudesService.computadoraDe(llave ?? "") };
   }
 
   @Get(":id")

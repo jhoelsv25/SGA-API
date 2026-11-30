@@ -20,6 +20,7 @@ describe("SolicitudesKioskoService", () => {
   let solicitudes: Record<string, jest.Mock>;
   let equipos: Record<string, jest.Mock>;
   let service: SolicitudesKioskoService;
+  const audit = { log: jest.fn() };
 
   beforeEach(() => {
     solicitudes = {
@@ -32,6 +33,7 @@ describe("SolicitudesKioskoService", () => {
       reabrir: jest.fn(),
       resolver: jest.fn(),
       renombrar: jest.fn(),
+      existeNombre: jest.fn().mockResolvedValue(false),
       numeroDe: jest.fn().mockResolvedValue(3),
     };
     equipos = {
@@ -43,7 +45,7 @@ describe("SolicitudesKioskoService", () => {
     service = new SolicitudesKioskoService(
       solicitudes as unknown as SolicitudesKioskoRepository,
       equipos as unknown as EquiposRepository,
-      { log: jest.fn() } as unknown as AuditService,
+      audit as unknown as AuditService,
     );
   });
 
@@ -67,6 +69,44 @@ describe("SolicitudesKioskoService", () => {
       "Solo se puede revocar un kiosko aprobado.",
     );
     expect(equipos.revocar).not.toHaveBeenCalled();
+  });
+
+  it("identifica la computadora por su nombre o, sin él, por su número", async () => {
+    solicitudes.findBySecretoHash.mockResolvedValue({
+      ...solicitud,
+      codigo: "KSK-1",
+      nombre: null,
+    });
+    await expect(service.computadoraDe(llavePublica)).resolves.toEqual({
+      nombre: "Kiosko 3",
+      codigo: "KSK-1",
+    });
+
+    solicitudes.findBySecretoHash.mockResolvedValue({ codigo: "KSK-1", nombre: "PC puerta" });
+    await expect(service.computadoraDe(llavePublica)).resolves.toMatchObject({
+      nombre: "PC puerta",
+    });
+  });
+
+  it("al renombrar conserva el código y deja el cambio en la bitácora", async () => {
+    solicitudes.findById.mockResolvedValue({ ...solicitud, codigo: "KSK-1", nombre: "Antes" });
+
+    await service.renombrar("solicitud-id", "Después", "actor");
+
+    expect(audit.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        valorAnterior: { codigo: "KSK-1", nombre: "Antes" },
+        valorNuevo: { codigo: "KSK-1", nombre: "Después" },
+      }),
+    );
+  });
+
+  it("no admite dos kioskos con el mismo nombre", async () => {
+    solicitudes.existeNombre.mockResolvedValue(true);
+    await expect(service.renombrar("solicitud-id", "PC puerta", "actor")).rejects.toThrow(
+      "Otro kiosko ya tiene ese nombre.",
+    );
+    expect(solicitudes.renombrar).not.toHaveBeenCalled();
   });
 
   it("entrega un código estable y guarda solo la huella de la llave", async () => {

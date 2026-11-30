@@ -14,17 +14,14 @@ import {
   SolicitudKiosko,
   SolicitudesKioskoRepository,
 } from "./repositories/solicitudes-kiosko.repository";
+import { codigoDeEquipo } from "./utils/codigo-equipo.util";
 import { importarLlavePublica } from "./utils/firma-kiosko.util";
 
 const TABLA = "solicitudes_kiosko";
 
 const sha256 = (valor: string) => crypto.createHash("sha256").update(valor).digest("hex");
 
-/** Código corto y estable para reconocer el equipo. No sirve como clave de acceso. */
-export function codigoDeEquipo(secretoHash: string): string {
-  const base = sha256(`codigo:${secretoHash}`).slice(0, 8).toUpperCase();
-  return `KSK-${base.slice(0, 4)}-${base.slice(4)}`;
-}
+export { codigoDeEquipo };
 
 @Injectable()
 export class SolicitudesKioskoService {
@@ -36,6 +33,15 @@ export class SolicitudesKioskoService {
 
   findAll(): Promise<SolicitudKioskoResponseDto[]> {
     return this.solicitudes.findAll();
+  }
+
+  /** Nombre y código con que el administrador reconoce la computadora de esa llave. */
+  async computadoraDe(llavePublica: string): Promise<{ nombre: string; codigo: string }> {
+    const secretoHash = sha256(llavePublica.trim());
+    const solicitud = await this.solicitudes.findBySecretoHash(secretoHash);
+    if (!solicitud) return { nombre: "Kiosko", codigo: codigoDeEquipo(secretoHash) };
+    const nombre = solicitud.nombre ?? `Kiosko ${await this.solicitudes.numeroDe(secretoHash)}`;
+    return { nombre, codigo: solicitud.codigo };
   }
 
   /** Registra el navegador la primera vez y, después, informa el estado de su solicitud. */
@@ -90,6 +96,8 @@ export class SolicitudesKioskoService {
       throw new BadRequestException("No se puede autorizar un equipo desactivado.");
     }
 
+    if (nombre?.trim()) await this.exigirNombreLibre(nombre.trim(), id);
+
     // La llave del navegador pasa a identificar al kiosko; reemplaza la anterior
     await this.equipos.authorize(equipoId, solicitud.secretoHash, actorId);
     await this.solicitudes.resolver(id, ESTADO_SOLICITUD_KIOSKO.APROBADA, actorId, equipoId);
@@ -101,7 +109,12 @@ export class SolicitudesKioskoService {
       tabla: TABLA,
       registroId: id,
       valorAnterior: { estado: solicitud.estado },
-      valorNuevo: { estado: ESTADO_SOLICITUD_KIOSKO.APROBADA, codigo: solicitud.codigo, equipoId },
+      valorNuevo: {
+        estado: ESTADO_SOLICITUD_KIOSKO.APROBADA,
+        codigo: solicitud.codigo,
+        equipoId,
+        nombre: nombre?.trim() || solicitud.nombre,
+      },
       direccionIp: ip,
     });
   }
@@ -126,14 +139,16 @@ export class SolicitudesKioskoService {
 
   async renombrar(id: string, nombre: string, actorId: string, ip?: string): Promise<void> {
     const solicitud = await this.obtener(id);
+    await this.exigirNombreLibre(nombre, id);
     await this.solicitudes.renombrar(id, nombre);
     await this.auditService.log({
       usuarioId: actorId,
       accion: "actualizar",
       tabla: TABLA,
       registroId: id,
-      valorAnterior: { nombre: solicitud.nombre },
-      valorNuevo: { nombre },
+      // El código no cambia: con él se sigue lo marcado en la computadora antes y después
+      valorAnterior: { codigo: solicitud.codigo, nombre: solicitud.nombre },
+      valorNuevo: { codigo: solicitud.codigo, nombre },
       direccionIp: ip,
     });
   }
@@ -157,6 +172,12 @@ export class SolicitudesKioskoService {
       valorNuevo: { estado: ESTADO_SOLICITUD_KIOSKO.REVOCADA, codigo: solicitud.codigo },
       direccionIp: ip,
     });
+  }
+
+  private async exigirNombreLibre(nombre: string, id: string): Promise<void> {
+    if (await this.solicitudes.existeNombre(nombre, id)) {
+      throw new BadRequestException("Otro kiosko ya tiene ese nombre.");
+    }
   }
 
   private async conNumero(

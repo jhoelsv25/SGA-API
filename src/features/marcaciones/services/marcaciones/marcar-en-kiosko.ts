@@ -52,7 +52,7 @@ export async function marcarEnKiosko(
   tokenEquipo: string | undefined,
   dto: MarcarKioskoDto,
 ): Promise<MarcacionKioskoResponseDto> {
-  const { equipo } = await deps.equiposService.validarKiosko(tokenEquipo);
+  const { equipo, codigo: equipoCodigo } = await deps.equiposService.validarKiosko(tokenEquipo);
   if (!equipo) {
     throw new ForbiddenException(MENSAJES_MARCACION.EQUIPO_NO_AUTORIZADO);
   }
@@ -147,6 +147,8 @@ export async function marcarEnKiosko(
           origen: "kiosko",
           resultado: evaluacion.resultado,
           minutosTardanza: evaluacion.minutosTardanza,
+          equipoId: equipo.id,
+          equipoCodigo,
         },
         decision.accion === "reemplazar" ? decision.marca : undefined,
       );

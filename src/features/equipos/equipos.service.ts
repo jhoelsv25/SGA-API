@@ -15,6 +15,7 @@ import {
   ValidarEquipoResponseDto,
 } from "./dto";
 import { EquiposRepository } from "./repositories/equipos.repository";
+import { codigoDeEquipo } from "./utils/codigo-equipo.util";
 import { importarLlavePublica } from "./utils/firma-kiosko.util";
 
 @Injectable()
@@ -218,6 +219,7 @@ export class EquiposService {
       valido: true,
       message: "Equipo autorizado y activo.",
       equipo,
+      codigo: codigoDeEquipo(tokenHash),
     };
   }
 }
