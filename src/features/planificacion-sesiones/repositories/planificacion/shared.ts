@@ -29,6 +29,8 @@ export const camposPlanificacion = {
   coordinador: planificacionesSesion.coordinador,
   acuerdos: planificacionesSesion.acuerdos,
   mapaVisual: planificacionesSesion.mapaVisual,
+  mapaVisualTitulo: planificacionesSesion.mapaVisualTitulo,
+  autoguardado: planificacionesSesion.autoguardado,
   seccionesAdicionales: planificacionesSesion.seccionesAdicionales,
   estado: planificacionesSesion.estado,
   copiadaDeId: planificacionesSesion.copiadaDeId,

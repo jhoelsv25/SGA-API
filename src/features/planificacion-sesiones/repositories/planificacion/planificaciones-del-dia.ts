@@ -118,6 +118,8 @@ export async function guardar(
       coordinador: datos.coordinador,
       acuerdos: datos.acuerdos,
       mapaVisual: datos.mapaVisual,
+      mapaVisualTitulo: datos.mapaVisualTitulo,
+      autoguardado: datos.autoguardado,
       seccionesAdicionales: datos.seccionesAdicionales,
       estado: datos.estado,
       copiadaDeId: datos.copiadaDeId,

@@ -34,6 +34,7 @@ export const MENSAJES_PLANIFICACION = {
   BIMESTRE_CERRADO: "El bimestre está cerrado. La planificación ya no se puede modificar.",
   FECHA_SIN_BIMESTRE: "La fecha no cae dentro de un bimestre del año lectivo.",
   DIA_NO_COINCIDE: "La fecha no corresponde al día de la semana de ese bloque del horario.",
+  FALTA_EVALUACION: "Para publicarla escriba los criterios y elija el instrumento.",
   FALTA_COMPETENCIA:
     "Complete el propósito, al menos una competencia con su desempeño y los tres momentos didácticos.",
   COMPETENCIA_NO_ENCONTRADA: "Una de las competencias elegidas no existe en el catálogo.",

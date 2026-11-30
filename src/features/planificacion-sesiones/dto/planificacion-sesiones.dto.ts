@@ -204,6 +204,15 @@ export class GuardarPlanificacionDto {
   @ValidateNested({ each: true })
   @Type(() => ConceptoMapaDto)
   mapaVisual?: ConceptoMapaDto[];
+  @ApiPropertyOptional({ description: "Título del mapa visual; vacío usa «Conceptos clave»" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  mapaVisualTitulo?: string;
+  @ApiPropertyOptional({ description: "Si el editor guarda solo esta sesión; por defecto, sí" })
+  @IsOptional()
+  @IsBoolean()
+  autoguardado?: boolean;
   @ApiPropertyOptional({
     type: [String],
     description: "Otras secciones del mismo curso y grado que usan esta sesión",
@@ -234,6 +243,24 @@ export class CopiarPlanificacionDto {
   @ValidateNested({ each: true })
   @Type(() => DestinoCopiaDto)
   destinos!: DestinoCopiaDto[];
+}
+
+export class PredeterminadosQueryDto {
+  @ApiPropertyOptional({ description: "Bloque que se planifica, para proponer el número" })
+  @IsOptional()
+  @IsUUID("all")
+  horarioId?: string;
+}
+
+export class EstudiantesQueryDto {
+  @ApiPropertyOptional({ description: "Bloque de la sesión" })
+  @IsUUID("all")
+  horarioId!: string;
+
+  @ApiPropertyOptional({ description: "Otras secciones, separadas por comas" })
+  @IsOptional()
+  @Matches(/^[0-9a-f-]{36}(,[0-9a-f-]{36}){0,19}$/i, { message: "Secciones no válidas" })
+  secciones?: string;
 }
 
 export class SemanaQueryDto {

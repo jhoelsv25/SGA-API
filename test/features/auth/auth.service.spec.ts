@@ -518,7 +518,7 @@ describe("AuthService (RF-001: Acceso al Sistema)", () => {
       const result = await authService.switchRole(
         mockUser.id,
         { roleId: "rol-apoderado" },
-        { rolPendiente: true, recordar: true },
+        { recordar: true },
         "jwt_anterior",
       );
 
@@ -537,29 +537,46 @@ describe("AuthService (RF-001: Acceso al Sistema)", () => {
       prepararRol([rolDocente]);
 
       await expect(
-        authService.switchRole(
-          mockUser.id,
-          { roleId: "rol-director" },
-          { rolPendiente: true },
-          "jwt_anterior",
-        ),
+        authService.switchRole(mockUser.id, { roleId: "rol-director" }, {}, "jwt_anterior"),
       ).rejects.toThrow(new ForbiddenException("No tiene asignado ese rol."));
       expect(sessionService.revokeSession).not.toHaveBeenCalled();
     });
 
-    it("RF-001 V3 Sin cambio de rol dentro del sistema: rechaza si el rol ya se eligió", async () => {
-      await expect(
-        authService.switchRole(mockUser.id, { roleId: "rol-apoderado" }, {}, "jwt_final"),
-      ).rejects.toThrow(
-        new ForbiddenException(
-          "El rol se elige al iniciar sesión. Cierre sesión para ingresar con otro rol.",
-        ),
+    it("Cambio rápido de rol: dentro del sistema emite un token con el nuevo rol y revoca el anterior", async () => {
+      authRepository.findUserById.mockResolvedValue(mockUser);
+      prepararRol([rolDocente, rolApoderado]);
+
+      const result = await authService.switchRole(
+        mockUser.id,
+        { roleId: "rol-apoderado" },
+        {},
+        "jwt_final",
       );
-      expect(authRepository.findUserById).not.toHaveBeenCalled();
+
+      expect(sessionService.revokeSession).toHaveBeenCalledWith("jwt_final");
+      expect(result.user.activeRoleId).toBe("rol-apoderado");
+    });
+
+    it("En una vista simulada no se cambia de rol", async () => {
+      await expect(
+        authService.switchRole(
+          mockUser.id,
+          { roleId: "rol-apoderado" },
+          {
+            impersonatedBy: {
+              userId: "admin-id",
+              username: "admin",
+              roleId: "rol-admin",
+              role: "Administrador",
+            },
+          },
+          "jwt_simulado",
+        ),
+      ).rejects.toThrow(new ForbiddenException("En una vista simulada no se cambia de rol."));
       expect(sessionService.revokeSession).not.toHaveBeenCalled();
     });
 
-    it("CP-RF001-25 Usuario con un solo rol: devuelve un único rol (el frontend oculta «Cambiar rol»)", async () => {
+    it("CP-RF001-25 Usuario con un solo rol: devuelve un único rol (el frontend oculta «Cambiar de rol»)", async () => {
       authRepository.findUserById.mockResolvedValue(mockUser);
       prepararRol([rolDocente]);
 
