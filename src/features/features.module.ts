@@ -45,6 +45,7 @@ import { IndicadoresModule } from "./indicadores";
 import { DashboardModule } from "./dashboard";
 import { ObservacionesAulaModule } from "./observaciones-aula";
 import { PlanificacionSesionesModule } from "./planificacion-sesiones";
+import { SolicitudesAccesoModule } from "./solicitudes-acceso";
 
 import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
 
@@ -96,6 +97,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     PlanificacionSesionesModule,
     IndicadoresModule,
     DashboardModule,
+    SolicitudesAccesoModule,
   ],
   exports: [
     AuthModule,
@@ -141,6 +143,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     ConsolidadoDocenteModule,
     IndicadoresModule,
     DashboardModule,
+    SolicitudesAccesoModule,
   ],
 })
 export class FeaturesModule {}

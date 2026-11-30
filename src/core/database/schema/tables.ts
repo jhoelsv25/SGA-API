@@ -2525,6 +2525,50 @@ export const votosEncuestaMuro = pgTable(
   ],
 );
 
+export const solicitudesAcceso = pgTable(
+  "solicitudes_acceso",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    tipo: varchar({ length: 40 }).notNull(),
+    personaId: uuid("persona_id").notNull(),
+    usuarioId: uuid("usuario_id"),
+    estado: varchar({ length: 20 }).default("pendiente").notNull(),
+    detalle: jsonb().$type<Record<string, unknown> | null>(),
+    observacion: varchar({ length: 300 }),
+    atendidoPorId: uuid("atendido_por_id"),
+    atendidoEn: timestamp("atendido_en", { precision: 0, mode: "string" }),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    actualizadoEn: timestamp("actualizado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    index("ix_solicitudes_acceso_estado_fecha").using(
+      "btree",
+      table.estado.asc().nullsLast(),
+      table.creadoEn.desc().nullsLast(),
+    ),
+    index("ix_solicitudes_acceso_persona").using("btree", table.personaId.asc().nullsLast()),
+    foreignKey({
+      columns: [table.personaId],
+      foreignColumns: [personas.id],
+      name: "fk_solicitudes_acceso_persona",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.usuarioId],
+      foreignColumns: [usuarios.id],
+      name: "fk_solicitudes_acceso_usuario",
+    }).onDelete("set null"),
+    foreignKey({
+      columns: [table.atendidoPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_solicitudes_acceso_atendido_por",
+    }).onDelete("set null"),
+  ],
+);
+
 export const comentariosPublicacion = pgTable(
   "comentarios_publicacion",
   {
