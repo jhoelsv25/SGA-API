@@ -43,7 +43,15 @@ export const VARIABLE_SEGUNDOS_DOBLE_LECTURA = {
   porDefecto: 60,
 } as const;
 
+/** true: el estudiante vuelve a necesitar su PIN en el kiosko (RF-010 V10). */
+export const VARIABLE_ESTUDIANTE_REQUIERE_PIN = {
+  codigo: "marcacion.estudiante_requiere_pin",
+  porDefecto: "false",
+} as const;
+
 export const MENSAJES_MARCACION = {
+  INGRESE_PIN: "Ingrese su PIN.",
+  DNI_O_CODIGO_INCORRECTO: "DNI o código de estudiante incorrecto.",
   CODIGO_O_PIN_INCORRECTO: "Código o PIN incorrecto.",
   CODIGO_O_VERIFICACION_INCORRECTOS: "Código o verificación incorrectos.",
   CODIGO_DE_MARCADO_INCORRECTO: "Código incorrecto.",

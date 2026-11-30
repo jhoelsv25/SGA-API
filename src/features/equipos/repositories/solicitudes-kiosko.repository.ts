@@ -24,6 +24,14 @@ export class SolicitudesKioskoRepository {
         estado: solicitudesKiosko.estado,
         equipoId: solicitudesKiosko.equipoId,
         equipoNombre: equiposAutorizados.nombre,
+        nombre: solicitudesKiosko.nombre,
+        ubicacion: equiposAutorizados.ubicacion,
+        proposito: equiposAutorizados.proposito,
+        usuariosPermitidos: equiposAutorizados.usuariosPermitidos,
+        ultimoAcceso: equiposAutorizados.ultimoAcceso,
+        vigente: sql<boolean>`COALESCE(${solicitudesKiosko.estado} = ${ESTADO_SOLICITUD_KIOSKO.APROBADA}
+          AND ${equiposAutorizados.autorizado} AND ${equiposAutorizados.activo}
+          AND ${equiposAutorizados.tokenAutorizacion} = ${solicitudesKiosko.secretoHash}, false)`,
         solicitadoEn: solicitudesKiosko.solicitadoEn,
         ultimaConsultaEn: solicitudesKiosko.ultimaConsultaEn,
         resueltoEn: solicitudesKiosko.resueltoEn,
@@ -103,6 +111,10 @@ export class SolicitudesKioskoRepository {
         ultimaConsultaEn: sql`now()`,
       })
       .where(eq(solicitudesKiosko.id, id));
+  }
+
+  async renombrar(id: string, nombre: string): Promise<void> {
+    await this.db.update(solicitudesKiosko).set({ nombre }).where(eq(solicitudesKiosko.id, id));
   }
 
   async resolver(

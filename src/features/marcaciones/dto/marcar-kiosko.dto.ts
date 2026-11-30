@@ -1,5 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { IsNotEmpty, IsString, Matches, MaxLength } from "class-validator";
+import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from "class-validator";
 import { MENSAJES_MARCACION } from "../constants";
 
 export class MarcarKioskoDto {
@@ -10,10 +10,13 @@ export class MarcarKioskoDto {
   codigo!: string;
 
   @ApiProperty({
-    description: "PIN de 4 dígitos o verificación del código de marcado",
+    description:
+      "PIN de 4 dígitos o verificación del código de marcado. El estudiante marca sin él",
     example: "1234",
+    required: false,
   })
+  @IsOptional()
   @IsString({ message: MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO })
   @Matches(/^\S{1,4}$/, { message: MENSAJES_MARCACION.CODIGO_O_PIN_INCORRECTO })
-  pin!: string;
+  pin?: string;
 }

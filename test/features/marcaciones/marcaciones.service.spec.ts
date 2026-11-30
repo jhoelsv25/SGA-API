@@ -267,6 +267,55 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
     );
   });
 
+  describe("RF-010 V10: el estudiante marca sin PIN", () => {
+    const sinPin = (codigo: string) => service.marcarEnKiosko("tok", { codigo });
+
+    beforeEach(() => {
+      horaServidor("07:52:00");
+      repo.findCredencialPorCarne = jest.fn().mockResolvedValue(null);
+      repo.findPersonaDeEstudiante = jest.fn().mockResolvedValue("per-est");
+      repo.findCredencialDePersona = jest.fn().mockResolvedValue(null);
+      variables.getValor!.mockImplementation((_c: string, porDefecto: unknown) =>
+        Promise.resolve(porDefecto === "false" ? "false" : "30"),
+      );
+    });
+
+    it("con su DNI o código registra la entrada, aunque no tenga carné", async () => {
+      expect(await sinPin("70123456")).toMatchObject({ registrada: true, tipo: "entrada" });
+      expect(repo.insertar).toHaveBeenCalledWith(
+        expect.objectContaining({ personaId: "per-est", credencialId: null }),
+      );
+    });
+
+    it("un carné anulado no sirve", async () => {
+      repo.findCredencialPorCarne!.mockResolvedValue(credencial("1234", { activa: false }));
+      await expect(sinPin("CR-1")).rejects.toThrow(ForbiddenException);
+      expect(repo.insertar).not.toHaveBeenCalled();
+    });
+
+    it("en el kiosko de estudiantes un dato desconocido se rechaza", async () => {
+      repo.findPersonaDeEstudiante!.mockResolvedValue(null);
+      await expect(sinPin("99999999")).rejects.toThrow("DNI o código de estudiante incorrecto.");
+    });
+
+    it("al personal se le sigue pidiendo el PIN", async () => {
+      repo.findPersonaParaMarcar!.mockResolvedValue(docente);
+      equipos.validarKiosko!.mockResolvedValue({
+        valido: true,
+        message: "ok",
+        equipo: { proposito: "marcacion", usuariosPermitidos: "docentes" },
+      });
+      expect(await sinPin("70123456")).toMatchObject({ registrada: false, requierePin: true });
+      expect(repo.insertar).not.toHaveBeenCalled();
+    });
+
+    it("si la variable exige el PIN, no registra sin él", async () => {
+      variables.getValor!.mockResolvedValue("true");
+      expect(await sinPin("70123456")).toMatchObject({ registrada: false, requierePin: true });
+      expect(repo.insertar).not.toHaveBeenCalled();
+    });
+  });
+
   it("CP-RF010-01: estudiante marca a tiempo", async () => {
     horaServidor("07:52:00");
     const r = await service.marcarEnKiosko("tok", { codigo: "CR-1", pin: "1234" });
