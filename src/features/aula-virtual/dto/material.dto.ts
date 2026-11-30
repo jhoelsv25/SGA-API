@@ -87,13 +87,27 @@ export class ActualizarMaterialDto {
   visible?: boolean;
 }
 
-/** Cuerpo multipart al publicar o reemplazar: el archivo va en el campo `archivo`. */
+/** Cuerpo multipart al publicar o reemplazar: los archivos van en `archivos` (o `archivo` legacy). */
 export class ContenidoMaterialDto {
   @ApiPropertyOptional({ description: "URL del material cuando el tipo es enlace." })
   @IsOptional()
   @IsString()
   @MaxLength(500, { message: "Ingrese un enlace válido que empiece con http:// o https://." })
   enlace?: string;
+
+  @ApiPropertyOptional({
+    description: "Lista de enlaces web adicionales (JSON o múltiples campos).",
+    type: [String],
+  })
+  @IsOptional()
+  enlaces?: string | string[];
+
+  @ApiPropertyOptional({
+    description: "JSON con adjuntos existentes que se conservan al reemplazar contenido.",
+  })
+  @IsOptional()
+  @IsString()
+  adjuntosConservados?: string;
 }
 
 export class PublicarMaterialExtraDto extends ContenidoMaterialDto {

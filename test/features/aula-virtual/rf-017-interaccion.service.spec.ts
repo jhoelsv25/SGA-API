@@ -565,5 +565,92 @@ describe("RF-017: Interacción y Actividad del Curso (CP-RF017-01 a 19)", () => 
       ).rejects.toThrow("Ingrese un enlace válido");
       expect(repo.crearPublicacion).not.toHaveBeenCalled();
     });
+
+    it("permite publicar múltiples enlaces en una publicación y envía enlace con publicacionId", async () => {
+      repo.crearPublicacion!.mockResolvedValue({
+        id: "pub-multi",
+        cursoSeccionId: "cs-mate",
+        autorId: "u-est",
+        autorNombre: "Pérez, Juan",
+        contenido: "Recursos de repaso",
+        adjuntoUrl: "https://www.youtube.com/watch?v=XkyNwe--2jw",
+        adjuntos: [
+          { tipo: "enlace", url: "https://www.youtube.com/watch?v=XkyNwe--2jw" },
+          { tipo: "enlace", url: "https://es.khanacademy.org/math" },
+        ],
+        fijada: false,
+        vigente: true,
+        creadoEn: new Date().toISOString(),
+        actualizadoEn: new Date().toISOString(),
+        ocultadoPorId: null,
+        ocultadoEn: null,
+        motivoOcultamiento: null,
+      });
+
+      await service.crearPublicacion(
+        "cs-mate",
+        {
+          contenido: "Recursos de repaso",
+          enlacesAdjuntos: JSON.stringify([
+            "https://www.youtube.com/watch?v=XkyNwe--2jw",
+            "https://es.khanacademy.org/math",
+          ]),
+        },
+        estudiante,
+      );
+
+      expect(repo.crearPublicacion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          adjuntoUrl: "https://www.youtube.com/watch?v=XkyNwe--2jw",
+          adjuntos: [
+            { tipo: "enlace", url: "https://www.youtube.com/watch?v=XkyNwe--2jw" },
+            { tipo: "enlace", url: "https://es.khanacademy.org/math" },
+          ],
+        }),
+      );
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          enlaceUrl: "/admin/aula-virtual/cs-mate?tab=muro&publicacionId=pub-multi",
+        }),
+      );
+    });
+
+    it("notifica al autor de la publicación y al docente cuando alguien comenta", async () => {
+      repo.obtenerPublicacion!.mockResolvedValue({
+        id: "pub-1",
+        cursoSeccionId: "cs-mate",
+        autorId: "u-est",
+        vigente: true,
+      });
+      repo.crearComentario!.mockResolvedValue({
+        id: "com-9",
+        publicacionId: "pub-1",
+        autorId: "u-est-2",
+        autorNombre: "Gómez, María",
+        contenido: "Excelente aporte",
+        vigente: true,
+        creadoEn: new Date().toISOString(),
+        actualizadoEn: new Date().toISOString(),
+        ocultadoPorId: null,
+        ocultadoEn: null,
+        motivoOcultamiento: null,
+      });
+
+      await service.crearComentario("pub-1", { contenido: "Excelente aporte" }, estudiante2);
+
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "u-est",
+          titulo: "Nuevo comentario en Matemática",
+          enlaceUrl: "/admin/aula-virtual/cs-mate?tab=muro&publicacionId=pub-1",
+        }),
+      );
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "u-doc",
+          titulo: "Nuevo comentario en Matemática",
+        }),
+      );
+    });
   });
 });

@@ -7,10 +7,10 @@ import {
   Patch,
   Post,
   Query,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import {
   ApiBearerAuth,
   ApiConsumes,
@@ -38,6 +38,8 @@ import {
   SolicitudesQueryDto,
   type AulaVirtualResponse,
   type CursoAulaResponse,
+  type EstudiantesAulaResponse,
+  type MisEstudiantesResponse,
   type MutacionMaterialResponse,
   type SeguimientoResponse,
   type SolicitudCambioResponse,
@@ -67,6 +69,14 @@ export class AulaVirtualController {
   @ApiOperation({ summary: "Cursos con aula virtual del usuario (docente o estudiante)" })
   async misCursos(@CurrentUser() usuario: AuthenticatedUser): Promise<CursoAulaResponse[]> {
     return this.unidadesSvc.misCursos(usuario);
+  }
+
+  @Get("mis-estudiantes")
+  @ApiOperation({
+    summary: "Estudiantes matriculados agrupados por las secciones que dicta el docente",
+  })
+  async misEstudiantes(@CurrentUser() usuario: AuthenticatedUser): Promise<MisEstudiantesResponse> {
+    return this.unidadesSvc.misEstudiantes(usuario);
   }
 
   @Get("seguimiento")
@@ -114,6 +124,18 @@ export class AulaVirtualController {
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<{ mensaje: string }> {
     return this.solicitudesSvc.rechazarSolicitud(id, dto, usuario, clientInfo.ip);
+  }
+
+  @Get("cursos/:cursoSeccionId/estudiantes")
+  @ApiOperation({
+    summary: "Estudiantes matriculados en la sección del curso (docente del curso o directivos)",
+  })
+  @ApiParam({ name: "cursoSeccionId", description: "UUID del curso_seccion" })
+  async listarEstudiantes(
+    @Param("cursoSeccionId", ParseUUIDPipe) cursoSeccionId: string,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ): Promise<EstudiantesAulaResponse> {
+    return this.unidadesSvc.listarEstudiantesCurso(cursoSeccionId, usuario);
   }
 
   @Get("cursos/:cursoSeccionId")
@@ -171,18 +193,28 @@ export class AulaVirtualController {
 
   @BimestreAbierto({ entidad: "unidad", param: "unidadId" })
   @Post("unidades/:unidadId/materiales/extra")
-  @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: "archivos", maxCount: 5 },
+        { name: "archivo", maxCount: 1 },
+      ],
+      OPCIONES_SUBIDA,
+    ),
+  )
   @ApiConsumes("multipart/form-data")
   @ApiOperation({ summary: "Publicar un material extra (no planificado, no cuenta en el IGM)" })
   @ApiParam({ name: "unidadId", description: "UUID de la unidad" })
   async publicarExtra(
     @Param("unidadId", ParseUUIDPipe) unidadId: string,
     @Body() dto: PublicarMaterialExtraDto,
-    @UploadedFile() archivo: Express.Multer.File | undefined,
+    @UploadedFiles()
+    files: { archivos?: Express.Multer.File[]; archivo?: Express.Multer.File[] } | undefined,
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<MutacionMaterialResponse> {
-    return this.materialesSvc.publicarExtra(unidadId, dto, archivo, usuario, clientInfo.ip);
+    const archivosSubidos = [...(files?.archivos ?? []), ...(files?.archivo ?? [])];
+    return this.materialesSvc.publicarExtra(unidadId, dto, archivosSubidos, usuario, clientInfo.ip);
   }
 
   @BimestreAbierto({ entidad: "material", param: "materialId" })
@@ -200,34 +232,66 @@ export class AulaVirtualController {
 
   @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Post("materiales/:materialId/publicar")
-  @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: "archivos", maxCount: 5 },
+        { name: "archivo", maxCount: 1 },
+      ],
+      OPCIONES_SUBIDA,
+    ),
+  )
   @ApiConsumes("multipart/form-data")
-  @ApiOperation({ summary: "Publicar un material planificado (archivo o enlace)" })
+  @ApiOperation({ summary: "Publicar un material planificado (archivos o enlaces)" })
   @ApiParam({ name: "materialId", description: "UUID del material" })
   async publicar(
     @Param("materialId", ParseUUIDPipe) materialId: string,
     @Body() dto: ContenidoMaterialDto,
-    @UploadedFile() archivo: Express.Multer.File | undefined,
+    @UploadedFiles()
+    files: { archivos?: Express.Multer.File[]; archivo?: Express.Multer.File[] } | undefined,
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<MutacionMaterialResponse> {
-    return this.materialesSvc.publicarPlanificado(materialId, dto, archivo, usuario, clientInfo.ip);
+    const archivosSubidos = [...(files?.archivos ?? []), ...(files?.archivo ?? [])];
+    return this.materialesSvc.publicarPlanificado(
+      materialId,
+      dto,
+      archivosSubidos,
+      usuario,
+      clientInfo.ip,
+    );
   }
 
   @BimestreAbierto({ entidad: "material", param: "materialId" })
   @Post("materiales/:materialId/reemplazar")
-  @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
+  @UseInterceptors(
+    FileFieldsInterceptor(
+      [
+        { name: "archivos", maxCount: 5 },
+        { name: "archivo", maxCount: 1 },
+      ],
+      OPCIONES_SUBIDA,
+    ),
+  )
   @ApiConsumes("multipart/form-data")
-  @ApiOperation({ summary: "Reemplazar el archivo o enlace de un material publicado" })
+  @ApiOperation({ summary: "Reemplazar los archivos o enlaces de un material publicado" })
   @ApiParam({ name: "materialId", description: "UUID del material" })
   async reemplazar(
     @Param("materialId", ParseUUIDPipe) materialId: string,
     @Body() dto: ContenidoMaterialDto,
-    @UploadedFile() archivo: Express.Multer.File | undefined,
+    @UploadedFiles()
+    files: { archivos?: Express.Multer.File[]; archivo?: Express.Multer.File[] } | undefined,
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<MutacionMaterialResponse> {
-    return this.materialesSvc.reemplazarMaterial(materialId, dto, archivo, usuario, clientInfo.ip);
+    const archivosSubidos = [...(files?.archivos ?? []), ...(files?.archivo ?? [])];
+    return this.materialesSvc.reemplazarMaterial(
+      materialId,
+      dto,
+      archivosSubidos,
+      usuario,
+      clientInfo.ip,
+    );
   }
 
   @BimestreAbierto({ entidad: "material", param: "materialId" })

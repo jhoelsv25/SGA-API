@@ -215,6 +215,12 @@ export class AulaVirtualService implements OnModuleInit {
     return this.subs.calificacionesSvc.obtenerNotasEstudiante(...args);
   }
 
+  listarHijosDelApoderado(
+    ...args: Parameters<AulaCalificacionesService["listarHijosDelApoderado"]>
+  ) {
+    return this.subs.calificacionesSvc.listarHijosDelApoderado(...args);
+  }
+
   listarPublicacionesMuro(...args: Parameters<AulaInteraccionService["listarPublicacionesMuro"]>) {
     return this.subs.interaccionSvc.listarPublicacionesMuro(...args);
   }

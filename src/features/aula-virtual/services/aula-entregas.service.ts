@@ -326,7 +326,7 @@ export class AulaEntregasService {
         dto.retroalimentacion.trim(),
         usuario.id,
       );
-      await this.avisarAlEstudiante(entrega.matriculaId, curso.id, {
+      await this.avisarAlEstudiante(entrega.matriculaId, curso.id, tarea.id, {
         titulo: `Entrega devuelta en ${curso.cursoNombre}`,
         mensaje: `El docente devolvió tu entrega de «${tarea.titulo}»: ${dto.retroalimentacion.trim()}`,
         tipo: "alerta",
@@ -382,7 +382,7 @@ export class AulaEntregasService {
       respuestas: respuestasActualizadas,
     });
 
-    await this.avisarAlEstudiante(entrega.matriculaId, curso.id, {
+    await this.avisarAlEstudiante(entrega.matriculaId, curso.id, tarea.id, {
       titulo: `Tarea calificada en ${curso.cursoNombre}`,
       mensaje: `Tu entrega de «${tarea.titulo}» fue calificada con ${notaFinal.toFixed(2)}.`,
       tipo: "informacion",
@@ -432,7 +432,7 @@ export class AulaEntregasService {
           calificadaEn: ahora,
         });
 
-    await this.avisarAlEstudiante(dto.matriculaId, curso.id, {
+    await this.avisarAlEstudiante(dto.matriculaId, curso.id, tarea.id, {
       titulo: `Tarea calificada en ${curso.cursoNombre}`,
       mensaje: `Tu calificación en «${tarea.titulo}» fue registrada con nota ${dto.nota.toFixed(2)}.`,
       tipo: "informacion",
@@ -445,6 +445,7 @@ export class AulaEntregasService {
   private async avisarAlEstudiante(
     matriculaId: string,
     cursoSeccionId: string,
+    tareaId: string,
     aviso: { titulo: string; mensaje: string; tipo: "informacion" | "alerta" },
   ): Promise<void> {
     const usuarioId = await this.repository.usuarioDeMatricula(matriculaId);
@@ -452,7 +453,7 @@ export class AulaEntregasService {
     await this.notificaciones.enviar({
       usuarioId,
       ...aviso,
-      enlaceUrl: `/admin/aula-virtual/${cursoSeccionId}`,
+      enlaceUrl: `/admin/aula-virtual/${cursoSeccionId}?tab=tareas&tareaId=${tareaId}`,
     });
   }
 }

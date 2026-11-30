@@ -17,6 +17,7 @@ import {
   type TipoModeracion,
 } from "../constants";
 import type {
+  CerrarEncuestaDto,
   CrearComentarioDto,
   CrearPublicacionDto,
   EditarComentarioDto,
@@ -24,10 +25,12 @@ import type {
   EnviarMensajeChatDto,
   FijarPublicacionDto,
   OcultarContenidoDto,
+  VotarEncuestaDto,
 } from "../dto";
 import type {
+  AdjuntoPublicacion,
   ComentarioMuroFila,
-  CursoAula,
+  EncuestaPublicacionDef,
   HistorialModeracionFila,
   MensajeChatFila,
   PublicacionMuroFila,
@@ -36,12 +39,20 @@ import { AulaVirtualRepository } from "../repositories";
 import {
   esEnlaceValido,
   estaDentroDePlazoEdicion,
-  validarFormatoAdjuntoInteraccion,
-  validarMotivoOcultamiento,
-  validarTamanoAdjunto,
+  normalizarArchivosSubidos,
+  obtenerAdjuntosDePublicacion,
+  parsearAdjuntosConservados,
+  parsearEnlacesAdjuntos,
+  validarArchivoInteraccion,
+  validarLimitesAdjuntosMuro,
   validarTextoOAdjunto,
 } from "../utils";
 import { AulaContextoHelper } from "./aula-contexto.helper";
+import {
+  avisarComentarioMuro,
+  avisarPublicacionMuro,
+} from "./aula-interaccion-notificaciones.helper";
+import { AulaModeracionHelper } from "./aula-moderacion.helper";
 
 /**
  * Servicio de dominio para el muro del curso, comentarios,
@@ -50,6 +61,7 @@ import { AulaContextoHelper } from "./aula-contexto.helper";
 @Injectable()
 export class AulaInteraccionService {
   private readonly ctx: AulaContextoHelper;
+  private readonly moderacion: AulaModeracionHelper;
 
   constructor(
     private readonly repository: AulaVirtualRepository,
@@ -61,7 +73,10 @@ export class AulaInteraccionService {
   ) {
     this.ctx =
       contexto ?? new AulaContextoHelper(repository, aniosService, anioLectivoCls, auditService);
+    this.moderacion = new AulaModeracionHelper(repository, this.ctx);
   }
+
+  // ── Muro del curso ───────────────────────────────────────────────────────
 
   async listarPublicacionesMuro(
     cursoSeccionId: string,
@@ -69,22 +84,30 @@ export class AulaInteraccionService {
   ): Promise<PublicacionMuroFila[]> {
     const curso = await this.ctx.requerirCurso(cursoSeccionId);
     await this.ctx.verificarParticipante(curso, usuario, true);
-    return this.repository.listarPublicacionesMuro(cursoSeccionId, false);
+    return this.repository.listarPublicacionesMuro(cursoSeccionId, false, usuario.id);
   }
 
   async crearPublicacion(
     cursoSeccionId: string,
     dto: CrearPublicacionDto,
     usuario: AuthenticatedUser,
-    archivo?: Express.Multer.File,
+    archivoOArchivos?: Express.Multer.File | Express.Multer.File[],
     ip?: string,
   ): Promise<PublicacionMuroFila> {
     const curso = await this.ctx.requerirCurso(cursoSeccionId);
     await this.ctx.verificarParticipante(curso, usuario);
     await this.ctx.verificarAnioAbierto(cursoSeccionId);
 
-    const adjuntoUrl = await this.guardarAdjuntoInteraccion(archivo, dto.enlaceAdjunto);
-    const validacionTexto = validarTextoOAdjunto(dto.contenido, Boolean(adjuntoUrl));
+    const archivos = normalizarArchivosSubidos(archivoOArchivos);
+    const enlaces = parsearEnlacesAdjuntos(dto.enlacesAdjuntos, dto.enlaceAdjunto);
+    const adjuntos = await this.guardarMultiplesAdjuntos(archivos, enlaces, []);
+    const adjuntoUrl = adjuntos[0]?.url ?? null;
+    const encuesta = this.parsearYValidarEncuesta(dto.encuesta);
+
+    const validacionTexto = validarTextoOAdjunto(
+      dto.contenido,
+      adjuntos.length > 0 || Boolean(encuesta),
+    );
     if (!validacionTexto.valido) throw new BadRequestException(validacionTexto.mensaje);
 
     const pub = await this.repository.crearPublicacion({
@@ -92,17 +115,19 @@ export class AulaInteraccionService {
       autorId: usuario.id,
       contenido: dto.contenido?.trim() || "",
       adjuntoUrl,
+      ...(adjuntos.length > 0 ? { adjuntos } : {}),
+      ...(encuesta ? { encuesta } : {}),
       fijada: false,
     });
 
-    await this.avisarPublicacionMuro(curso, usuario.id, pub);
+    await avisarPublicacionMuro(this.repository, this.notificaciones, curso, usuario.id, pub);
     await this.ctx.auditar(
       "crear",
       "publicaciones_aula",
       pub.id,
       usuario.id,
       null,
-      { contenido: pub.contenido, adjuntoUrl },
+      { contenido: pub.contenido, adjuntoUrl, totalAdjuntos: adjuntos.length },
       ip,
     );
     return pub;
@@ -112,32 +137,37 @@ export class AulaInteraccionService {
     id: string,
     dto: EditarPublicacionDto,
     usuario: AuthenticatedUser,
-    archivo?: Express.Multer.File,
+    archivoOArchivos?: Express.Multer.File | Express.Multer.File[],
     ip?: string,
   ): Promise<PublicacionMuroFila> {
     const pub = await this.repository.obtenerPublicacion(id);
     if (!pub) throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
 
     await this.ctx.verificarAnioAbierto(pub.cursoSeccionId);
-    if (pub.autorId !== usuario.id)
+    if (pub.autorId !== usuario.id) {
       throw new ForbiddenException(MENSAJES_INTERACCION.SOLO_AUTOR_EDITA);
+    }
     if (!estaDentroDePlazoEdicion(pub.creadoEn)) {
       throw new BadRequestException(MENSAJES_INTERACCION.EDICION_FUERA_DE_PLAZO);
     }
 
-    let adjuntoUrl = pub.adjuntoUrl;
-    const cambiaEnlace = dto.enlaceAdjunto !== undefined && dto.enlaceAdjunto !== pub.adjuntoUrl;
-    if (archivo || cambiaEnlace) {
-      adjuntoUrl = await this.guardarAdjuntoInteraccion(archivo, dto.enlaceAdjunto);
-    }
+    const { adjuntosFinales, adjuntoUrl, actualizoAdjuntos } = await this.resolverAdjuntosEdicion(
+      pub,
+      dto,
+      archivoOArchivos,
+    );
 
     const nuevoContenido = dto.contenido !== undefined ? dto.contenido.trim() : pub.contenido;
-    const validacionTexto = validarTextoOAdjunto(nuevoContenido, Boolean(adjuntoUrl));
+    const validacionTexto = validarTextoOAdjunto(
+      nuevoContenido,
+      adjuntosFinales.length > 0 || Boolean(adjuntoUrl),
+    );
     if (!validacionTexto.valido) throw new BadRequestException(validacionTexto.mensaje);
 
     const pubEditada = await this.repository.actualizarPublicacion(id, {
       contenido: nuevoContenido,
       adjuntoUrl,
+      ...(actualizoAdjuntos ? { adjuntos: adjuntosFinales } : {}),
     });
 
     await this.ctx.auditar(
@@ -178,6 +208,122 @@ export class AulaInteraccionService {
     );
     return pubActualizada;
   }
+
+  async votarEncuesta(
+    publicacionId: string,
+    dto: VotarEncuestaDto,
+    usuario: AuthenticatedUser,
+    ip?: string,
+  ): Promise<PublicacionMuroFila> {
+    const pub = await this.repository.obtenerPublicacion(publicacionId, usuario.id);
+    if (!pub || !pub.vigente) {
+      throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
+    }
+    if (!pub.encuesta) {
+      throw new BadRequestException("Esta publicación no tiene una encuesta.");
+    }
+    if (pub.encuesta.cerrada) {
+      throw new BadRequestException("La encuesta ya fue cerrada.");
+    }
+
+    const curso = await this.ctx.requerirCurso(pub.cursoSeccionId);
+    await this.ctx.verificarParticipante(curso, usuario);
+    await this.ctx.verificarAnioAbierto(pub.cursoSeccionId);
+
+    const existeOpcion = pub.encuesta.opciones.some((o) => o.id === dto.opcionId);
+    if (!existeOpcion) {
+      throw new BadRequestException("La opción seleccionada no pertenece a la encuesta.");
+    }
+
+    const actualizada = await this.repository.votarEncuesta(
+      publicacionId,
+      usuario.id,
+      dto.opcionId,
+    );
+    await this.ctx.auditar(
+      "actualizar",
+      "publicaciones_aula",
+      publicacionId,
+      usuario.id,
+      null,
+      { accion: "votar_encuesta", opcionId: dto.opcionId },
+      ip,
+    );
+    return actualizada;
+  }
+
+  async cerrarEncuesta(
+    publicacionId: string,
+    dto: CerrarEncuestaDto,
+    usuario: AuthenticatedUser,
+    ip?: string,
+  ): Promise<PublicacionMuroFila> {
+    const pub = await this.repository.obtenerPublicacion(publicacionId, usuario.id);
+    if (!pub || !pub.vigente) {
+      throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
+    }
+    if (!pub.encuesta) {
+      throw new BadRequestException("Esta publicación no tiene una encuesta.");
+    }
+
+    const curso = await this.ctx.requerirCurso(pub.cursoSeccionId);
+    if (!(await this.ctx.esDocenteDelCurso(curso, usuario))) {
+      throw new ForbiddenException("Solo el docente del aula puede cerrar o reabrir encuestas.");
+    }
+
+    const actualizada = await this.repository.cerrarEncuesta(
+      publicacionId,
+      dto.cerrada,
+      usuario.id,
+    );
+    await this.ctx.auditar(
+      "actualizar",
+      "publicaciones_aula",
+      publicacionId,
+      usuario.id,
+      { encuestaCerrada: pub.encuesta.cerrada },
+      { encuestaCerrada: dto.cerrada },
+      ip,
+    );
+    return actualizada;
+  }
+
+  private parsearYValidarEncuesta(raw?: string): EncuestaPublicacionDef | null {
+    if (!raw || !raw.trim()) return null;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(raw);
+    } catch {
+      throw new BadRequestException("El formato de la encuesta no es válido.");
+    }
+    if (!parsed || typeof parsed !== "object") {
+      throw new BadRequestException("El formato de la encuesta no es válido.");
+    }
+    const obj = parsed as { pregunta?: unknown; opciones?: unknown };
+    const pregunta = typeof obj.pregunta === "string" ? obj.pregunta.trim() : "";
+    if (pregunta.length < 3 || pregunta.length > 250) {
+      throw new BadRequestException(
+        "La pregunta de la encuesta debe tener entre 3 y 250 caracteres.",
+      );
+    }
+    if (!Array.isArray(obj.opciones)) {
+      throw new BadRequestException("La encuesta debe incluir entre 2 y 6 opciones.");
+    }
+    const opcionesLimpias = obj.opciones
+      .map((o) => (typeof o === "string" ? o.trim() : ""))
+      .filter((o) => o.length > 0);
+    const unicas = Array.from(new Set(opcionesLimpias));
+    if (unicas.length < 2 || unicas.length > 6) {
+      throw new BadRequestException("La encuesta debe tener entre 2 y 6 opciones distintas.");
+    }
+    return {
+      pregunta,
+      cerrada: false,
+      opciones: unicas.map((texto, idx) => ({ id: `opt_${idx + 1}`, texto })),
+    };
+  }
+
+  // ── Comentarios del muro ─────────────────────────────────────────────────
 
   async listarComentarios(
     publicacionId: string,
@@ -220,6 +366,14 @@ export class AulaInteraccionService {
       contenido: dto.contenido.trim(),
     });
 
+    await avisarComentarioMuro(
+      this.repository,
+      this.notificaciones,
+      curso,
+      pub,
+      usuario,
+      comentario,
+    );
     await this.ctx.auditar(
       "crear",
       "comentarios_publicacion",
@@ -229,7 +383,7 @@ export class AulaInteraccionService {
       { contenido: comentario.contenido },
       ip,
     );
-    return comentario;
+    return { ...comentario, cursoSeccionId: pub.cursoSeccionId };
   }
 
   async editarComentario(
@@ -244,8 +398,9 @@ export class AulaInteraccionService {
     const pub = await this.repository.obtenerPublicacion(com.publicacionId);
     if (pub) await this.ctx.verificarAnioAbierto(pub.cursoSeccionId);
 
-    if (com.autorId !== usuario.id)
+    if (com.autorId !== usuario.id) {
       throw new ForbiddenException(MENSAJES_INTERACCION.SOLO_AUTOR_EDITA);
+    }
     if (!estaDentroDePlazoEdicion(com.creadoEn)) {
       throw new BadRequestException(MENSAJES_INTERACCION.EDICION_FUERA_DE_PLAZO);
     }
@@ -265,8 +420,10 @@ export class AulaInteraccionService {
       { contenido: comEditado.contenido },
       ip,
     );
-    return comEditado;
+    return pub ? { ...comEditado, cursoSeccionId: pub.cursoSeccionId } : comEditado;
   }
+
+  // ── Chat grupal del curso ────────────────────────────────────────────────
 
   async listarMensajesChat(
     cursoSeccionId: string,
@@ -286,11 +443,10 @@ export class AulaInteraccionService {
     archivo?: Express.Multer.File,
   ): Promise<MensajeChatFila> {
     const curso = await this.ctx.requerirCurso(cursoSeccionId);
-    // Escriben solo el docente asignado y los estudiantes; Dirección únicamente lee.
     await this.ctx.verificarParticipante(curso, usuario);
     await this.ctx.verificarAnioAbierto(cursoSeccionId);
 
-    const adjuntoUrl = await this.guardarAdjuntoInteraccion(archivo, dto.enlaceAdjunto);
+    const adjuntoUrl = await this.guardarAdjuntoChat(archivo, dto.enlaceAdjunto);
     const validacionTexto = validarTextoOAdjunto(dto.mensaje, Boolean(adjuntoUrl));
     if (!validacionTexto.valido) throw new BadRequestException(validacionTexto.mensaje);
 
@@ -325,105 +481,118 @@ export class AulaInteraccionService {
     return { ok: true };
   }
 
-  async ocultarContenido(
+  // ── Moderación docente ───────────────────────────────────────────────────
+
+  ocultarContenido(
     tipo: TipoModeracion,
     id: string,
     dto: OcultarContenidoDto,
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<{ mensaje: string; cursoSeccionId: string }> {
-    const validacionMotivo = validarMotivoOcultamiento(dto.motivo);
-    if (!validacionMotivo.valido) throw new BadRequestException(validacionMotivo.mensaje);
-
-    const { cursoSeccionId, tabla } = await this.resolverObjetivoModeracion(tipo, id, usuario);
-    await this.repository.ocultarContenido(tipo, id, usuario.id, dto.motivo.trim());
-    await this.ctx.auditar(
-      "eliminar",
-      tabla,
-      id,
-      usuario.id,
-      { vigente: true },
-      { vigente: false, motivo: dto.motivo.trim() },
-      ip,
-    );
-    return { mensaje: MENSAJES_INTERACCION.CONTENIDO_OCULTADO, cursoSeccionId };
+    return this.moderacion.ocultarContenido(tipo, id, dto, usuario, ip);
   }
 
-  async restaurarContenido(
+  restaurarContenido(
     tipo: TipoModeracion,
     id: string,
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<{ mensaje: string; cursoSeccionId: string }> {
-    const { cursoSeccionId, tabla } = await this.resolverObjetivoModeracion(tipo, id, usuario);
-    await this.repository.restaurarContenido(tipo, id);
-    await this.ctx.auditar(
-      "actualizar",
-      tabla,
-      id,
-      usuario.id,
-      { vigente: false },
-      { vigente: true },
-      ip,
-    );
-    return { mensaje: MENSAJES_INTERACCION.CONTENIDO_RESTAURADO, cursoSeccionId };
+    return this.moderacion.restaurarContenido(tipo, id, usuario, ip);
   }
 
-  async listarHistorialModeracion(
+  listarHistorialModeracion(
     cursoSeccionId: string,
     usuario: AuthenticatedUser,
   ): Promise<HistorialModeracionFila[]> {
-    const curso = await this.ctx.requerirCurso(cursoSeccionId);
-    const esDocente = await this.ctx.esDocenteDelCurso(curso, usuario);
-    const esDirectivo = this.ctx.esRolDeSeguimiento(usuario);
-    if (!esDocente && !esDirectivo) throw new ForbiddenException(MENSAJES_INTERACCION.SIN_ACCESO);
-    return this.repository.listarHistorialModeracion(cursoSeccionId);
+    return this.moderacion.listarHistorialModeracion(cursoSeccionId, usuario);
   }
 
-  private async resolverObjetivoModeracion(
-    tipo: TipoModeracion,
-    id: string,
-    usuario: AuthenticatedUser,
-  ): Promise<{ cursoSeccionId: string; tabla: string }> {
-    let cursoSeccionId: string;
-    let tabla: string;
+  // ── Persistencia de adjuntos ─────────────────────────────────────────────
 
-    if (tipo === "publicacion") {
-      const p = await this.repository.obtenerPublicacion(id);
-      if (!p) throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
-      cursoSeccionId = p.cursoSeccionId;
-      tabla = "publicaciones_aula";
-    } else if (tipo === "comentario") {
-      const c = await this.repository.obtenerComentario(id);
-      if (!c) throw new NotFoundException(MENSAJES_INTERACCION.COMENTARIO_NO_ENCONTRADO);
-      const p = await this.repository.obtenerPublicacion(c.publicacionId);
-      if (!p) throw new NotFoundException(MENSAJES_INTERACCION.PUBLICACION_NO_ENCONTRADA);
-      cursoSeccionId = p.cursoSeccionId;
-      tabla = "comentarios_publicacion";
-    } else {
-      const m = await this.repository.obtenerMensajeChat(id);
-      if (!m) throw new NotFoundException(MENSAJES_INTERACCION.MENSAJE_NO_ENCONTRADO);
-      cursoSeccionId = m.cursoSeccionId;
-      tabla = "mensajes_chat";
+  private async resolverAdjuntosEdicion(
+    pub: PublicacionMuroFila,
+    dto: EditarPublicacionDto,
+    archivoOArchivos?: Express.Multer.File | Express.Multer.File[],
+  ): Promise<{
+    adjuntosFinales: AdjuntoPublicacion[];
+    adjuntoUrl: string | null;
+    actualizoAdjuntos: boolean;
+  }> {
+    const archivos = normalizarArchivosSubidos(archivoOArchivos);
+    const existentes = obtenerAdjuntosDePublicacion(pub);
+    const usaMultiAdjunto =
+      dto.adjuntosConservados !== undefined ||
+      dto.enlacesAdjuntos !== undefined ||
+      archivos.length > 1;
+
+    if (usaMultiAdjunto) {
+      const conservados =
+        dto.adjuntosConservados !== undefined
+          ? parsearAdjuntosConservados(dto.adjuntosConservados, existentes)
+          : existentes;
+      const enlacesNuevos = parsearEnlacesAdjuntos(dto.enlacesAdjuntos, dto.enlaceAdjunto);
+      const finales = await this.guardarMultiplesAdjuntos(archivos, enlacesNuevos, conservados);
+      return {
+        adjuntosFinales: finales,
+        adjuntoUrl: finales[0]?.url ?? null,
+        actualizoAdjuntos: true,
+      };
     }
 
-    const curso = await this.ctx.requerirCurso(cursoSeccionId);
-    if (!(await this.ctx.esDocenteDelCurso(curso, usuario))) {
-      throw new ForbiddenException(MENSAJES_INTERACCION.SOLO_DOCENTE_MODERA);
+    const cambiaEnlace = dto.enlaceAdjunto !== undefined && dto.enlaceAdjunto !== pub.adjuntoUrl;
+    if (archivos.length === 1 || cambiaEnlace) {
+      const nuevos = await this.guardarMultiplesAdjuntos(
+        archivos,
+        parsearEnlacesAdjuntos(undefined, dto.enlaceAdjunto),
+        [],
+      );
+      return {
+        adjuntosFinales: nuevos,
+        adjuntoUrl: nuevos[0]?.url ?? null,
+        actualizoAdjuntos: true,
+      };
     }
 
-    return { cursoSeccionId, tabla };
+    return { adjuntosFinales: existentes, adjuntoUrl: pub.adjuntoUrl, actualizoAdjuntos: false };
   }
 
-  private async guardarAdjuntoInteraccion(
+  private async guardarMultiplesAdjuntos(
+    archivos: Express.Multer.File[],
+    enlaces: string[],
+    conservados: AdjuntoPublicacion[],
+  ): Promise<AdjuntoPublicacion[]> {
+    validarLimitesAdjuntosMuro(
+      archivos.length,
+      conservados.length + archivos.length + enlaces.length,
+    );
+
+    const nuevosArchivos: AdjuntoPublicacion[] = [];
+    for (const archivo of archivos) {
+      validarArchivoInteraccion(archivo);
+      const guardado = await this.ctx.guardarArchivoLocal(CARPETA_INTERACCION, archivo, true);
+      nuevosArchivos.push({
+        tipo: "archivo",
+        url: guardado.url,
+        nombre: archivo.originalname,
+      });
+    }
+
+    const urlsExistentes = new Set(conservados.map((a) => a.url));
+    const nuevosEnlaces: AdjuntoPublicacion[] = enlaces
+      .filter((url) => !urlsExistentes.has(url))
+      .map((url) => ({ tipo: "enlace", url }));
+
+    return [...conservados, ...nuevosArchivos, ...nuevosEnlaces];
+  }
+
+  private async guardarAdjuntoChat(
     archivo?: Express.Multer.File,
     enlace?: string,
   ): Promise<string | null> {
     if (archivo) {
-      const validacion = validarTamanoAdjunto(archivo.size);
-      if (!validacion.valido) throw new BadRequestException(validacion.mensaje);
-      const valFormato = validarFormatoAdjuntoInteraccion(archivo.originalname);
-      if (!valFormato.valido) throw new BadRequestException(valFormato.mensaje);
+      validarArchivoInteraccion(archivo);
       const guardado = await this.ctx.guardarArchivoLocal(CARPETA_INTERACCION, archivo, true);
       return guardado.url;
     }
@@ -433,40 +602,5 @@ export class AulaInteraccionService {
       throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ENLACE_INVALIDO);
     }
     return direccion;
-  }
-
-  private async avisarPublicacionMuro(
-    curso: CursoAula,
-    autorUsuarioId: string,
-    publicacion: PublicacionMuroFila,
-  ): Promise<void> {
-    const estudianteUsuarioIds = await this.repository.usuariosEstudiantesDeSeccion(
-      curso.seccionId,
-      curso.anioAcademicoId,
-    );
-    const docenteUsuarioId = await this.repository.obtenerDocenteUsuarioId(curso.id);
-
-    const todosDestinatarios = new Set<string>();
-    for (const id of estudianteUsuarioIds) {
-      if (id && id !== autorUsuarioId) todosDestinatarios.add(id);
-    }
-    if (docenteUsuarioId && docenteUsuarioId !== autorUsuarioId) {
-      todosDestinatarios.add(docenteUsuarioId);
-    }
-
-    const preview = publicacion.contenido
-      ? publicacion.contenido.slice(0, 80)
-      : "Nuevo archivo adjunto";
-    await Promise.all(
-      Array.from(todosDestinatarios).map((usuarioId) =>
-        this.notificaciones.enviar({
-          usuarioId,
-          titulo: `Nueva publicación en ${curso.cursoNombre}`,
-          mensaje: preview,
-          tipo: "informacion",
-          enlaceUrl: `/admin/aula-virtual/${curso.id}?tab=muro`,
-        }),
-      ),
-    );
   }
 }

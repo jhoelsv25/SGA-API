@@ -2097,6 +2097,17 @@ export const materiales = pgTable(
     url: varchar({ length: 500 }),
     archivoNombre: varchar("archivo_nombre", { length: 255 }),
     archivoTamanoBytes: integer("archivo_tamano_bytes"),
+    adjuntos: jsonb("adjuntos")
+      .$type<
+        Array<{
+          tipo: "archivo" | "enlace";
+          url: string;
+          nombre?: string | null;
+          tamanoBytes?: number | null;
+        }>
+      >()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
     horarioId: uuid("horario_id"),
     esPlanificado: boolean("es_planificado").default(false).notNull(),
     fechaCongelada: boolean("fecha_congelada").default(false).notNull(),
@@ -2439,6 +2450,15 @@ export const publicacionesAula = pgTable(
     autorId: uuid("autor_id").notNull(),
     contenido: text().notNull(),
     adjuntoUrl: varchar("adjunto_url", { length: 500 }),
+    adjuntos: jsonb("adjuntos")
+      .$type<Array<{ tipo: "archivo" | "enlace"; url: string; nombre?: string | null }>>()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
+    encuesta: jsonb("encuesta").$type<{
+      pregunta: string;
+      opciones: Array<{ id: string; texto: string }>;
+      cerrada?: boolean;
+    } | null>(),
     fijada: boolean().default(false).notNull(),
     vigente: boolean().default(true).notNull(),
     ocultadoPorId: uuid("ocultado_por_id"),
@@ -2473,6 +2493,33 @@ export const publicacionesAula = pgTable(
       foreignColumns: [usuarios.id],
       name: "fk_publicaciones_aula_ocultado_por",
     }),
+  ],
+);
+
+export const votosEncuestaMuro = pgTable(
+  "votos_encuesta_muro",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    publicacionId: uuid("publicacion_id").notNull(),
+    usuarioId: uuid("usuario_id").notNull(),
+    opcionId: varchar("opcion_id", { length: 64 }).notNull(),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    unique("uq_votos_encuesta_muro_usuario").on(table.publicacionId, table.usuarioId),
+    index("ix_votos_encuesta_muro_pub").using("btree", table.publicacionId.asc().nullsLast()),
+    foreignKey({
+      columns: [table.publicacionId],
+      foreignColumns: [publicacionesAula.id],
+      name: "fk_votos_encuesta_muro_publicacion",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.usuarioId],
+      foreignColumns: [usuarios.id],
+      name: "fk_votos_encuesta_muro_usuario",
+    }).onDelete("cascade"),
   ],
 );
 

@@ -29,6 +29,9 @@ import {
   fechaMinimaFueraDeVentana,
   formatearFecha,
   formatoPermitido,
+  normalizarArchivosSubidos,
+  parsearAdjuntosConservados,
+  parsearEnlacesAdjuntos,
 } from "../utils";
 import { AulaContextoHelper } from "./aula-contexto.helper";
 
@@ -176,7 +179,7 @@ export class AulaMaterialesService {
   async publicarPlanificado(
     materialId: string,
     dto: ContenidoMaterialDto,
-    archivo: Express.Multer.File | undefined,
+    archivoOArchivos: Express.Multer.File | Express.Multer.File[] | undefined,
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<MutacionMaterialResponse> {
@@ -186,7 +189,12 @@ export class AulaMaterialesService {
     if (!material.vigente) throw new BadRequestException(MENSAJES_AULA_VIRTUAL.MATERIAL_RETIRADO);
     if (material.publicadoEn) throw new BadRequestException(MENSAJES_AULA_VIRTUAL.YA_PUBLICADO);
 
-    const contenido = await this.prepararContenido(material.tipo, dto.enlace, archivo);
+    const contenido = await this.prepararContenido(
+      material.tipo,
+      dto,
+      archivoOArchivos,
+      material.adjuntos ?? [],
+    );
     const ahora = ahoraEnColegio();
     const publicado = await this.repository.publicarMaterial(
       materialId,
@@ -217,14 +225,14 @@ export class AulaMaterialesService {
   async publicarExtra(
     unidadId: string,
     dto: PublicarMaterialExtraDto,
-    archivo: Express.Multer.File | undefined,
+    archivoOArchivos: Express.Multer.File | Express.Multer.File[] | undefined,
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<MutacionMaterialResponse> {
     const unidad = await this.ctx.requerirUnidad(unidadId);
     const curso = await this.ctx.requerirCurso(unidad.cursoSeccionId);
     const docenteId = await this.ctx.exigirDocenteDelCurso(curso, usuario);
-    const contenido = await this.prepararContenido(dto.tipo, dto.enlace, archivo);
+    const contenido = await this.prepararContenido(dto.tipo, dto, archivoOArchivos);
     const creado = await this.repository.crearMaterial({
       unidadId,
       docenteId,
@@ -264,7 +272,7 @@ export class AulaMaterialesService {
   async reemplazarMaterial(
     materialId: string,
     dto: ContenidoMaterialDto,
-    archivo: Express.Multer.File | undefined,
+    archivoOArchivos: Express.Multer.File | Express.Multer.File[] | undefined,
     usuario: AuthenticatedUser,
     ip?: string,
   ): Promise<MutacionMaterialResponse> {
@@ -274,7 +282,12 @@ export class AulaMaterialesService {
     if (!material.publicadoEn) throw new BadRequestException(MENSAJES_AULA_VIRTUAL.NO_PUBLICADO);
     if (!material.vigente) throw new BadRequestException(MENSAJES_AULA_VIRTUAL.MATERIAL_RETIRADO);
 
-    const contenido = await this.prepararContenido(material.tipo, dto.enlace, archivo);
+    const contenido = await this.prepararContenido(
+      material.tipo,
+      dto,
+      archivoOArchivos,
+      material.adjuntos ?? [],
+    );
     const reemplazado = await this.repository.reemplazarContenido(
       materialId,
       contenido,
@@ -344,24 +357,83 @@ export class AulaMaterialesService {
 
   private async prepararContenido(
     tipo: TipoMaterial,
-    enlace: string | undefined,
-    archivo: Express.Multer.File | undefined,
+    dto: ContenidoMaterialDto,
+    archivoOArchivos: Express.Multer.File | Express.Multer.File[] | undefined,
+    existentes: Array<{
+      tipo: "archivo" | "enlace";
+      url: string;
+      nombre?: string | null;
+      tamanoBytes?: number | null;
+    }> = [],
   ): Promise<ContenidoMaterial> {
-    const url = enlace?.trim() ?? "";
-    if (tipo === "enlace" || (tipo === "video" && url) || (url && !archivo)) {
-      if (!esEnlaceValido(url))
-        throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ENLACE_INVALIDO);
-      return { url, archivoNombre: null, archivoTamanoBytes: null };
+    const archivos = normalizarArchivosSubidos(archivoOArchivos);
+    const enlacesSerializados = Array.isArray(dto.enlaces)
+      ? JSON.stringify(dto.enlaces)
+      : dto.enlaces;
+    const enlaces = parsearEnlacesAdjuntos(enlacesSerializados, dto.enlace);
+    const conservados = dto.adjuntosConservados
+      ? parsearAdjuntosConservados(dto.adjuntosConservados, existentes).map((a) => ({
+          tipo: a.tipo,
+          url: a.url,
+          nombre: a.nombre ?? null,
+          tamanoBytes: null as number | null,
+        }))
+      : [];
+
+    if (archivos.length > 5) {
+      throw new BadRequestException("Puedes subir hasta 5 archivos por material.");
     }
-    if (!archivo) throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ARCHIVO_REQUERIDO);
+    if (conservados.length + archivos.length + enlaces.length > 8) {
+      throw new BadRequestException("Un material puede tener como máximo 8 adjuntos en total.");
+    }
+
     const maximoMb = await this.ctx.tamanoMaximoMb();
-    if (archivo.size > maximoMb * 1024 * 1024) {
-      throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ARCHIVO_MUY_PESADO(maximoMb));
+    const adjuntos = [...conservados];
+
+    for (const url of enlaces) {
+      if (!esEnlaceValido(url)) {
+        throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ENLACE_INVALIDO);
+      }
+      adjuntos.push({ tipo: "enlace", url, nombre: null, tamanoBytes: null });
     }
-    if (!formatoPermitido(tipo, archivo.originalname)) {
-      throw new BadRequestException(MENSAJES_AULA_VIRTUAL.FORMATO_NO_PERMITIDO);
+
+    for (const archivo of archivos) {
+      if (archivo.size > maximoMb * 1024 * 1024) {
+        throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ARCHIVO_MUY_PESADO(maximoMb));
+      }
+      // Si el docente combina otros archivos cuando el tipo principal es enlace/video o documento,
+      // validamos contra el formato del tipo cuando es un solo archivo; si hay varios o mixtos,
+      // permitimos formatos seguros de aula.
+      if (
+        archivos.length === 1 &&
+        enlaces.length === 0 &&
+        !formatoPermitido(tipo, archivo.originalname)
+      ) {
+        throw new BadRequestException(MENSAJES_AULA_VIRTUAL.FORMATO_NO_PERMITIDO);
+      }
+      const guardado = await this.ctx.guardarArchivoLocal(CARPETA_MATERIALES, archivo);
+      adjuntos.push({
+        tipo: "archivo",
+        url: guardado.url,
+        nombre: guardado.archivoNombre,
+        tamanoBytes: guardado.archivoTamanoBytes,
+      });
     }
-    return this.ctx.guardarArchivoLocal(CARPETA_MATERIALES, archivo);
+
+    if (adjuntos.length === 0) {
+      if (tipo === "enlace") {
+        throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ENLACE_INVALIDO);
+      }
+      throw new BadRequestException(MENSAJES_AULA_VIRTUAL.ARCHIVO_REQUERIDO);
+    }
+
+    const primero = adjuntos[0];
+    return {
+      url: primero.url,
+      archivoNombre: primero.nombre ?? null,
+      archivoTamanoBytes: primero.tamanoBytes ?? null,
+      adjuntos,
+    };
   }
 
   private async avisarAEstudiantes(curso: CursoAula, material: MaterialFila): Promise<void> {

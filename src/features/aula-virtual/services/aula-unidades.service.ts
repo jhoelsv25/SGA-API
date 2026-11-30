@@ -10,6 +10,8 @@ import type {
   AulaVirtualResponse,
   CrearUnidadDto,
   CursoAulaResponse,
+  EstudiantesAulaResponse,
+  MisEstudiantesResponse,
   UnidadResponse,
 } from "../dto";
 import type { UnidadFila } from "../interfaces";
@@ -50,6 +52,57 @@ export class AulaUnidadesService {
       if (dictados.length > 0) return dictados;
     }
     return this.repository.cursosDelEstudiante(usuario.personaId, anioId);
+  }
+
+  /** Lista los estudiantes matriculados en la sección del curso (solo docente asignado o directivos). */
+  async listarEstudiantesCurso(
+    cursoSeccionId: string,
+    usuario: AuthenticatedUser,
+  ): Promise<EstudiantesAulaResponse> {
+    const curso = await this.ctx.requerirCurso(cursoSeccionId);
+    const esDocente = await this.ctx.esDocenteDelCurso(curso, usuario);
+    const esDirectivo = this.ctx.esRolDeSeguimiento(usuario);
+
+    if (!esDocente && !esDirectivo) {
+      throw new ForbiddenException(MENSAJES_AULA_VIRTUAL.AULA_AJENA);
+    }
+
+    const estudiantes = (await this.repository.estudiantesDeSeccion?.(curso.seccionId)) ?? [];
+    return {
+      cursoSeccionId: curso.id,
+      cursoNombre: curso.cursoNombre,
+      seccionNombre: curso.seccionNombre,
+      total: estudiantes.length,
+      estudiantes,
+    };
+  }
+
+  /** Todas las secciones del docente en el año lectivo con sus estudiantes matriculados. */
+  async misEstudiantes(usuario: AuthenticatedUser): Promise<MisEstudiantesResponse> {
+    const anioId = await this.ctx.anioDeTrabajo();
+    const docenteId = await this.repository.findDocenteIdPorPersona(usuario.personaId);
+    if (!docenteId) {
+      return { totalUnicos: 0, totalSecciones: 0, secciones: [] };
+    }
+
+    const seccionesBase = (await this.repository.seccionesDelDocente?.(docenteId, anioId)) ?? [];
+    const secciones = await Promise.all(
+      seccionesBase.map(async (sec) => {
+        const estudiantes = (await this.repository.estudiantesDeSeccion?.(sec.seccionId)) ?? [];
+        return {
+          ...sec,
+          total: estudiantes.length,
+          estudiantes,
+        };
+      }),
+    );
+
+    const idsUnicos = new Set(secciones.flatMap((s) => s.estudiantes.map((e) => e.estudianteId)));
+    return {
+      totalUnicos: idsUnicos.size,
+      totalSecciones: secciones.length,
+      secciones,
+    };
   }
 
   async obtenerAula(

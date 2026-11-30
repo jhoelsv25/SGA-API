@@ -30,6 +30,13 @@ export interface UnidadFila {
   publicada: boolean;
 }
 
+export interface AdjuntoMaterial {
+  tipo: "archivo" | "enlace";
+  url: string;
+  nombre?: string | null;
+  tamanoBytes?: number | null;
+}
+
 export interface MaterialFila {
   id: string;
   unidadId: string;
@@ -42,6 +49,7 @@ export interface MaterialFila {
   url: string | null;
   archivoNombre: string | null;
   archivoTamanoBytes: number | null;
+  adjuntos?: AdjuntoMaterial[];
   horarioId: string | null;
   esPlanificado: boolean;
   fechaCongelada: boolean;
@@ -96,6 +104,7 @@ export interface ContenidoMaterial {
   url: string;
   archivoNombre: string | null;
   archivoTamanoBytes: number | null;
+  adjuntos?: AdjuntoMaterial[];
 }
 
 export interface SolicitudFila {

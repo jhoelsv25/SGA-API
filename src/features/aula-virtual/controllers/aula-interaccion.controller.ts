@@ -7,9 +7,10 @@ import {
   Patch,
   Post,
   UploadedFile,
+  UploadedFiles,
   UseInterceptors,
 } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { FileFieldsInterceptor, FileInterceptor } from "@nestjs/platform-express";
 import {
   ApiBearerAuth,
   ApiConsumes,
@@ -21,8 +22,13 @@ import {
 import { HEADER_ANIO_ACADEMICO } from "../../../common/anio-lectivo";
 import { ClientInfo, type ClientInfoData, CurrentUser } from "../../../common/decorators";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
-import { LIMITE_DURO_SUBIDA_BYTES, type TipoModeracion } from "../constants";
 import {
+  LIMITE_DURO_SUBIDA_BYTES,
+  MAX_ARCHIVOS_PUBLICACION_MURO,
+  type TipoModeracion,
+} from "../constants";
+import {
+  CerrarEncuestaDto,
   CrearComentarioDto,
   CrearPublicacionDto,
   EditarComentarioDto,
@@ -31,6 +37,7 @@ import {
   FijarPublicacionDto,
   OcultarContenidoDto,
   RegistrarActividadDto,
+  VotarEncuestaDto,
 } from "../dto";
 import { ChatAulaGateway } from "../gateways/chat-aula.gateway";
 import type {
@@ -45,6 +52,19 @@ import { AulaActividadService, AulaInteraccionService } from "../services";
 import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 const OPCIONES_SUBIDA = { limits: { fileSize: LIMITE_DURO_SUBIDA_BYTES } };
+const CAMPOS_ARCHIVOS_MURO = [
+  { name: "archivos", maxCount: MAX_ARCHIVOS_PUBLICACION_MURO },
+  { name: "archivo", maxCount: 1 },
+];
+
+type ArchivosMuroSubidos = {
+  archivos?: Express.Multer.File[];
+  archivo?: Express.Multer.File[];
+};
+
+function extraerArchivosMuro(files?: ArchivosMuroSubidos): Express.Multer.File[] {
+  return [...(files?.archivos ?? []), ...(files?.archivo ?? [])];
+}
 
 @ApiTags("Aula virtual - Interacción y actividad")
 @ApiBearerAuth()
@@ -72,29 +92,33 @@ export class AulaInteraccionController {
   }
 
   @Post("cursos/:cursoSeccionId/muro")
-  @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
+  @UseInterceptors(FileFieldsInterceptor(CAMPOS_ARCHIVOS_MURO, OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data")
-  @ApiOperation({ summary: "Publicar en el muro del curso" })
+  @ApiOperation({ summary: "Publicar en el muro del curso (admite múltiples archivos y enlaces)" })
   @ApiParam({ name: "cursoSeccionId", description: "UUID del curso de la sección" })
   async crearPublicacion(
     @Param("cursoSeccionId", ParseUUIDPipe) cursoSeccionId: string,
     @Body() dto: CrearPublicacionDto,
     @CurrentUser() usuario: AuthenticatedUser,
-    @UploadedFile() archivo?: Express.Multer.File,
+    @UploadedFiles() files?: ArchivosMuroSubidos,
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<PublicacionMuroFila> {
-    return this.interaccionSvc.crearPublicacion(
+    const pub = await this.interaccionSvc.crearPublicacion(
       cursoSeccionId,
       dto,
       usuario,
-      archivo,
+      extraerArchivosMuro(files),
       clientInfo?.ip,
     );
+    this.chatGateway.emitirEventoMuro(cursoSeccionId, "muro:publicacion_creada", {
+      publicacion: pub,
+    });
+    return pub;
   }
 
   @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
   @Patch("muro/publicaciones/:id")
-  @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
+  @UseInterceptors(FileFieldsInterceptor(CAMPOS_ARCHIVOS_MURO, OPCIONES_SUBIDA))
   @ApiConsumes("multipart/form-data")
   @ApiOperation({ summary: "Editar una publicación dentro de los 15 minutos" })
   @ApiParam({ name: "id", description: "UUID de la publicación" })
@@ -102,10 +126,20 @@ export class AulaInteraccionController {
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: EditarPublicacionDto,
     @CurrentUser() usuario: AuthenticatedUser,
-    @UploadedFile() archivo?: Express.Multer.File,
+    @UploadedFiles() files?: ArchivosMuroSubidos,
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<PublicacionMuroFila> {
-    return this.interaccionSvc.editarPublicacion(id, dto, usuario, archivo, clientInfo?.ip);
+    const pub = await this.interaccionSvc.editarPublicacion(
+      id,
+      dto,
+      usuario,
+      extraerArchivosMuro(files),
+      clientInfo?.ip,
+    );
+    this.chatGateway.emitirEventoMuro(pub.cursoSeccionId, "muro:publicacion_actualizada", {
+      publicacion: pub,
+    });
+    return pub;
   }
 
   @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
@@ -118,7 +152,45 @@ export class AulaInteraccionController {
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<PublicacionMuroFila> {
-    return this.interaccionSvc.fijarPublicacion(id, dto, usuario, clientInfo?.ip);
+    const pub = await this.interaccionSvc.fijarPublicacion(id, dto, usuario, clientInfo?.ip);
+    this.chatGateway.emitirEventoMuro(pub.cursoSeccionId, "muro:publicacion_actualizada", {
+      publicacion: pub,
+    });
+    return pub;
+  }
+
+  @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
+  @Post("muro/publicaciones/:id/votar")
+  @ApiOperation({ summary: "Registrar o cambiar voto en una encuesta del muro" })
+  @ApiParam({ name: "id", description: "UUID de la publicación" })
+  async votarEncuesta(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: VotarEncuestaDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo?: ClientInfoData,
+  ): Promise<PublicacionMuroFila> {
+    const pub = await this.interaccionSvc.votarEncuesta(id, dto, usuario, clientInfo?.ip);
+    this.chatGateway.emitirEventoMuro(pub.cursoSeccionId, "muro:publicacion_actualizada", {
+      publicacion: pub,
+    });
+    return pub;
+  }
+
+  @BimestreAbierto({ entidad: "publicacionMuro", param: "id" })
+  @Patch("muro/publicaciones/:id/cerrar-encuesta")
+  @ApiOperation({ summary: "Cerrar o reabrir una encuesta del muro (solo docente)" })
+  @ApiParam({ name: "id", description: "UUID de la publicación" })
+  async cerrarEncuesta(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: CerrarEncuestaDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo?: ClientInfoData,
+  ): Promise<PublicacionMuroFila> {
+    const pub = await this.interaccionSvc.cerrarEncuesta(id, dto, usuario, clientInfo?.ip);
+    this.chatGateway.emitirEventoMuro(pub.cursoSeccionId, "muro:publicacion_actualizada", {
+      publicacion: pub,
+    });
+    return pub;
   }
 
   @Get("muro/publicaciones/:id/comentarios")
@@ -141,7 +213,14 @@ export class AulaInteraccionController {
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<ComentarioMuroFila> {
-    return this.interaccionSvc.crearComentario(id, dto, usuario, clientInfo?.ip);
+    const comentario = await this.interaccionSvc.crearComentario(id, dto, usuario, clientInfo?.ip);
+    if (comentario.cursoSeccionId) {
+      this.chatGateway.emitirEventoMuro(comentario.cursoSeccionId, "muro:comentario_creado", {
+        publicacionId: id,
+        comentario,
+      });
+    }
+    return comentario;
   }
 
   @BimestreAbierto({ entidad: "comentarioMuro", param: "id" })
@@ -154,7 +233,14 @@ export class AulaInteraccionController {
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<ComentarioMuroFila> {
-    return this.interaccionSvc.editarComentario(id, dto, usuario, clientInfo?.ip);
+    const comentario = await this.interaccionSvc.editarComentario(id, dto, usuario, clientInfo?.ip);
+    if (comentario.cursoSeccionId) {
+      this.chatGateway.emitirEventoMuro(comentario.cursoSeccionId, "muro:comentario_creado", {
+        publicacionId: comentario.publicacionId,
+        comentario,
+      });
+    }
+    return comentario;
   }
 
   @Get("cursos/:cursoSeccionId/chat")
@@ -220,7 +306,15 @@ export class AulaInteraccionController {
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<{ mensaje: string }> {
     const res = await this.interaccionSvc.ocultarContenido(tipo, id, dto, usuario, clientInfo?.ip);
-    if (tipo === "chat") this.chatGateway.emitirMensajeModerado(res.cursoSeccionId, id, false);
+    if (tipo === "chat") {
+      this.chatGateway.emitirMensajeModerado(res.cursoSeccionId, id, false);
+    } else {
+      this.chatGateway.emitirEventoMuro(res.cursoSeccionId, "muro:moderado", {
+        tipo,
+        id,
+        vigente: false,
+      });
+    }
     return { mensaje: res.mensaje };
   }
 
@@ -235,7 +329,15 @@ export class AulaInteraccionController {
     @ClientInfo() clientInfo?: ClientInfoData,
   ): Promise<{ mensaje: string }> {
     const res = await this.interaccionSvc.restaurarContenido(tipo, id, usuario, clientInfo?.ip);
-    if (tipo === "chat") this.chatGateway.emitirMensajeModerado(res.cursoSeccionId, id, true);
+    if (tipo === "chat") {
+      this.chatGateway.emitirMensajeModerado(res.cursoSeccionId, id, true);
+    } else {
+      this.chatGateway.emitirEventoMuro(res.cursoSeccionId, "muro:moderado", {
+        tipo,
+        id,
+        vigente: true,
+      });
+    }
     return { mensaje: res.mensaje };
   }
 

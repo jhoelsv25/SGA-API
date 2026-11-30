@@ -65,6 +65,7 @@ export const columnasMaterial = {
   url: materiales.url,
   archivoNombre: materiales.archivoNombre,
   archivoTamanoBytes: materiales.archivoTamanoBytes,
+  adjuntos: materiales.adjuntos,
   horarioId: materiales.horarioId,
   esPlanificado: materiales.esPlanificado,
   fechaCongelada: materiales.fechaCongelada,

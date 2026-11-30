@@ -1,5 +1,31 @@
 import type { TipoModeracion } from "../constants";
 
+export interface AdjuntoPublicacion {
+  tipo: "archivo" | "enlace";
+  url: string;
+  nombre?: string | null;
+}
+
+export interface EncuestaPublicacionDef {
+  pregunta: string;
+  opciones: Array<{ id: string; texto: string }>;
+  cerrada?: boolean;
+}
+
+export interface EncuestaOpcionResultado {
+  id: string;
+  texto: string;
+  votos: number;
+}
+
+export interface EncuestaPublicacionResultado {
+  pregunta: string;
+  cerrada: boolean;
+  totalVotos: number;
+  miVotoOpcionId: string | null;
+  opciones: EncuestaOpcionResultado[];
+}
+
 export interface PublicacionMuroFila {
   id: string;
   cursoSeccionId: string;
@@ -8,6 +34,8 @@ export interface PublicacionMuroFila {
   autorRol?: string;
   contenido: string;
   adjuntoUrl: string | null;
+  adjuntos?: AdjuntoPublicacion[];
+  encuesta?: EncuestaPublicacionResultado | null;
   fijada: boolean;
   vigente: boolean;
   creadoEn: string;
@@ -21,6 +49,7 @@ export interface PublicacionMuroFila {
 export interface ComentarioMuroFila {
   id: string;
   publicacionId: string;
+  cursoSeccionId?: string;
   autorId: string;
   autorNombre: string;
   autorRol?: string;

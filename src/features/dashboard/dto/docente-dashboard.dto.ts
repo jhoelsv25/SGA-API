@@ -68,6 +68,9 @@ export class DocenteTareaResumenDto {
   id!: string;
 
   @ApiProperty()
+  cursoSeccionId!: string;
+
+  @ApiProperty()
   titulo!: string;
 
   @ApiProperty()
