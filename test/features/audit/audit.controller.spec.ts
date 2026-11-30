@@ -1,6 +1,6 @@
 import { MethodNotAllowedException } from "@nestjs/common";
 import { Test, TestingModule } from "@nestjs/testing";
-import { ROLES_KEY } from "@/common/decorators";
+import { rolesExigidos } from "../../helpers/roles-exigidos";
 import { AuditController } from "@/features/audit/audit.controller";
 import { AuditService } from "@/features/audit/audit.service";
 import {
@@ -28,7 +28,7 @@ describe("AuditController (RF-003: Endpoints de Auditoría)", () => {
   });
 
   it("debe exigir el rol de Administrador a nivel de clase", () => {
-    const roles = Reflect.getMetadata(ROLES_KEY, AuditController) as string[] | undefined;
+    const roles = rolesExigidos(AuditController);
     expect(roles).toEqual(["Administrador"]);
   });
 

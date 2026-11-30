@@ -1,8 +1,11 @@
 import { MENU_ALTERNATIVO_KEY } from "../decorators/menu-alternativo.decorator";
 import { RolMenusService } from "../services/rol-menus.service";
-import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable, Optional } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { ROLES_KEY } from "../decorators/roles.decorator";
+import { RequierePermiso } from "../permisos/permiso.decorator";
+import { rolesDe } from "../permisos/permisos.registro";
+import { PermisosService } from "../permisos/permisos.service";
 
 interface RequestUser {
   roleId?: string;
@@ -15,15 +18,16 @@ export class RolesGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly rolMenus: RolMenusService,
+    @Optional() private readonly permisos?: PermisosService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [
+    const exigido = this.reflector.getAllAndOverride<string[] | RequierePermiso>(ROLES_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
 
-    if (!requiredRoles || requiredRoles.length === 0) {
+    if (!exigido || (Array.isArray(exigido) && exigido.length === 0)) {
       return true;
     }
 
@@ -32,6 +36,14 @@ export class RolesGuard implements CanActivate {
 
     if (!user) {
       return false;
+    }
+
+    let requiredRoles: readonly string[];
+    if (exigido instanceof RequierePermiso) {
+      await this.permisos?.refrescarSiVence();
+      requiredRoles = rolesDe(exigido.codigo);
+    } else {
+      requiredRoles = exigido;
     }
 
     if (user.role && requiredRoles.includes(user.role)) {

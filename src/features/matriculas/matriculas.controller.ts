@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_MATRICULAS } from "../../common/constants/menu-rutas.constants";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import {
   CambiarSeccionDto,
@@ -52,7 +53,7 @@ export class MatriculasController {
   ) {}
 
   @Get()
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Docente")
+  @Permiso("permiso.matriculas.listar")
   @ApiOperation({ summary: "Listar matrículas con paginación por cursor y filtros avanzados" })
   @ApiResponse({ status: 200, type: PaginatedMatriculasResponseDto })
   async findAll(@Query() query: MatriculaQueryDto): Promise<PaginatedMatriculasResponseDto> {
@@ -60,7 +61,7 @@ export class MatriculasController {
   }
 
   @Get("resumen")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector", "Docente")
+  @Permiso("permiso.matriculas.listar")
   @ApiOperation({
     summary: "Resumen de totales de matrícula y vacantes respetando los filtros activos",
   })
@@ -69,7 +70,7 @@ export class MatriculasController {
   }
 
   @Get("promocion/resumen")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Resumen persistido del avance de promoción y egreso por sección del año cerrado",
   })
@@ -81,7 +82,7 @@ export class MatriculasController {
   }
 
   @Get("promocion/preview")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Vista previa de estudiantes elegibles para promoción masiva entre secciones",
   })
@@ -93,7 +94,7 @@ export class MatriculasController {
   }
 
   @Get("promocion/egreso-preview")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Vista previa de estudiantes de 5.° grado listos para egresar",
   })
@@ -103,7 +104,7 @@ export class MatriculasController {
   }
 
   @Post("promocion/egresar-seccion")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Marcar como egresados a los estudiantes culminados de una sección de 5.° grado",
   })
@@ -117,7 +118,7 @@ export class MatriculasController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector")
+  @Permiso("permiso.matriculas.constancia")
   @ApiOperation({ summary: "Obtener detalle completo de una matrícula" })
   @ApiResponse({ status: 200, type: MatriculaResponseDto })
   async findById(@Param("id", ParseUUIDPipe) id: string): Promise<MatriculaResponseDto> {
@@ -125,7 +126,7 @@ export class MatriculasController {
   }
 
   @Get(":id/constancia")
-  @Roles("Administrador", "Secretaria", "Director", "Subdirector")
+  @Permiso("permiso.matriculas.constancia")
   @ApiOperation({ summary: "Descargar Constancia Oficial de Matrícula en PDF" })
   @ApiResponse({ status: 200, description: "Buffer del archivo PDF" })
   async descargarConstancia(
@@ -141,7 +142,7 @@ export class MatriculasController {
   }
 
   @Post()
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({ summary: "Matricular individualmente a un estudiante" })
   @ApiResponse({ status: 201, type: MatriculaCreatedResponseDto })
   async matricular(
@@ -153,7 +154,7 @@ export class MatriculasController {
   }
 
   @Post("masiva")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({ summary: "Matrícula masiva de continuadores respetando vacantes" })
   @ApiResponse({ status: 201, type: MatriculaMasivaResultadoDto })
   async matricularMasivamente(
@@ -165,7 +166,7 @@ export class MatriculasController {
   }
 
   @Post("lote")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({ summary: "Matrícula en lote de estudiantes del padrón en una sección" })
   @ApiResponse({ status: 201, type: MatriculaMasivaResultadoDto })
   async matricularLote(
@@ -177,7 +178,7 @@ export class MatriculasController {
   }
 
   @Post(":id/retirar")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Registrar retiro del estudiante y desactivar credenciales",
   })
@@ -192,7 +193,7 @@ export class MatriculasController {
   }
 
   @Post(":id/trasladar")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Registrar traslado a otro colegio y desactivar credenciales",
   })
@@ -207,7 +208,7 @@ export class MatriculasController {
   }
 
   @Put(":id/cambiar-seccion")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({ summary: "Cambiar de sección dentro del mismo grado" })
   @ApiResponse({ status: 200, type: MatriculaResponseDto })
   async cambiarSeccion(
@@ -220,7 +221,7 @@ export class MatriculasController {
   }
 
   @Delete(":id")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.matriculas.administrar")
   @ApiOperation({
     summary: "Anular matrícula registrada por error si aún no tiene actividad",
   })

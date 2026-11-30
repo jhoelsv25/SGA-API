@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_PERSONAS, MENU_MARCACION_MANUAL } from "../../common/constants/menu-rutas.constants";
 import {
@@ -18,7 +19,7 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import {
   CargoAsignadoResponseDto,
@@ -36,7 +37,7 @@ import { PersonasService } from "./personas.service";
 
 @ApiTags("Comunidad - Personas")
 @ApiBearerAuth()
-@Roles("Administrador", "Secretaria")
+@Permiso("permiso.personas.administrar")
 @MenuAlternativo(MENU_PERSONAS)
 @Controller("personas")
 export class PersonasController {

@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -12,10 +13,9 @@ import {
 } from "@nestjs/common";
 import type { Response } from "express";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { CambiarPinDto, CarneDatosDto, CredencialResponseDto, ReemitirCredencialDto } from "./dto";
-import { ROLES_CAMBIO_PIN, ROLES_EMISION_CARNES, ROLES_REEMISION } from "./constants";
 import { CredencialesService } from "./credenciales.service";
 import { exigirAccesoACredencial } from "./utils/acceso-credencial.util";
 
@@ -26,7 +26,7 @@ export class CredencialesController {
   constructor(private readonly credencialesService: CredencialesService) {}
 
   @Post("reemitir")
-  @Roles(...ROLES_REEMISION)
+  @Permiso("permiso.carnes.reemitir")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "Anular credencial anterior por pérdida/deterioro y emitir una nueva",
@@ -43,7 +43,7 @@ export class CredencialesController {
   }
 
   @Patch("personas/:personaId/pin")
-  @Roles(...ROLES_CAMBIO_PIN)
+  @Permiso("permiso.pin.cambiar")
   @ApiOperation({
     summary: "Cambiar o restablecer el PIN de marcación de una persona (solo Soporte TI)",
   })
@@ -58,7 +58,7 @@ export class CredencialesController {
   }
 
   @Post("personas/:personaId/pin/desbloquear")
-  @Roles(...ROLES_CAMBIO_PIN)
+  @Permiso("permiso.pin.cambiar")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: "Levantar el bloqueo por PIN errado (solo Soporte TI)" })
   async desbloquearPin(
@@ -101,7 +101,7 @@ export class CredencialesController {
   }
 
   @Get("secciones/:seccionId/carnes/pdf")
-  @Roles(...ROLES_EMISION_CARNES)
+  @Permiso("permiso.carnes.imprimir")
   @ApiOperation({
     summary: "Descargar en PDF A4 los carnés con QR de toda una sección listos para impresión",
     description:
@@ -123,7 +123,7 @@ export class CredencialesController {
   }
 
   @Get("docentes/carnes/pdf")
-  @Roles(...ROLES_EMISION_CARNES)
+  @Permiso("permiso.carnes.imprimir")
   @ApiOperation({
     summary: "Descargar en PDF A4 los carnés con QR de todo el personal docente activo",
     description:

@@ -158,4 +158,6 @@ export interface CursoAulaResumen {
   areaCurricular?: string | null;
   gradoNombre?: string | null;
   totalEstudiantes?: number;
+  /** Solo para el apoderado: sus hijos que llevan este curso. */
+  hijos?: { estudianteId: string; nombreCompleto: string }[];
 }

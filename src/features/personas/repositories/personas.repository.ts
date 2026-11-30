@@ -347,6 +347,7 @@ export class PersonasRepository implements IPersonasRepository {
             OR p.nombres ILIKE ${pattern}
             OR p.apellido_paterno ILIKE ${pattern}
             OR p.apellido_materno ILIKE ${pattern}
+            OR fn_nombre_coincide(p.apellido_paterno, p.apellido_materno, p.nombres, ${search})
           )
       ),
       clasificadas AS (

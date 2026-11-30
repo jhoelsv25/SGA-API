@@ -1,12 +1,7 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import {
-  ClientInfo,
-  type ClientInfoData,
-  CurrentUser,
-  Public,
-  Roles,
-} from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser, Public } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import {
   AutorizarEquipoResponseDto,
@@ -26,7 +21,7 @@ export class EquiposController {
 
   @Get()
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.administrar")
   @ApiOperation({ summary: "Listar equipos registrados (kioskos y biométricos)" })
   @ApiResponse({ status: 200, type: [EquipoResponseDto] })
   async findAll(): Promise<EquipoResponseDto[]> {
@@ -44,7 +39,7 @@ export class EquiposController {
 
   @Get(":id")
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.administrar")
   @ApiOperation({ summary: "Obtener detalle de un equipo" })
   @ApiResponse({ status: 200, type: EquipoResponseDto })
   async findById(@Param("id", ParseUUIDPipe) id: string): Promise<EquipoResponseDto> {
@@ -53,7 +48,7 @@ export class EquiposController {
 
   @Post()
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.administrar")
   @ApiOperation({ summary: "Registrar un nuevo equipo autorizado" })
   @ApiResponse({ status: 201, type: EquipoResponseDto })
   async create(
@@ -66,7 +61,7 @@ export class EquiposController {
 
   @Put(":id")
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.administrar")
   @ApiOperation({ summary: "Actualizar datos de un equipo" })
   @ApiResponse({ status: 200, type: EquipoResponseDto })
   async update(
@@ -80,7 +75,7 @@ export class EquiposController {
 
   @Patch(":id/toggle-activo")
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.administrar")
   @ApiOperation({ summary: "Activar o desactivar un equipo inmediatamente" })
   @ApiResponse({ status: 200, type: EquipoResponseDto })
   async toggleActivo(
@@ -94,7 +89,7 @@ export class EquiposController {
 
   @Post(":id/autorizar")
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.administrar")
   @ApiOperation({
     summary:
       "Autorizar la terminal física desde la que se ejecuta la petición con su llave pública",

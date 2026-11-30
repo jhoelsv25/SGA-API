@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -9,15 +10,14 @@ import {
   Put,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { ClavesMarcadoService } from "./claves-marcado.service";
-import { ROLES_CAMBIO_PIN } from "./constants";
 import { AsignarClaveMarcadoDto, ClaveMarcadoDto, GeneracionClavesResponseDto } from "./dto";
 
 @ApiTags("Comunidad - Código de marcado del personal (RF-007)")
 @ApiBearerAuth()
-@Roles(...ROLES_CAMBIO_PIN)
+@Permiso("permiso.codigos_personal.administrar")
 @Controller("credenciales")
 export class ClavesMarcadoController {
   constructor(private readonly service: ClavesMarcadoService) {}

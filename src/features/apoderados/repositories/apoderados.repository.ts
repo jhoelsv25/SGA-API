@@ -415,6 +415,7 @@ export class ApoderadosRepository implements IApoderadosRepository {
           ${personas.nombres} ILIKE ${patron}
           OR ${personas.apellidoPaterno} ILIKE ${patron}
           OR ${personas.apellidoMaterno} ILIKE ${patron}
+          OR fn_nombre_coincide(${personas.apellidoPaterno}, ${personas.apellidoMaterno}, ${personas.nombres}, ${query.search})
           OR ${personas.numeroDocumento} ILIKE ${patron}
           OR ${personas.celular} ILIKE ${patron}
           OR ${personas.telefono} ILIKE ${patron}

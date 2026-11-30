@@ -1,13 +1,8 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
-import {
-  ClientInfo,
-  type ClientInfoData,
-  CurrentUser,
-  Public,
-  Roles,
-} from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser, Public } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import {
   AprobarSolicitudKioskoDto,
@@ -35,7 +30,7 @@ export class SolicitudesKioskoController {
 
   @Get()
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.aprobar")
   @ApiOperation({ summary: "Listar solicitudes de aprobación de kioskos" })
   @ApiResponse({ status: 200, type: [SolicitudKioskoResponseDto] })
   findAll(): Promise<SolicitudKioskoResponseDto[]> {
@@ -45,7 +40,7 @@ export class SolicitudesKioskoController {
   @Post(":id/aprobar")
   @HttpCode(204)
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.aprobar")
   @ApiOperation({ summary: "Aprobar una solicitud y vincularla a un kiosko" })
   aprobar(
     @Param("id", ParseUUIDPipe) id: string,
@@ -59,7 +54,7 @@ export class SolicitudesKioskoController {
   @Post(":id/rechazar")
   @HttpCode(204)
   @ApiBearerAuth()
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.kioskos.aprobar")
   @ApiOperation({ summary: "Rechazar una solicitud pendiente" })
   rechazar(
     @Param("id", ParseUUIDPipe) id: string,

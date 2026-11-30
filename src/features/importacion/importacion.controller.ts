@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -27,7 +28,7 @@ import {
 } from "@nestjs/swagger";
 import type { Response } from "express";
 import { nombreArchivoReporte } from "../../common/excel/reporte-excel.builder";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { TIPO_IMPORTACION, type TipoImportacion } from "./constants";
 import {
@@ -55,7 +56,7 @@ export class ImportacionController {
   ) {}
 
   @Get("plantilla/:tipo")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @ApiOperation({
     summary: "Descargar plantilla Excel para carga masiva",
     description:
@@ -83,7 +84,7 @@ export class ImportacionController {
   }
 
   @Post("previsualizar")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     FileInterceptor("archivo", {
@@ -110,7 +111,7 @@ export class ImportacionController {
   }
 
   @Post("ejecutar")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: "Ejecutar la importación en segundo plano con BullMQ",
@@ -127,7 +128,7 @@ export class ImportacionController {
   }
 
   @Get("jobs/:id")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @ApiOperation({
     summary: "Consultar progreso y resultado del trabajo de importación masiva",
     description:
@@ -140,7 +141,7 @@ export class ImportacionController {
   }
 
   @Sse("jobs/:id/progreso")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @ApiOperation({
     summary: "Stream SSE de progreso del trabajo de importación masiva",
     description:
@@ -152,7 +153,7 @@ export class ImportacionController {
   }
 
   @Get("jobs/:id/credenciales-excel")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @ApiOperation({
     summary: "Descargar reporte Excel de credenciales generadas en segundo plano",
     description:
@@ -181,7 +182,7 @@ export class ImportacionController {
   }
 
   @Post("fotos-masivas")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(
     AnyFilesInterceptor({
@@ -226,7 +227,7 @@ export class ImportacionController {
   }
 
   @Get("fotos-masivas/jobs/:id")
-  @Roles("Administrador", "Secretaria")
+  @Permiso("permiso.importar.datos")
   @ApiOperation({
     summary: "Consultar progreso y resultado de la asignación masiva de fotos en BullMQ",
     description:

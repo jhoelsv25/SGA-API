@@ -1,6 +1,7 @@
+import { Permiso } from "../../common/permisos";
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { AniosAcademicosService } from "./anios.service";
 import {
@@ -18,8 +19,8 @@ import {
 export class AniosAcademicosController {
   constructor(private readonly aniosService: AniosAcademicosService) {}
 
+  // Todos los perfiles lo necesitan para elegir el año de trabajo en el encabezado
   @Get()
-  @Roles("Administrador")
   @ApiOperation({ summary: "Listar años escolares" })
   @ApiResponse({ status: 200, type: [AnioAcademicoResponseDto] })
   findAll(): Promise<AnioAcademicoResponseDto[]> {
@@ -34,7 +35,7 @@ export class AniosAcademicosController {
   }
 
   @Get(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Detalle de un año escolar con sus bimestres" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   findById(@Param("id", ParseUUIDPipe) id: string): Promise<AnioAcademicoResponseDto> {
@@ -42,7 +43,7 @@ export class AniosAcademicosController {
   }
 
   @Post()
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Crear el año escolar, con sus 4 bimestres si se envían las fechas" })
   @ApiResponse({ status: 201, type: AnioAcademicoResponseDto })
   create(
@@ -54,7 +55,7 @@ export class AniosAcademicosController {
   }
 
   @Patch(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Ajustar denominación o fechas de un año planificado" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   update(
@@ -67,7 +68,7 @@ export class AniosAcademicosController {
   }
 
   @Put(":id/bimestres")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Completar o corregir las fechas de los 4 bimestres" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   guardarBimestres(
@@ -80,7 +81,7 @@ export class AniosAcademicosController {
   }
 
   @Post(":id/iniciar")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Iniciar el año escolar" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   iniciar(
@@ -92,7 +93,7 @@ export class AniosAcademicosController {
   }
 
   @Post(":id/cerrar")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Cerrar el año escolar cuando sus 4 bimestres están cerrados" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   cerrar(
@@ -104,7 +105,7 @@ export class AniosAcademicosController {
   }
 
   @Post(":id/reabrir")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Reabrir un año cerrado, con motivo y fecha límite" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   reabrir(
@@ -117,7 +118,7 @@ export class AniosAcademicosController {
   }
 
   @Post(":id/bimestres/:bimestreId/iniciar")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Iniciar un bimestre, en orden y uno a la vez" })
   @ApiResponse({ status: 200, type: BimestreResponseDto })
   iniciarBimestre(
@@ -130,7 +131,7 @@ export class AniosAcademicosController {
   }
 
   @Post(":id/bimestres/:bimestreId/cerrar")
-  @Roles("Administrador")
+  @Permiso("permiso.anio_escolar.administrar")
   @ApiOperation({ summary: "Cerrar el bimestre en curso" })
   @ApiResponse({ status: 200, type: BimestreResponseDto })
   cerrarBimestre(

@@ -4,12 +4,14 @@ import { APP_GUARD } from "@nestjs/core";
 import { AppController } from "./app.controller";
 import { AppService } from "./app.service";
 import { JwtAuthGuard, MenuAccessGuard, RolesGuard } from "./common/guards";
+import { PermisosModule } from "./common/permisos/permisos.module";
 import { RolMenusService } from "./common/services/rol-menus.service";
 import { CoreModule } from "./core";
 import { FeaturesModule } from "./features/features.module";
 
 @Module({
   imports: [
+    PermisosModule,
     ConfigModule.forRoot({
       isGlobal: true,
     }),

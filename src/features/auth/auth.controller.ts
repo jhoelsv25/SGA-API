@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -21,7 +22,6 @@ import {
   ExtractRefreshToken,
   ExtractToken,
   Public,
-  Roles,
 } from "../../common/decorators";
 import { AuthService } from "./auth.service";
 import { AuthResponseDto } from "./dto/auth-response.dto";
@@ -126,7 +126,7 @@ export class AuthController {
   }
 
   @Post("impersonate")
-  @Roles("Administrador", "Soporte TI")
+  @Permiso("permiso.usuarios.simular")
   @HttpCode(HttpStatus.OK)
   @ApiBearerAuth()
   @ApiCookieAuth()

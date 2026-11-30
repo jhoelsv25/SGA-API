@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -11,7 +12,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { AssignMenusDto } from "./dto/assign-menus.dto";
 import { CreateRoleDto } from "./dto/create-role.dto";
@@ -21,7 +22,7 @@ import { RolesService } from "./roles.service";
 
 @ApiTags("Seguridad - Roles y menús")
 @ApiBearerAuth()
-@Roles("Administrador")
+@Permiso("permiso.roles.administrar")
 @Controller("roles")
 export class RolesController {
   constructor(private readonly rolesService: RolesService) {}

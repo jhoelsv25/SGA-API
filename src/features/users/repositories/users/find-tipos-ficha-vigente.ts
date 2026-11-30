@@ -270,6 +270,7 @@ export async function findEligiblePersonas(
         ilike(personas.nombres, pattern),
         ilike(personas.apellidoPaterno, pattern),
         ilike(personas.apellidoMaterno, pattern),
+        sql`fn_nombre_coincide(${personas.apellidoPaterno}, ${personas.apellidoMaterno}, ${personas.nombres}, ${search.trim()})`,
       )!,
     );
   }

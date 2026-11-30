@@ -1,8 +1,9 @@
+import { Permiso } from "../../common/permisos";
 import { MenuAlternativo } from "../../common/decorators/menu-alternativo.decorator";
 import { MENU_CURRICULO } from "../../common/constants/menu-rutas.constants";
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { GradoResponseDto, UpdateGradoDto } from "./dto";
 import { GradosService } from "./grados.service";
@@ -15,7 +16,7 @@ export class GradosController {
   constructor(private readonly service: GradosService) {}
 
   @Get()
-  @Roles("Administrador", "Director", "Coordinador", "Subdirector", "Secretaria", "Docente")
+  @Permiso("permiso.grados.consultar")
   @ApiOperation({ summary: "Listar los grados de secundaria (1.° a 5.° en orden)" })
   @ApiResponse({
     status: 200,
@@ -27,7 +28,7 @@ export class GradosController {
   }
 
   @Get(":id")
-  @Roles("Administrador", "Director", "Coordinador", "Subdirector", "Secretaria", "Docente")
+  @Permiso("permiso.grados.consultar")
   @ApiOperation({ summary: "Obtener detalle de un grado por ID" })
   @ApiParam({ name: "id", description: "UUID del grado" })
   @ApiResponse({
@@ -40,7 +41,7 @@ export class GradosController {
   }
 
   @Patch(":id")
-  @Roles("Administrador")
+  @Permiso("permiso.grados.administrar")
   @ApiOperation({ summary: "Editar el nombre visible de un grado (Solo Administrador)" })
   @ApiParam({ name: "id", description: "UUID del grado" })
   @ApiResponse({

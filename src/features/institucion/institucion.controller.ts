@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -17,7 +18,7 @@ import {
   ApiResponse,
   ApiTags,
 } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { InstitucionResponseDto, UpdateInstitucionDto } from "./dto";
 import { InstitucionService } from "./institucion.service";
@@ -29,7 +30,7 @@ export class InstitucionController {
   constructor(private readonly institucionService: InstitucionService) {}
 
   @Get()
-  @Roles("Administrador", "Soporte TI", "Director")
+  @Permiso("permiso.institucion.consultar")
   @ApiOperation({ summary: "Consultar datos oficiales de la institución educativa" })
   @ApiResponse({
     status: 200,
@@ -41,7 +42,7 @@ export class InstitucionController {
   }
 
   @Put()
-  @Roles("Administrador")
+  @Permiso("permiso.institucion.editar")
   @ApiOperation({ summary: "Actualizar datos oficiales de la institución (Solo Administrador)" })
   @ApiResponse({
     status: 200,
@@ -57,7 +58,7 @@ export class InstitucionController {
   }
 
   @Patch()
-  @Roles("Administrador")
+  @Permiso("permiso.institucion.editar")
   @ApiOperation({ summary: "Actualizar parcialmente datos de la institución (Solo Administrador)" })
   @ApiResponse({
     status: 200,
@@ -73,7 +74,7 @@ export class InstitucionController {
   }
 
   @Post("logo")
-  @Roles("Administrador")
+  @Permiso("permiso.institucion.editar")
   @UseInterceptors(AnyFilesInterceptor())
   @ApiOperation({ summary: "Subir logo institucional (PNG o JPG de hasta 1 MB)" })
   @ApiConsumes("multipart/form-data")

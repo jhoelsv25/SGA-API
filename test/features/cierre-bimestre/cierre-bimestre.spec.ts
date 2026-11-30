@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { Reflector } from "@nestjs/core";
-import { ROLES_KEY } from "@/common/decorators/roles.decorator";
+import { rolesExigidos } from "../../helpers/roles-exigidos";
 import { AsistenciaClaseController } from "@/features/asistencia-clase/asistencia-clase.controller";
 import { AutorizacionesBimestreController } from "@/features/cierre-bimestre/autorizaciones.controller";
 import { AutorizacionesBimestreService } from "@/features/cierre-bimestre/autorizaciones.service";
@@ -93,8 +93,8 @@ describe("RF-005 V4: autorización del Director", () => {
 
   it("solo el Director otorga o retira", () => {
     const proto = AutorizacionesBimestreController.prototype as unknown as Record<string, object>;
-    expect(Reflect.getMetadata(ROLES_KEY, proto.autorizar)).toEqual(["Director"]);
-    expect(Reflect.getMetadata(ROLES_KEY, proto.revocar)).toEqual(["Director"]);
+    expect(rolesExigidos(proto.autorizar)).toEqual(["Director"]);
+    expect(rolesExigidos(proto.revocar)).toEqual(["Director"]);
   });
 
   it("otorga con motivo y plazo, y lo deja en la bitácora", async () => {

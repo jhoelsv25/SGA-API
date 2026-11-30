@@ -84,6 +84,7 @@ BEGIN
               OR p.nombres ILIKE v_pattern
               OR p.apellido_paterno ILIKE v_pattern
               OR p.apellido_materno ILIKE v_pattern
+              OR fn_nombre_coincide(p.apellido_paterno, p.apellido_materno, p.nombres, v_search)
           )
           AND (
               v_cursor_id IS NULL 

@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -11,14 +12,14 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { CargosService } from "./cargos.service";
 import { CargoResponseDto, CreateCargoDto, UpdateCargoDto } from "./dto";
 
 @ApiTags("Seguridad - Cargos")
 @ApiBearerAuth()
-@Roles("Administrador")
+@Permiso("permiso.cargos.administrar")
 @Controller("cargos")
 export class CargosController {
   constructor(private readonly cargosService: CargosService) {}

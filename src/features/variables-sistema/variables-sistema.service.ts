@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException, Optional } from "@nestjs/common";
+import { PREFIJO_PERMISO, separarRoles } from "../../common/permisos/permisos.registro";
+import { PermisosService } from "../../common/permisos/permisos.service";
 import { AuditService } from "../../common/services/audit.service";
 import { ERROR_MESSAGES, PREFIJO_PESO_NOTA, TIPOS_PESO_NOTA } from "./constants";
 import { PesosNotaDto, UpdateVariableDto, VariableSistemaResponseDto } from "./dto";
@@ -9,6 +11,7 @@ export class VariablesSistemaService {
   constructor(
     private readonly repository: VariablesSistemaRepository,
     private readonly auditService: AuditService,
+    @Optional() private readonly permisos?: PermisosService,
   ) {}
 
   async listVigentes(modulo?: string): Promise<VariableSistemaResponseDto[]> {
@@ -78,6 +81,7 @@ export class VariablesSistemaService {
 
     // Validar tipo de dato
     this.validarTipo(current.tipo, valorRaw);
+    if (codigo.startsWith(PREFIJO_PERMISO)) await this.validarRoles(valorRaw);
 
     // Validar rangos numéricos si aplican
     if (current.tipo === "entero" || current.tipo === "decimal") {
@@ -106,6 +110,9 @@ export class VariablesSistemaService {
       motivoCambio: motivo,
       actualizadoPorId: actorId,
     });
+
+    // El cambio de un permiso rige de inmediato
+    if (codigo.startsWith(PREFIJO_PERMISO)) await this.permisos?.refrescar();
 
     // Registrar en bitácora de auditoría
     await this.auditService.log({
@@ -181,6 +188,17 @@ export class VariablesSistemaService {
       });
     }
     return creadas;
+  }
+
+  /** Un permiso solo admite nombres de roles que existen, tal como están escritos. */
+  private async validarRoles(valor: string): Promise<void> {
+    const existentes = (await this.permisos?.nombresDeRoles()) ?? [];
+    const desconocidos = separarRoles(valor).filter((rol) => !existentes.includes(rol));
+    if (separarRoles(valor).length === 0 || desconocidos.length > 0) {
+      throw new BadRequestException(
+        `Escriba nombres de roles existentes separados por comas. No existe: ${desconocidos.join(", ")}.`,
+      );
+    }
   }
 
   private validarTipo(tipo: string, valor: string): void {

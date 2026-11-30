@@ -1,3 +1,4 @@
+import { Permiso } from "../../common/permisos";
 import {
   Body,
   Controller,
@@ -11,7 +12,7 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { ClientInfo, type ClientInfoData, CurrentUser, Roles } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { CreateMenuContainerDto } from "./dto/create-menu-container.dto";
 import { CreateMenuOptionDto } from "./dto/create-menu-option.dto";
@@ -42,7 +43,7 @@ export class MenusController {
   }
 
   @Get("modules")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Listar todos los módulos configurados en el sistema" })
   @ApiResponse({ status: 200, type: [ModuleResponseDto] })
   async findAllModules(
@@ -52,7 +53,7 @@ export class MenusController {
   }
 
   @Get("modules/:id")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Obtener detalle de un módulo" })
   @ApiResponse({ status: 200, type: ModuleResponseDto })
   async findModuleById(@Param("id", ParseUUIDPipe) id: string): Promise<ModuleResponseDto> {
@@ -60,7 +61,7 @@ export class MenusController {
   }
 
   @Post("modules")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Crear un nuevo módulo en el sistema" })
   @ApiResponse({ status: 201, type: ModuleResponseDto })
   async createModule(
@@ -72,7 +73,7 @@ export class MenusController {
   }
 
   @Put("modules/:id")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Actualizar datos, orden o vigencia de un módulo" })
   @ApiResponse({ status: 200, type: ModuleResponseDto })
   async updateModule(
@@ -85,7 +86,7 @@ export class MenusController {
   }
 
   @Get("items")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Listar elementos de menú planos (contenedores y opciones)" })
   @ApiResponse({ status: 200, type: [MenuItemResponseDto] })
   async findAllMenuItems(@Query("moduloId") moduloId?: string): Promise<MenuItemResponseDto[]> {
@@ -93,7 +94,7 @@ export class MenusController {
   }
 
   @Post("containers")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Crear un contenedor dentro de un módulo (sin ruta ni padre)" })
   @ApiResponse({ status: 201, type: MenuItemResponseDto })
   async createContainer(
@@ -105,7 +106,7 @@ export class MenusController {
   }
 
   @Post("options")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({
     summary: "Crear una opción de menú (pantalla con ruta dentro de un contenedor)",
   })
@@ -119,7 +120,7 @@ export class MenusController {
   }
 
   @Put("items/:id")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Actualizar un elemento de menú (contenedor u opción)" })
   @ApiResponse({ status: 200, type: MenuItemResponseDto })
   async updateMenuItem(
@@ -132,7 +133,7 @@ export class MenusController {
   }
 
   @Delete("items/:id")
-  @Roles("Administrador")
+  @Permiso("permiso.menus.administrar")
   @ApiOperation({ summary: "Eliminar o desactivar un elemento de menú" })
   @ApiResponse({ status: 200 })
   async deleteMenuItem(
