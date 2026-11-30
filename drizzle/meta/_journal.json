@@ -442,6 +442,13 @@
       "when": 1796472000000,
       "tag": "0059_solicitudes_acceso",
       "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1796558400000,
+      "tag": "0060_codigo_kiosko_en_registros",
+      "breakpoints": true
     }
   ]
 }
