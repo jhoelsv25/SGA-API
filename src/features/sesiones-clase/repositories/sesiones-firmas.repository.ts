@@ -94,6 +94,7 @@ export class SesionesFirmasRepository {
         firmadaInicioEn: sql`(${sesionesClase.fecha} + ${datos.hora}::time)`,
         minutosRetraso: datos.minutosRetraso,
         equipoIngresoId: datos.equipoId,
+        equipoIngresoCodigo: datos.equipoCodigo ?? null,
         actualizadoEn: sql`CURRENT_TIMESTAMP`,
       })
       .where(
@@ -116,6 +117,7 @@ export class SesionesFirmasRepository {
         firmadaFinEn: sql`(${sesionesClase.fecha} + ${datos.hora}::time)`,
         minutosPerdidos: datos.minutosPerdidos,
         equipoSalidaId: datos.equipoId,
+        equipoSalidaCodigo: datos.equipoCodigo ?? null,
         actualizadoEn: sql`CURRENT_TIMESTAMP`,
       })
       .where(

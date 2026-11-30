@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, count, desc, eq, gt, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, ne, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import { equiposAutorizados, solicitudesKiosko } from "../../../core/database/schema";
 import { ESTADO_SOLICITUD_KIOSKO, EstadoSolicitudKiosko } from "../constants";
@@ -111,6 +111,20 @@ export class SolicitudesKioskoRepository {
         ultimaConsultaEn: sql`now()`,
       })
       .where(eq(solicitudesKiosko.id, id));
+  }
+
+  async existeNombre(nombre: string, exceptoId: string): Promise<boolean> {
+    const [otra] = await this.db
+      .select({ id: solicitudesKiosko.id })
+      .from(solicitudesKiosko)
+      .where(
+        and(
+          sql`lower(${solicitudesKiosko.nombre}) = lower(${nombre})`,
+          ne(solicitudesKiosko.id, exceptoId),
+        ),
+      )
+      .limit(1);
+    return Boolean(otra);
   }
 
   async renombrar(id: string, nombre: string): Promise<void> {

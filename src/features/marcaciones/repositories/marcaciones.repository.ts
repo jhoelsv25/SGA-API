@@ -110,6 +110,11 @@ export class MarcacionesRepository implements IMarcacionesRepository {
       motivoJustificacion: marcaciones.motivoJustificacion,
       justificadaEn: marcaciones.justificadaEn,
       observacion: marcaciones.observacion,
+      equipoCodigo: marcaciones.equipoCodigo,
+      // Nombre actual de esa computadora; los anteriores están en la bitácora
+      equipoNombre: sql<string | null>`(SELECT COALESCE(s.nombre, 'Kiosko ' ||
+        (SELECT count(*) FROM solicitudes_kiosko x WHERE x.solicitado_en <= s.solicitado_en))
+        FROM solicitudes_kiosko s WHERE s.codigo = marcaciones.equipo_codigo)`,
     };
   }
 
@@ -128,6 +133,8 @@ export class MarcacionesRepository implements IMarcacionesRepository {
     motivoJustificacion: string | null;
     justificadaEn: string | null;
     observacion: string | null;
+    equipoCodigo: string | null;
+    equipoNombre: string | null;
   }): MarcacionResponseDto {
     return {
       ...fila,
@@ -363,6 +370,7 @@ export class MarcacionesRepository implements IMarcacionesRepository {
         observacion: data.observacion ?? null,
         registradaPorId: data.registradaPorId ?? null,
         equipoId: data.equipoId ?? null,
+        equipoCodigo: data.equipoCodigo ?? null,
       })
       .returning({ id: marcaciones.id });
     const completa = await this.findById(creada.id);
@@ -387,6 +395,7 @@ export class MarcacionesRepository implements IMarcacionesRepository {
         observacion: data.observacion ?? null,
         registradaPorId: data.registradaPorId ?? null,
         equipoId: data.equipoId ?? null,
+        equipoCodigo: data.equipoCodigo ?? null,
         justificada: false,
         motivoJustificacion: null,
         justificadaPorId: null,

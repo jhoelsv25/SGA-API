@@ -1206,8 +1206,10 @@ export const marcaciones = pgTable(
     justificadaEn: timestamp("justificada_en", { precision: 0, mode: "string" }),
     observacion: varchar({ length: 500 }),
     registradaPorId: uuid("registrada_por_id"),
-    /** RF-022: reloj biométrico que originó la marcación. */
+    /** Equipo (reloj biométrico o kiosko) donde se hizo la marcación. */
     equipoId: uuid("equipo_id"),
+    /** Código único de la computadora kiosko donde se marcó; no cambia aunque se renombre. */
+    equipoCodigo: varchar("equipo_codigo", { length: 20 }),
   },
   (table) => [
     uniqueIndex("ux_marcaciones_biometrico_persona_hora")
@@ -1535,7 +1537,9 @@ export const sesionesClase = pgTable(
     minutosRetraso: smallint("minutos_retraso").default(0).notNull(),
     salidaAutomatica: boolean("salida_automatica").default(false).notNull(),
     equipoIngresoId: uuid("equipo_ingreso_id"),
+    equipoIngresoCodigo: varchar("equipo_ingreso_codigo", { length: 20 }),
     equipoSalidaId: uuid("equipo_salida_id"),
+    equipoSalidaCodigo: varchar("equipo_salida_codigo", { length: 20 }),
     docenteTitularId: uuid("docente_titular_id"),
     justificacionEstado: varchar("justificacion_estado", { length: 15 }),
     justificacionDocumentoUrl: varchar("justificacion_documento_url", { length: 255 }),

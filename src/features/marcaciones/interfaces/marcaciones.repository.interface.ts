@@ -49,8 +49,10 @@ export interface NuevaMarcacion {
   minutosTardanza: number;
   observacion?: string;
   registradaPorId?: string;
-  /** RF-022: reloj biométrico que originó la marcación. */
+  /** Equipo (reloj biométrico o kiosko) donde se hizo la marcación. */
   equipoId?: string;
+  /** Código único de la computadora kiosko. */
+  equipoCodigo?: string;
 }
 
 /** Resultado de procesar una marcación leída de un reloj biométrico (RF-022). */

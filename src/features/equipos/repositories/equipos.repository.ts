@@ -1,10 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, ilike, isNull, sql, ne } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
-import { equiposAutorizados } from "../../../core/database/schema";
+import { equiposAutorizados, solicitudesKiosko } from "../../../core/database/schema";
 import { EquipoProposito, EquipoTipo } from "../constants";
 import { CreateEquipoDto, EquipoResponseDto, UpdateEquipoDto } from "../dto";
 import { IEquiposRepository } from "../interfaces";
+import { codigoDeEquipo } from "../utils/codigo-equipo.util";
 
 @Injectable()
 export class EquiposRepository implements IEquiposRepository {
@@ -31,12 +32,28 @@ export class EquiposRepository implements IEquiposRepository {
 
   async findAll(): Promise<EquipoResponseDto[]> {
     const rows = await this.db
-      .select()
+      .select({
+        equipo: equiposAutorizados,
+        codigo: solicitudesKiosko.codigo,
+        nombre: sql<string | null>`CASE WHEN solicitudes_kiosko.id IS NOT NULL THEN
+          COALESCE(solicitudes_kiosko.nombre, 'Kiosko ' || (SELECT count(*) FROM solicitudes_kiosko x
+            WHERE x.solicitado_en <= solicitudes_kiosko.solicitado_en)) END`,
+      })
       .from(equiposAutorizados)
+      .leftJoin(
+        solicitudesKiosko,
+        eq(solicitudesKiosko.secretoHash, equiposAutorizados.tokenAutorizacion),
+      )
       .where(isNull(equiposAutorizados.eliminadoEn))
       .orderBy(equiposAutorizados.creadoEn);
 
-    return rows.map((r) => this.mapToDto(r));
+    return rows.map(({ equipo, codigo, nombre }) => ({
+      ...this.mapToDto(equipo),
+      // La computadora que hoy opera este kiosko
+      computadora: equipo.tokenAutorizacion
+        ? { codigo: codigo ?? codigoDeEquipo(equipo.tokenAutorizacion), nombre }
+        : null,
+    }));
   }
 
   async findById(id: string): Promise<EquipoResponseDto | null> {
