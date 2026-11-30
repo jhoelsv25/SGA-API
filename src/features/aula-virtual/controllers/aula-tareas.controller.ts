@@ -24,13 +24,14 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { HEADER_ANIO_ACADEMICO } from "../../../common/anio-lectivo";
-import { CurrentUser } from "../../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../../common/decorators";
 import { nombreArchivoReporte } from "../../../common/excel/reporte-excel.builder";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { InstitucionService } from "../../institucion/institucion.service";
 import { LIMITE_DURO_SUBIDA_BYTES } from "../constants";
 import {
   ActualizarTareaDto,
+  AsistirTareaIaDto,
   CalificarDirectoDto,
   CalificarEntregaDto,
   CerrarTareaDto,
@@ -39,10 +40,17 @@ import {
   ListarTareasQueryDto,
   ProgresoIntentoDto,
   type EntregaResponse,
+  type EstadoIaTareasResponse,
   type LibroNotasResponse,
+  type RespuestaAsistirTareaIa,
   type TareaResponse,
 } from "../dto";
-import { AulaCalificacionesService, AulaEntregasService, AulaTareasService } from "../services";
+import {
+  AulaCalificacionesService,
+  AulaEntregasService,
+  AulaTareasIaService,
+  AulaTareasService,
+} from "../services";
 import { BimestreAbierto } from "../../cierre-bimestre/bimestre-abierto.guard";
 
 const OPCIONES_SUBIDA = { limits: { fileSize: LIMITE_DURO_SUBIDA_BYTES } };
@@ -58,10 +66,31 @@ const OPCIONES_SUBIDA = { limits: { fileSize: LIMITE_DURO_SUBIDA_BYTES } };
 export class AulaTareasController {
   constructor(
     private readonly tareasSvc: AulaTareasService,
+    private readonly tareasIaSvc: AulaTareasIaService,
     private readonly entregasSvc: AulaEntregasService,
     private readonly calificacionesSvc: AulaCalificacionesService,
     private readonly institucionService: InstitucionService,
   ) {}
+
+  @Get("tareas/ia/estado")
+  @ApiOperation({
+    summary: "Indica si el asistente de IA está disponible para tareas y evaluaciones",
+  })
+  estadoIa(): EstadoIaTareasResponse {
+    return this.tareasIaSvc.estadoIa();
+  }
+
+  @Post("cursos/:cursoSeccionId/tareas/asistir-ia")
+  @ApiOperation({ summary: "Generar propuesta de tarea o banco de preguntas con IA (docente)" })
+  @ApiParam({ name: "cursoSeccionId", description: "UUID del curso de la sección" })
+  async asistirTareaIa(
+    @Param("cursoSeccionId", ParseUUIDPipe) cursoSeccionId: string,
+    @Body() dto: AsistirTareaIaDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<RespuestaAsistirTareaIa> {
+    return this.tareasIaSvc.asistirTarea(usuario, cursoSeccionId, dto, clientInfo.ip);
+  }
 
   @Get("cursos/:cursoSeccionId/tareas")
   @ApiOperation({ summary: "Listar tareas y evaluaciones del curso" })
@@ -263,6 +292,12 @@ export class AulaTareasController {
     });
 
     return new StreamableFile(buffer);
+  }
+
+  @Get("mis-hijos")
+  @ApiOperation({ summary: "Estudiantes matriculados vinculados al apoderado en el año en curso" })
+  async listarMisHijos(@CurrentUser() usuario: AuthenticatedUser) {
+    return this.calificacionesSvc.listarHijosDelApoderado(usuario);
   }
 
   @Get("mis-notas")

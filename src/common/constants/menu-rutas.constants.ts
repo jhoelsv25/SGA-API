@@ -49,6 +49,8 @@ export const MENU_MIS_OBSERVACIONES = "/admin/mis-observaciones";
  * RF-015: aula virtual (unidades y materiales de reforzamiento).
  */
 export const MENU_AULA_VIRTUAL = "/admin/aula-virtual";
+export const MENU_MIS_ESTUDIANTES = "/admin/mis-estudiantes";
+export const MENU_MIS_CALIFICACIONES = "/admin/mis-calificaciones";
 export const MENU_SOLICITUDES_CAMBIO_FECHA = "/admin/solicitudes-cambio-fecha";
 export const MENU_MATERIALES_BIMESTRE = "/admin/materiales-bimestre";
 

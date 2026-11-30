@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   chatLecturas,
@@ -8,10 +8,14 @@ import {
   personas,
   publicacionesAula,
   usuarios,
+  votosEncuestaMuro,
 } from "../../../core/database/schema";
 import type { TipoModeracion } from "../constants";
 import type {
+  AdjuntoPublicacion,
   ComentarioMuroFila,
+  EncuestaPublicacionDef,
+  EncuestaPublicacionResultado,
   HistorialModeracionFila,
   MensajeChatFila,
   PublicacionMuroFila,
@@ -42,6 +46,8 @@ export class AulaInteraccionRepository {
         autorRol: ROL_AUTOR_SQL,
         contenido: publicacionesAula.contenido,
         adjuntoUrl: publicacionesAula.adjuntoUrl,
+        adjuntos: publicacionesAula.adjuntos,
+        encuestaRaw: publicacionesAula.encuesta,
         fijada: publicacionesAula.fijada,
         vigente: publicacionesAula.vigente,
         creadoEn: sql<string>`${publicacionesAula.creadoEn}::text`,
@@ -56,25 +62,77 @@ export class AulaInteraccionRepository {
       .innerJoin(personas, eq(personas.id, usuarios.personaId));
   }
 
+  private async hidratarEncuestas(
+    filas: Array<
+      Omit<PublicacionMuroFila, "encuesta"> & {
+        encuestaRaw?: EncuestaPublicacionDef | null;
+      }
+    >,
+    usuarioId?: string,
+  ): Promise<PublicacionMuroFila[]> {
+    const idsConEncuesta = filas.filter((f) => Boolean(f.encuestaRaw)).map((f) => f.id);
+    const votos =
+      idsConEncuesta.length > 0
+        ? await this.db
+            .select({
+              publicacionId: votosEncuestaMuro.publicacionId,
+              usuarioId: votosEncuestaMuro.usuarioId,
+              opcionId: votosEncuestaMuro.opcionId,
+            })
+            .from(votosEncuestaMuro)
+            .where(inArray(votosEncuestaMuro.publicacionId, idsConEncuesta))
+        : [];
+
+    return filas.map(({ encuestaRaw, ...rest }) => {
+      if (!encuestaRaw) return { ...rest, encuesta: null };
+      const votosPub = votos.filter((v) => v.publicacionId === rest.id);
+      const conteoPorOpcion = new Map<string, number>();
+      let miVotoOpcionId: string | null = null;
+      for (const v of votosPub) {
+        conteoPorOpcion.set(v.opcionId, (conteoPorOpcion.get(v.opcionId) ?? 0) + 1);
+        if (usuarioId && v.usuarioId === usuarioId) {
+          miVotoOpcionId = v.opcionId;
+        }
+      }
+      const encuesta: EncuestaPublicacionResultado = {
+        pregunta: encuestaRaw.pregunta,
+        cerrada: Boolean(encuestaRaw.cerrada),
+        totalVotos: votosPub.length,
+        miVotoOpcionId,
+        opciones: encuestaRaw.opciones.map((o) => ({
+          id: o.id,
+          texto: o.texto,
+          votos: conteoPorOpcion.get(o.id) ?? 0,
+        })),
+      };
+      return { ...rest, encuesta };
+    });
+  }
+
   async listarPublicacionesMuro(
     cursoSeccionId: string,
     verOcultos: boolean,
+    usuarioId?: string,
   ): Promise<PublicacionMuroFila[]> {
     const condiciones = [eq(publicacionesAula.cursoSeccionId, cursoSeccionId)];
     if (!verOcultos) {
       condiciones.push(eq(publicacionesAula.vigente, true));
     }
 
-    return this.consultaPublicaciones(!verOcultos)
+    const filas = await this.consultaPublicaciones(!verOcultos)
       .where(and(...condiciones))
       .orderBy(desc(publicacionesAula.fijada), desc(publicacionesAula.creadoEn));
+
+    return this.hidratarEncuestas(filas, usuarioId);
   }
 
-  async obtenerPublicacion(id: string): Promise<PublicacionMuroFila | null> {
+  async obtenerPublicacion(id: string, usuarioId?: string): Promise<PublicacionMuroFila | null> {
     const [fila] = await this.consultaPublicaciones(true)
       .where(eq(publicacionesAula.id, id))
       .limit(1);
-    return fila ?? null;
+    if (!fila) return null;
+    const [hidratada] = await this.hidratarEncuestas([fila], usuarioId);
+    return hidratada ?? null;
   }
 
   async crearPublicacion(datos: {
@@ -82,6 +140,8 @@ export class AulaInteraccionRepository {
     autorId: string;
     contenido?: string | null;
     adjuntoUrl?: string | null;
+    adjuntos?: AdjuntoPublicacion[];
+    encuesta?: EncuestaPublicacionDef | null;
     fijada?: boolean;
   }): Promise<PublicacionMuroFila> {
     const [insertada] = await this.db
@@ -90,14 +150,52 @@ export class AulaInteraccionRepository {
         cursoSeccionId: datos.cursoSeccionId,
         autorId: datos.autorId,
         contenido: datos.contenido ?? "",
-        adjuntoUrl: datos.adjuntoUrl ?? null,
+        adjuntoUrl: datos.adjuntoUrl ?? datos.adjuntos?.[0]?.url ?? null,
+        adjuntos: datos.adjuntos ?? [],
+        encuesta: datos.encuesta ?? null,
         fijada: datos.fijada ?? false,
         vigente: true,
       })
       .returning({ id: publicacionesAula.id });
 
-    const pub = await this.obtenerPublicacion(insertada.id);
+    const pub = await this.obtenerPublicacion(insertada.id, datos.autorId);
     if (!pub) throw new Error("Error al recuperar la publicación creada.");
+    return pub;
+  }
+
+  async votarEncuesta(
+    publicacionId: string,
+    usuarioId: string,
+    opcionId: string,
+  ): Promise<PublicacionMuroFila> {
+    await this.db
+      .insert(votosEncuestaMuro)
+      .values({ publicacionId, usuarioId, opcionId })
+      .onConflictDoUpdate({
+        target: [votosEncuestaMuro.publicacionId, votosEncuestaMuro.usuarioId],
+        set: { opcionId, creadoEn: sql`CURRENT_TIMESTAMP` },
+      });
+
+    const pub = await this.obtenerPublicacion(publicacionId, usuarioId);
+    if (!pub) throw new Error("Publicación no encontrada tras votar.");
+    return pub;
+  }
+
+  async cerrarEncuesta(
+    publicacionId: string,
+    cerrada: boolean,
+    usuarioId?: string,
+  ): Promise<PublicacionMuroFila> {
+    await this.db
+      .update(publicacionesAula)
+      .set({
+        encuesta: sql`jsonb_set(${publicacionesAula.encuesta}, '{cerrada}', ${cerrada ? sql`'true'::jsonb` : sql`'false'::jsonb`})`,
+        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+      })
+      .where(eq(publicacionesAula.id, publicacionId));
+
+    const pub = await this.obtenerPublicacion(publicacionId, usuarioId);
+    if (!pub) throw new Error("Publicación no encontrada tras actualizar encuesta.");
     return pub;
   }
 
@@ -106,6 +204,7 @@ export class AulaInteraccionRepository {
     datos: {
       contenido?: string | null;
       adjuntoUrl?: string | null;
+      adjuntos?: AdjuntoPublicacion[];
     },
   ): Promise<PublicacionMuroFila> {
     const valores: Record<string, unknown> = {
@@ -113,12 +212,26 @@ export class AulaInteraccionRepository {
     };
     if (datos.contenido !== undefined) valores.contenido = datos.contenido ?? "";
     if (datos.adjuntoUrl !== undefined) valores.adjuntoUrl = datos.adjuntoUrl;
+    if (datos.adjuntos !== undefined) valores.adjuntos = datos.adjuntos;
 
     await this.db.update(publicacionesAula).set(valores).where(eq(publicacionesAula.id, id));
 
     const pub = await this.obtenerPublicacion(id);
     if (!pub) throw new Error("Publicación no encontrada tras actualización.");
     return pub;
+  }
+
+  async obtenerAutoresComentariosDePublicacion(publicacionId: string): Promise<string[]> {
+    const filas = await this.db
+      .selectDistinct({ autorId: comentariosPublicacion.autorId })
+      .from(comentariosPublicacion)
+      .where(
+        and(
+          eq(comentariosPublicacion.publicacionId, publicacionId),
+          eq(comentariosPublicacion.vigente, true),
+        ),
+      );
+    return filas.map((f) => f.autorId);
   }
 
   async fijarPublicacion(id: string, fijada: boolean): Promise<PublicacionMuroFila> {

@@ -183,6 +183,7 @@ export class AulaCalificacionesService {
       : await this.ctx.periodoEnCursoDelAnio();
 
     const cursosEstudiante = await this.repository.cursosDelEstudiante(estudianteId, anioId);
+    const pesosConfig = await this.repository.obtenerPesosVariables();
     const resultado: Record<string, unknown>[] = [];
 
     let dictaAlguno = false;
@@ -209,6 +210,11 @@ export class AulaCalificacionesService {
       for (const t of tareas) {
         const entregas = await this.repository.findEntregasDeEstudiante(t.id, matricula.id);
         const calificadas = entregas.filter((e) => e.nota !== null && e.nota !== undefined);
+        const ultimaEntrega = entregas[entregas.length - 1];
+        const ultimaCalificada = calificadas[calificadas.length - 1];
+        const entregaConRetro =
+          [...entregas].reverse().find((e) => Boolean(e.retroalimentacion?.trim())) ?? null;
+
         let nota: number | null = null;
         if (calificadas.length > 0) {
           nota = calcularNotaDeIntentos(
@@ -224,11 +230,13 @@ export class AulaCalificacionesService {
           tipo: t.tipo,
           fechaLimite: t.fechaLimite,
           nota,
-          estadoEntrega: entregas[entregas.length - 1]?.estado || "sin_entregar",
+          estadoEntrega: ultimaEntrega?.estado || "sin_entregar",
+          esTardia: ultimaEntrega?.esTardia ?? false,
+          retroalimentacion: entregaConRetro?.retroalimentacion?.trim() || null,
+          calificadaEn: ultimaCalificada?.calificadaEn ?? null,
         });
       }
 
-      const pesosConfig = await this.repository.obtenerPesosVariables();
       const ponderacion = calcularNotaFinalPonderada(notasAgrupadas, pesosConfig);
 
       resultado.push({
@@ -236,6 +244,8 @@ export class AulaCalificacionesService {
         cursoNombre: c.cursoNombre,
         seccionNombre: c.seccionNombre,
         docenteNombre: c.docenteNombre,
+        periodoId: periodoTarget.id,
+        periodoNombre: periodoTarget.nombre,
         tareas: tareasConNota,
         promediosPorTipo: ponderacion.promediosPorTipo,
         notaFinal: ponderacion.notaFinal,
@@ -247,5 +257,22 @@ export class AulaCalificacionesService {
       throw new ForbiddenException(MENSAJES_AULA_VIRTUAL.SIN_ACCESO_AULA);
     }
     return resultado;
+  }
+
+  async listarHijosDelApoderado(usuario: AuthenticatedUser): Promise<
+    Array<{
+      estudianteId: string;
+      personaId: string;
+      codigo: string;
+      nombreCompleto: string;
+      seccionNombre: string;
+      gradoNombre: string;
+    }>
+  > {
+    if (usuario.role !== "Apoderado") {
+      return [];
+    }
+    const anioId = await this.ctx.anioDeTrabajo();
+    return (await this.repository.hijosDelApoderado?.(usuario.personaId, anioId)) ?? [];
   }
 }

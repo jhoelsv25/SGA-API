@@ -198,6 +198,24 @@ export class ChatAulaGateway implements OnGatewayInit, OnGatewayDisconnect {
     );
   }
 
+  /**
+   * Emite eventos del muro (nueva publicación, edición, comentario o moderación)
+   * a todos los usuarios conectados a la sala del curso.
+   */
+  emitirEventoMuro(
+    cursoSeccionId: string,
+    evento:
+      | "muro:publicacion_creada"
+      | "muro:publicacion_actualizada"
+      | "muro:comentario_creado"
+      | "muro:moderado",
+    payload: Record<string, unknown>,
+  ): void {
+    if (!this.server) return;
+    const roomName = `curso_${cursoSeccionId}`;
+    this.server.to(roomName).emit(evento, { cursoSeccionId, ...payload });
+  }
+
   private extraerToken(client: Socket): string | null {
     // 1. Auth payload del handshake (socket.io auth: { token })
     if (client.handshake.auth?.token) {

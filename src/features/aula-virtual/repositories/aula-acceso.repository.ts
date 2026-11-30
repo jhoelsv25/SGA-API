@@ -138,6 +138,57 @@ export class AulaAccesoRepository {
       .orderBy(asc(grados.numero), asc(secciones.nombre), asc(cursos.nombre));
   }
 
+  /** Secciones donde el docente tiene cursos asignados en el año lectivo, agrupando sus cursos. */
+  async seccionesDelDocente(
+    docenteId: string,
+    anioAcademicoId: string,
+  ): Promise<
+    Array<{
+      seccionId: string;
+      seccionNombre: string;
+      gradoNombre: string | null;
+      cursos: { cursoSeccionId: string; cursoNombre: string }[];
+    }>
+  > {
+    const filas = await this.db
+      .select({
+        seccionId: secciones.id,
+        seccionNombre: seccionNombreSql,
+        gradoNombre: grados.nombre,
+        cursoSeccionId: cursosSeccion.id,
+        cursoNombre: cursos.nombre,
+      })
+      .from(cursosSeccion)
+      .innerJoin(cursos, eq(cursos.id, cursosSeccion.cursoId))
+      .innerJoin(secciones, eq(secciones.id, cursosSeccion.seccionId))
+      .innerJoin(grados, eq(grados.id, secciones.gradoId))
+      .where(
+        and(eq(cursosSeccion.docenteId, docenteId), eq(secciones.anioAcademicoId, anioAcademicoId)),
+      )
+      .orderBy(asc(grados.numero), asc(secciones.nombre), asc(cursos.nombre));
+
+    const mapa = new Map<
+      string,
+      {
+        seccionId: string;
+        seccionNombre: string;
+        gradoNombre: string | null;
+        cursos: { cursoSeccionId: string; cursoNombre: string }[];
+      }
+    >();
+    for (const fila of filas) {
+      const actual = mapa.get(fila.seccionId) ?? {
+        seccionId: fila.seccionId,
+        seccionNombre: fila.seccionNombre,
+        gradoNombre: fila.gradoNombre,
+        cursos: [],
+      };
+      actual.cursos.push({ cursoSeccionId: fila.cursoSeccionId, cursoNombre: fila.cursoNombre });
+      mapa.set(fila.seccionId, actual);
+    }
+    return [...mapa.values()];
+  }
+
   async cursosDelEstudiante(
     personaId: string,
     anioAcademicoId: string,
@@ -328,6 +379,180 @@ export class AulaAccesoRepository {
         ),
       )
       .orderBy(asc(personas.apellidoPaterno), asc(personas.nombres));
+  }
+
+  /** Estudiantes con matrícula activa en el año lectivo vinculados al apoderado. */
+  async hijosDelApoderado(
+    apoderadoPersonaId: string,
+    anioAcademicoId: string,
+  ): Promise<
+    Array<{
+      estudianteId: string;
+      personaId: string;
+      codigo: string;
+      nombreCompleto: string;
+      seccionNombre: string;
+      gradoNombre: string;
+    }>
+  > {
+    const filas = await this.db
+      .select({
+        estudianteId: estudiantes.id,
+        personaId: personas.id,
+        codigo: estudiantes.codigo,
+        nombreCompleto: nombreSql(personas),
+        seccionNombre: seccionNombreSql,
+        gradoNombre: grados.nombre,
+      })
+      .from(estudianteApoderados)
+      .innerJoin(apoderados, eq(apoderados.id, estudianteApoderados.apoderadoId))
+      .innerJoin(estudiantes, eq(estudiantes.id, estudianteApoderados.estudianteId))
+      .innerJoin(personas, eq(personas.id, estudiantes.personaId))
+      .innerJoin(matriculas, eq(matriculas.estudianteId, estudiantes.id))
+      .innerJoin(secciones, eq(secciones.id, matriculas.seccionId))
+      .innerJoin(grados, eq(grados.id, secciones.gradoId))
+      .where(
+        and(
+          eq(apoderados.personaId, apoderadoPersonaId),
+          isNull(apoderados.eliminadoEn),
+          eq(matriculas.anioAcademicoId, anioAcademicoId),
+          inArray(matriculas.estado, ["matriculado", "vigente"]),
+        ),
+      )
+      .orderBy(asc(grados.numero), asc(personas.apellidoPaterno), asc(personas.nombres));
+
+    const vistos = new Set<string>();
+    return filas.filter((fila) => {
+      if (vistos.has(fila.estudianteId)) return false;
+      vistos.add(fila.estudianteId);
+      return true;
+    });
+  }
+
+  /** Estudiantes con matrícula activa en la sección, alertas pedagógicas/médicas y apoderados. */
+  async estudiantesDeSeccion(seccionId: string): Promise<
+    Array<{
+      estudianteId: string;
+      matriculaId: string;
+      codigo: string;
+      numeroDocumento: string;
+      nombreCompleto: string;
+      fechaNacimiento: string | null;
+      fotoUrl: string | null;
+      correo: string | null;
+      celular: string | null;
+      estadoMatricula: string;
+      tieneDiscapacidad: boolean;
+      detalleDiscapacidad: string | null;
+      alergias: string | null;
+      condicionesMedicas: string | null;
+      grupoSanguineo: string | null;
+      apoderadoPrincipal: {
+        nombreCompleto: string;
+        parentesco: string;
+        telefono: string | null;
+        celular: string | null;
+        esPrincipal: boolean;
+        contactoEmergencia: boolean;
+      } | null;
+      apoderados: Array<{
+        nombreCompleto: string;
+        parentesco: string;
+        telefono: string | null;
+        celular: string | null;
+        esPrincipal: boolean;
+        contactoEmergencia: boolean;
+      }>;
+    }>
+  > {
+    const filas = await this.db
+      .select({
+        estudianteId: estudiantes.id,
+        matriculaId: matriculas.id,
+        codigo: estudiantes.codigo,
+        numeroDocumento: personas.numeroDocumento,
+        nombreCompleto: nombreSql(personas),
+        fechaNacimiento: personas.fechaNacimiento,
+        fotoUrl: personas.fotoUrl,
+        correo: personas.correo,
+        celular: personas.celular,
+        estadoMatricula: matriculas.estado,
+        tieneDiscapacidad: estudiantes.tieneDiscapacidad,
+        detalleDiscapacidad: estudiantes.detalleDiscapacidad,
+        alergias: estudiantes.alergias,
+        condicionesMedicas: estudiantes.condicionesMedicas,
+        grupoSanguineo: estudiantes.grupoSanguineo,
+      })
+      .from(matriculas)
+      .innerJoin(estudiantes, eq(estudiantes.id, matriculas.estudianteId))
+      .innerJoin(personas, eq(personas.id, estudiantes.personaId))
+      .where(
+        and(
+          eq(matriculas.seccionId, seccionId),
+          inArray(matriculas.estado, ["matriculado", "vigente"]),
+          isNull(estudiantes.eliminadoEn),
+          isNull(personas.eliminadoEn),
+        ),
+      )
+      .orderBy(asc(personas.apellidoPaterno), asc(personas.apellidoMaterno), asc(personas.nombres));
+
+    if (filas.length === 0) return [];
+
+    const estudianteIds = filas.map((f) => f.estudianteId);
+    const apoderadosFilas = await this.db
+      .select({
+        estudianteId: estudianteApoderados.estudianteId,
+        esPrincipal: estudianteApoderados.esPrincipal,
+        contactoEmergencia: estudianteApoderados.contactoEmergencia,
+        parentesco: estudianteApoderados.parentesco,
+        nombreCompleto: nombreSql(personas),
+        telefono: personas.telefono,
+        celular: personas.celular,
+      })
+      .from(estudianteApoderados)
+      .innerJoin(apoderados, eq(apoderados.id, estudianteApoderados.apoderadoId))
+      .innerJoin(personas, eq(personas.id, apoderados.personaId))
+      .where(
+        and(
+          inArray(estudianteApoderados.estudianteId, estudianteIds),
+          isNull(apoderados.eliminadoEn),
+          isNull(personas.eliminadoEn),
+        ),
+      )
+      .orderBy(desc(estudianteApoderados.esPrincipal), asc(estudianteApoderados.creadoEn));
+
+    const mapaApoderados = new Map<
+      string,
+      Array<{
+        nombreCompleto: string;
+        parentesco: string;
+        telefono: string | null;
+        celular: string | null;
+        esPrincipal: boolean;
+        contactoEmergencia: boolean;
+      }>
+    >();
+    for (const ap of apoderadosFilas) {
+      const lista = mapaApoderados.get(ap.estudianteId) ?? [];
+      lista.push({
+        nombreCompleto: ap.nombreCompleto,
+        parentesco: ap.parentesco,
+        telefono: ap.telefono,
+        celular: ap.celular,
+        esPrincipal: ap.esPrincipal,
+        contactoEmergencia: ap.contactoEmergencia,
+      });
+      mapaApoderados.set(ap.estudianteId, lista);
+    }
+
+    return filas.map((fila) => {
+      const listaApoderados = mapaApoderados.get(fila.estudianteId) ?? [];
+      return {
+        ...fila,
+        apoderadoPrincipal: listaApoderados[0] ?? null,
+        apoderados: listaApoderados,
+      };
+    });
   }
 
   async usuariosConRol(nombresRol: readonly string[]): Promise<string[]> {
