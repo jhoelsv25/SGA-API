@@ -65,7 +65,7 @@ export async function marcarEnKiosko(
     const { credencial, persona } = await calls.autenticarCredencial(dto.codigo, dto.pin);
     identificada = { credencialId: credencial.id, persona };
   } else {
-    const estudiante = await estudianteSinPin(deps, dto.codigo);
+    const estudiante = await personaPorQrODocumento(deps, dto.codigo);
     if (!estudiante) {
       // Donde solo marcan estudiantes no hay a quién pedirle PIN: el dato está mal
       const soloEstudiantes =
@@ -307,8 +307,8 @@ export async function registrarDesdeReloj(
 }
 
 /**
- * RF-010 V9: el personal marca con código y verificación; quien ingresa carné o DNI usa su PIN.
- * Mientras la variable lo permita, el personal puede seguir usando el PIN.
+ * Código corto y verificación del personal, o el PIN cuando la variable lo exige.
+ * El docente y el estudiante marcan el carné o el DNI sin este paso.
  */
 export async function autenticarCredencial(
   deps: MarcacionesServiceDeps,
@@ -354,30 +354,45 @@ export async function autenticarCredencial(
 }
 
 /**
- * RF-010 V10: el estudiante marca solo con su DNI, su código de estudiante o su carné. Devuelve
- * null si el dato no es de un estudiante o si la variable exige el PIN.
+ * Marca sin PIN quien se identifica con el carné (QR) o el DNI.
+ * El estudiante lo hace salvo que la variable exija PIN. El docente siempre puede, igual que con el lector.
+ * El código corto de 3 o 4 cifras sigue pidiendo verificación.
  */
-async function estudianteSinPin(
+async function personaPorQrODocumento(
   deps: MarcacionesServiceDeps,
   codigo: string,
 ): Promise<{ credencialId: string | null; persona: PersonaAutenticada } | null> {
   const texto = codigo.trim();
-  if (esCodigoDeMarcado(texto) || (await estudianteRequierePin(deps))) return null;
+  if (esCodigoDeMarcado(texto)) return null;
+
+  const aceptar = async (persona: PersonaAutenticada, credencialId: string | null) => {
+    if (!persona.vigente) return null;
+    if (persona.tipoPersona === "docentes") return { credencialId, persona };
+    if (persona.tipoPersona === "estudiantes" && !(await estudianteRequierePin(deps))) {
+      return { credencialId, persona };
+    }
+    return null;
+  };
 
   const carne = await deps.repository.findCredencialPorCarne(texto);
   if (carne) {
-    const persona = await personaVigente(deps, carne);
-    return persona.tipoPersona === "estudiantes" ? { credencialId: carne.id, persona } : null;
+    return aceptar(await personaVigente(deps, carne), carne.id);
   }
-  const personaId = await deps.repository.findPersonaDeEstudiante(texto);
-  if (!personaId) return null;
-  const persona = await deps.repository.findPersonaParaMarcar(personaId);
-  if (persona?.tipoPersona !== "estudiantes" || !persona.vigente) return null;
-  const credencial = await deps.repository.findCredencialDePersona(personaId);
-  return {
-    credencialId: credencial?.id ?? null,
-    persona: { ...persona, tipoPersona: persona.tipoPersona },
-  };
+
+  const deEstudiante = await deps.repository.findPersonaDeEstudiante(texto);
+  const personaId = deEstudiante ?? (await deps.repository.findPersonaIdPorDocumento(texto));
+  if (personaId) {
+    const persona = await deps.repository.findPersonaParaMarcar(personaId);
+    const tipoPersona = persona?.tipoPersona;
+    if (!persona || !tipoPersona) return null;
+    const credencial = await deps.repository.findCredencialDePersona(personaId);
+    return aceptar({ ...persona, tipoPersona }, credencial?.id ?? null);
+  }
+
+  if (!/^\d{8,}$/.test(texto)) return null;
+  const porDigitos = await deps.repository.findCredencialPorDigitosDelCarne(texto);
+  if (!porDigitos) return null;
+  return aceptar(await personaVigente(deps, porDigitos), porDigitos.id);
 }
 
 async function estudianteRequierePin(deps: MarcacionesServiceDeps): Promise<boolean> {
