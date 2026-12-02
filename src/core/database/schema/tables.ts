@@ -1396,7 +1396,7 @@ export const equiposAcceso = pgTable(
       foreignColumns: [usuarios.id],
       name: "fk_equipos_acceso_resuelto",
     }),
-    check("ck_equipos_acceso_plataforma", sql`plataforma IN (0, 1, 2, 3)`),
+    check("ck_equipos_acceso_plataforma", sql`plataforma IN (0, 1, 2, 3, 4)`),
     check("ck_equipos_acceso_estado", sql`estado IN (1, 2, 3, 4)`),
   ],
 );
