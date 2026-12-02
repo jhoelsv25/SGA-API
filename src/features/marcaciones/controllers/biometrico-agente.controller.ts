@@ -1,11 +1,14 @@
-import { Body, Controller, Get, HttpCode, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { Public } from "../../../common/decorators";
+import { ClientInfo, type ClientInfoData, Public } from "../../../common/decorators";
 import {
+  EstadoEquipoAgenteQueryDto,
+  EstadoEquipoAgenteResponseDto,
   ProgramacionResponseDto,
   SincronizacionRelojResponseDto,
   SincronizarBiometricoDto,
   SincronizarBiometricoResponseDto,
+  SolicitarEquipoAgenteDto,
 } from "../../biometrico/dto";
 import {
   BiometricoApiKeyGuard,
@@ -51,5 +54,32 @@ export class BiometricoAgenteController {
   @ApiResponse({ status: 200, type: SincronizarBiometricoResponseDto })
   sincronizar(@Body() dto: SincronizarBiometricoDto): Promise<SincronizarBiometricoResponseDto> {
     return this.service.sincronizar(dto);
+  }
+
+  @Post("equipo/solicitar")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Solicitar la aprobación del equipo del programa (idempotente por cuenta + equipoHash)",
+  })
+  @ApiResponse({ status: 200, type: EstadoEquipoAgenteResponseDto })
+  @ApiResponse({ status: 403, description: "Cuenta inactiva o eliminada" })
+  @ApiResponse({ status: 404, description: "Cuenta inexistente" })
+  solicitarEquipo(
+    @Body() dto: SolicitarEquipoAgenteDto,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<EstadoEquipoAgenteResponseDto> {
+    return this.service.solicitarEquipo(dto, clientInfo.ip);
+  }
+
+  @Get("equipo/estado")
+  @ApiOperation({
+    summary: "Consultar el estado de aprobación del equipo y marcar su último acceso",
+  })
+  @ApiResponse({ status: 200, type: EstadoEquipoAgenteResponseDto })
+  @ApiResponse({ status: 403, description: "Cuenta inactiva o eliminada" })
+  @ApiResponse({ status: 404, description: "Cuenta inexistente o equipo sin solicitud" })
+  estadoEquipo(@Query() query: EstadoEquipoAgenteQueryDto): Promise<EstadoEquipoAgenteResponseDto> {
+    return this.service.estadoEquipo(query.cuenta, query.equipoHash);
   }
 }
