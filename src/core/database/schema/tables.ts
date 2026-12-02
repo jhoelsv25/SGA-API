@@ -1316,7 +1316,7 @@ export const marcacionesBiometricas = pgTable(
     }),
     check(
       "ck_marcaciones_biometricas_estado",
-      sql`(estado)::text = ANY ((ARRAY['pendiente'::character varying, 'procesada'::character varying, 'rechazada'::character varying])::text[])`,
+      sql`(estado)::text = ANY ((ARRAY['pendiente'::character varying, 'procesada'::character varying, 'rechazada'::character varying, 'descartada'::character varying])::text[])`,
     ),
   ],
 );
