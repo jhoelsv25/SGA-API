@@ -6,7 +6,13 @@ describe("Permisos por variable", () => {
   afterEach(() => guardarConfigurados(new Map()));
 
   it("la migración siembra cada permiso con sus roles iniciales", () => {
-    const sql = readFileSync("drizzle/0054_permisos_por_variable.sql", "utf8");
+    // Los permisos nuevos se siembran en migraciones posteriores a la 0054.
+    const sql = [
+      "drizzle/0054_permisos_por_variable.sql",
+      "drizzle/0061_permiso_biometrico_equipos.sql",
+    ]
+      .map((ruta) => readFileSync(ruta, "utf8"))
+      .join("\n");
     for (const [codigo, { roles }] of Object.entries(CATALOGO_PERMISOS)) {
       expect(sql).toContain(`SELECT '${codigo}',`);
       expect(sql).toContain(
