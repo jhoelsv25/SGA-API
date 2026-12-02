@@ -273,7 +273,9 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
     beforeEach(() => {
       horaServidor("07:52:00");
       repo.findCredencialPorCarne = jest.fn().mockResolvedValue(null);
+      repo.findCredencialPorDigitosDelCarne = jest.fn().mockResolvedValue(null);
       repo.findPersonaDeEstudiante = jest.fn().mockResolvedValue("per-est");
+      repo.findPersonaIdPorDocumento = jest.fn().mockResolvedValue(null);
       repo.findCredencialDePersona = jest.fn().mockResolvedValue(null);
       variables.getValor!.mockImplementation((_c: string, porDefecto: unknown) =>
         Promise.resolve(porDefecto === "false" ? "false" : "30"),
@@ -298,12 +300,33 @@ describe("RF-010: Marcaciones (HU1 y HU2)", () => {
       await expect(sinPin("99999999")).rejects.toThrow("DNI o código de estudiante incorrecto.");
     });
 
-    it("al personal se le sigue pidiendo el PIN", async () => {
+    it("el docente marca con su DNI o el QR del carné, sin PIN", async () => {
+      repo.findPersonaDeEstudiante!.mockResolvedValue(null);
+      repo.findPersonaIdPorDocumento!.mockResolvedValue("per-doc");
       repo.findPersonaParaMarcar!.mockResolvedValue(docente);
       equipos.validarKiosko!.mockResolvedValue({
         valido: true,
         message: "ok",
         equipo: { proposito: "marcacion", usuariosPermitidos: "docentes" },
+      });
+      expect(await sinPin("70123456")).toMatchObject({ registrada: true, tipo: "entrada" });
+      expect(repo.insertar).toHaveBeenCalledWith(
+        expect.objectContaining({ personaId: "per-doc", origen: "kiosko" }),
+      );
+    });
+
+    it("el administrativo sigue marcando con PIN", async () => {
+      repo.findPersonaDeEstudiante!.mockResolvedValue(null);
+      repo.findPersonaIdPorDocumento!.mockResolvedValue("per-adm");
+      repo.findPersonaParaMarcar!.mockResolvedValue({
+        ...docente,
+        personaId: "per-adm",
+        tipoPersona: "administrativos",
+      });
+      equipos.validarKiosko!.mockResolvedValue({
+        valido: true,
+        message: "ok",
+        equipo: { proposito: "marcacion", usuariosPermitidos: "administrativos,docentes" },
       });
       expect(await sinPin("70123456")).toMatchObject({ registrada: false, requierePin: true });
       expect(repo.insertar).not.toHaveBeenCalled();

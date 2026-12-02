@@ -15,6 +15,7 @@ import {
   MENU_ASISTENCIA_CLASE,
   MENU_ASISTENCIA_SECCION,
   MENU_MI_ASISTENCIA,
+  MENU_MI_CARNE,
   MENU_AULA_VIRTUAL,
   MENU_MIS_ESTUDIANTES,
   MENU_MIS_CALIFICACIONES,
@@ -181,14 +182,14 @@ async function seed() {
       ubicacion: "Puerta principal",
       tipo: "kiosko",
       proposito: "marcacion",
-      usuariosPermitidos: "estudiantes",
+      usuariosPermitidos: "estudiantes,docentes",
     },
     {
       nombre: "Kiosko Personal",
       ubicacion: "Afuera de la oficina de secretaría",
       tipo: "kiosko",
       proposito: "marcacion",
-      usuariosPermitidos: "docentes,administrativos",
+      usuariosPermitidos: "estudiantes,docentes,administrativos",
     },
     {
       nombre: "Kiosko de Sesiones",
@@ -1282,6 +1283,13 @@ WHERE m.codigo = 'configuracion'
       icono: "UserGroupIcon",
       orden: 5,
       roles: ["Estudiante", "Apoderado"],
+    },
+    {
+      nombre: "Mi carnet",
+      ruta: MENU_MI_CARNE,
+      icono: "IdCardIcon",
+      orden: 8,
+      roles: ["Estudiante", "Docente"],
     },
     {
       nombre: "Conciliación de marcas",

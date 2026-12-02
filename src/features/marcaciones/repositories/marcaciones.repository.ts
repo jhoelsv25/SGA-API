@@ -169,8 +169,24 @@ export class MarcacionesRepository implements IMarcacionesRepository {
     return this.primeraCredencial(eq(credenciales.codigo, codigo));
   }
 
+  /** El lector entrega solo los dígitos del QR (`CR-70123456-482` llega como `70123456482`). */
+  findCredencialPorDigitosDelCarne(digitos: string): Promise<CredencialParaMarcar | null> {
+    return this.primeraCredencial(
+      sql`regexp_replace(${credenciales.codigo}, '\\D', '', 'g') = ${digitos}`,
+    );
+  }
+
   findCredencialDePersona(personaId: string): Promise<CredencialParaMarcar | null> {
     return this.primeraCredencial(eq(credenciales.personaId, personaId));
+  }
+
+  async findPersonaIdPorDocumento(numeroDocumento: string): Promise<string | null> {
+    const [fila] = await this.db
+      .select({ id: personas.id })
+      .from(personas)
+      .where(eq(personas.numeroDocumento, numeroDocumento))
+      .limit(1);
+    return fila?.id ?? null;
   }
 
   /** La persona de un estudiante por su DNI o su código de estudiante; el DNI tiene prioridad. */

@@ -69,6 +69,15 @@ export class CredencialesController {
     return this.credencialesService.desbloquearPin(personaId, user.id, clientInfo.ip);
   }
 
+  @Get("mi-carne")
+  @ApiOperation({
+    summary: "Carné virtual de quien inició sesión, con el QR para marcar en el kiosko",
+  })
+  @ApiResponse({ status: 200, type: CarneDatosDto })
+  async miCarne(@CurrentUser() user: AuthenticatedUser): Promise<CarneDatosDto> {
+    return this.credencialesService.obtenerCarne(user.personaId);
+  }
+
   @Get("personas/:personaId/carne")
   @ApiOperation({
     summary: "Obtener datos completos para la emisión o impresión del carné con QR",

@@ -22,6 +22,7 @@ export const MENU_MARCACION_MANUAL = "/admin/marcacion-manual";
 export const MENU_ASISTENCIA_CLASE = "/admin/asistencia";
 export const MENU_ASISTENCIA_SECCION = "/admin/asistencia-seccion";
 export const MENU_MI_ASISTENCIA = "/admin/mi-asistencia";
+export const MENU_MI_CARNE = "/admin/mi-carne";
 
 /**
  * RF-022: integración con biométrico ZKTeco.
