@@ -451,10 +451,17 @@
       "breakpoints": true
     },
     {
-      "idx": 59,
+      "idx": 64,
       "version": "7",
       "when": 1796644800000,
       "tag": "0061_permiso_biometrico_equipos",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796731200000,
+      "tag": "0062_menu_mi_carne",
       "breakpoints": true
     }
   ]
