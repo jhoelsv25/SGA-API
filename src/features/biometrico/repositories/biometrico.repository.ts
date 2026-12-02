@@ -109,7 +109,8 @@ export class BiometricoRepository implements IBiometricoRepository {
       .onConflictDoUpdate({
         target: sincronizacionesBiometrico.relojSerie,
         set: {
-          ultimaMarca,
+          // Nunca retrocede: un lote atrasado o reenviado no puede bajar el punto de lectura.
+          ultimaMarca: sql`GREATEST(${sincronizacionesBiometrico.ultimaMarca}, EXCLUDED.ultima_marca)`,
           ultimaSincronizacion: sql`now()`,
           equipo: equipo ?? null,
         },
