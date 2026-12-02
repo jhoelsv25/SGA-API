@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
 import { AnioEscolarModule } from "../anio-escolar/anio-escolar.module";
 import { CalendarioModule } from "../calendario/calendario.module";
+import { EquiposAccesoModule } from "../equipos-acceso/equipos-acceso.module";
 import { EquiposModule } from "../equipos/equipos.module";
 import { NotificacionesModule } from "../notificaciones/notificaciones.module";
 import { TurnosModule } from "../turnos/turnos.module";
@@ -23,6 +24,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
   imports: [
     CierreBimestreModule,
     BiometricoModule,
+    EquiposAccesoModule,
     EquiposModule,
     TurnosModule,
     CalendarioModule,

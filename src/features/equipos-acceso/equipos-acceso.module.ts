@@ -7,6 +7,6 @@ import { EquiposAccesoRepository } from "./repositories/equipos-acceso.repositor
 @Module({
   controllers: [EquiposAccesoController],
   providers: [EquiposAccesoService, EquiposAccesoRepository, AuditService],
-  exports: [EquiposAccesoService],
+  exports: [EquiposAccesoService, EquiposAccesoRepository],
 })
 export class EquiposAccesoModule {}

@@ -1,6 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
-import { ESTADO_EQUIPO_ACCESO, EstadoEquipoAcceso } from "./constants";
+import {
+  ESTADO_EQUIPO_ACCESO,
+  EstadoEquipoAcceso,
+  PLATAFORMA_AGENTE_BIOMETRICO,
+} from "./constants";
 import { EquipoAccesoResponseDto } from "./dto";
 import { EquiposAccesoRepository } from "./repositories/equipos-acceso.repository";
 
@@ -13,8 +17,16 @@ export class EquiposAccesoService {
     private readonly auditService: AuditService,
   ) {}
 
-  findAll(estado?: EstadoEquipoAcceso): Promise<EquipoAccesoResponseDto[]> {
-    return this.repositorio.findAll(estado);
+  findAll(estado?: EstadoEquipoAcceso, plataforma?: number): Promise<EquipoAccesoResponseDto[]> {
+    return this.repositorio.findAll(estado, plataforma);
+  }
+
+  /** Equipo del programa del reloj; si el id es de otro tipo de equipo, no lo expone. */
+  async asegurarEquipoAgente(id: string): Promise<void> {
+    const equipo = await this.repositorio.findById(id);
+    if (!equipo || equipo.plataforma !== PLATAFORMA_AGENTE_BIOMETRICO) {
+      throw new NotFoundException("Equipo del agente biométrico no encontrado.");
+    }
   }
 
   async autorizar(
