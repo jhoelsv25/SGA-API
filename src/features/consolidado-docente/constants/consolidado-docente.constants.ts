@@ -3,6 +3,8 @@ export const MENSAJES_CONSOLIDADO = {
     "El docente ya tiene un consolidado vigente para este bimestre. Reábralo para actualizarlo.",
   BIMESTRE_AUN_ABIERTO:
     "Solo se puede generar el consolidado en la última semana del bimestre o después de cerrarlo.",
+  ANIO_CERRADO:
+    "El año escolar está cerrado. El Administrador debe reabrirlo para modificar consolidados.",
   CONSOLIDADO_REABIERTO:
     "Consolidado reabierto. Ya se pueden corregir las sesiones y ausencias del docente en este bimestre.",
   CIERRE_SIN_REAPERTURA: "Solo se puede cerrar la versión vigente de un consolidado reabierto.",

@@ -1,5 +1,6 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import dayjs from "dayjs";
+import { DIAS_AVISO_ANIO_SIGUIENTE } from "../../constants";
 import { AnioPersistido } from "../../interfaces";
 import { esFechaIso, mensajeSiRangoInvalido, validarBimestres } from "../../utils";
 import type { AniosAcademicosServiceDeps, AniosAcademicosServiceCalls } from "./deps";
@@ -21,16 +22,66 @@ export async function verificarYNotificarFinBimestre(
     return { docentesNotificados: 0, directivosNotificados: 0 };
   }
 
+  // Fin del año: el día de la fecha fin y cada 7 días mientras el año siga sin cerrarse
+  const finAnioStr = anio.fechaFin.slice(0, 10);
+  const diasDeAtraso = dayjs(hoy).diff(dayjs(finAnioStr), "day");
+  const diasParaFinAnio = -diasDeAtraso;
+  const siguienteAnio = anio.anio + 1;
+  const tocaAvisoFinAnio = diasDeAtraso >= 0 && diasDeAtraso % 7 === 0;
+  const tocaAvisoSiguienteAnio = DIAS_AVISO_ANIO_SIGUIENTE.includes(diasParaFinAnio);
+  let directivosAnio = 0;
+  if (tocaAvisoFinAnio || tocaAvisoSiguienteAnio) {
+    const faltaSiguienteAnio = !(await deps.aniosRepository.findByAnio(siguienteAnio));
+    const avisos: { titulo: string; mensaje: string }[] = [];
+
+    if (tocaAvisoFinAnio) {
+      const bimestresAbiertos = anio.bimestres.filter((b) => b.estado !== "cerrado").length;
+      avisos.push({
+        titulo: `Año escolar ${anio.anio} cumplió su fecha de término`,
+        mensaje:
+          bimestresAbiertos === 0
+            ? `El año escolar ${anio.anio} terminó el ${finAnioStr} y sus 4 bimestres están cerrados. Ya puede cerrar el año desde el módulo de Año Escolar.`
+            : `El año escolar ${anio.anio} terminó el ${finAnioStr} y aún tiene ${bimestresAbiertos} bimestre(s) sin cerrar. Ciérrelos para poder cerrar el año.`,
+      });
+    }
+    if (faltaSiguienteAnio) {
+      avisos.push({
+        titulo: `Falta crear el año escolar ${siguienteAnio}`,
+        mensaje:
+          diasParaFinAnio >= 0
+            ? `El año escolar ${anio.anio} termina el ${finAnioStr} y todavía no existe el año ${siguienteAnio}. Créelo con sus 4 bimestres para poder matricular a los estudiantes.`
+            : `El año escolar ${anio.anio} ya terminó y todavía no existe el año ${siguienteAnio}. Créelo con sus 4 bimestres para poder matricular a los estudiantes.`,
+      });
+    }
+
+    if (avisos.length > 0) {
+      const directivosUsuarios = await deps.aniosRepository.findDirectivosUsuarios();
+      for (const aviso of avisos) {
+        for (const usuarioId of directivosUsuarios) {
+          await deps.notificacionesService.enviar({
+            usuarioId,
+            titulo: aviso.titulo,
+            mensaje: aviso.mensaje,
+            tipo: "alerta",
+            enlaceUrl: "/admin/anio-escolar",
+            canales: ["in_app", "push"],
+          });
+          directivosAnio++;
+        }
+      }
+    }
+  }
+
   const bimestreEnCurso = anio.bimestres.find((b) => b.estado === "en_curso");
   if (!bimestreEnCurso) {
-    return { docentesNotificados: 0, directivosNotificados: 0 };
+    return { docentesNotificados: 0, directivosNotificados: directivosAnio };
   }
 
   const fechaFinStr = bimestreEnCurso.fechaFin.slice(0, 10);
   const diasRestantes = dayjs(fechaFinStr).diff(dayjs(hoy), "day");
 
   let docentesNotificados = 0;
-  let directivosNotificados = 0;
+  let directivosNotificados = directivosAnio;
 
   // Caso 1: Faltan 5 días o 2 días -> Notificación preventiva a docentes
   if (diasRestantes === 5 || diasRestantes === 2) {

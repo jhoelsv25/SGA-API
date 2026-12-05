@@ -61,6 +61,16 @@ export class AutorizacionesBimestreRepository {
     return fila?.estado ?? null;
   }
 
+  async estadoDeAnioDePeriodo(periodoId: string): Promise<string | null> {
+    const [fila] = await this.db
+      .select({ estado: aniosAcademicos.estado })
+      .from(periodosAcademicos)
+      .innerJoin(aniosAcademicos, eq(aniosAcademicos.id, periodosAcademicos.anioAcademicoId))
+      .where(eq(periodosAcademicos.id, periodoId))
+      .limit(1);
+    return fila?.estado ?? null;
+  }
+
   async crear(datos: {
     periodoId: string;
     motivo: string;

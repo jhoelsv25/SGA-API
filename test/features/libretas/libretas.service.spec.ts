@@ -143,6 +143,28 @@ describe("LibretasService (RF-014)", () => {
     );
   });
 
+  it("rechaza programar, cambiar fecha o publicar si el año está cerrado", async () => {
+    repository.obtenerPeriodo.mockResolvedValue({
+      id: PERIODO,
+      nombre: "II Bimestre",
+      anioAcademicoId: ANIO,
+      anioEstado: "cerrado",
+    });
+    repository.existeProgramacion.mockResolvedValue(false);
+
+    await expect(service.programar(PERIODO, "2027-07-26", director)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(service.cambiarFecha(PERIODO, "2027-07-30", director)).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(
+      service.publicar(SECCION, PERIODO, [pdf("1001.pdf")], [], docente),
+    ).rejects.toThrow(BadRequestException);
+    expect(repository.programar).not.toHaveBeenCalled();
+    expect(repository.publicar).not.toHaveBeenCalled();
+  });
+
   it("CP-RF014-02 crea la libreta pendiente al matricular después", async () => {
     await expect(service.crearPendientesDeMatricula("mat-nueva")).resolves.toBe(1);
     expect(repository.crearPendientesDeMatricula).toHaveBeenCalledWith("mat-nueva");

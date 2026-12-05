@@ -4,7 +4,7 @@
 **Desarrollador backend:** Jhoel Silvestre
 **Versión del backlog:** 2.2
 **Base:** Modelo de datos [`base-de-datos/Diseno-Base-Datos-PostgreSQL.sql`](base-de-datos/Diseno-Base-Datos-PostgreSQL.sql) v3.3, PostgreSQL 13+, 58 tablas (probado en PostgreSQL 17) · diferencias con el backend: [`base-de-datos/DIFERENCIAS-DISENO-VS-DRIZZLE.md`](base-de-datos/DIFERENCIAS-DISENO-VS-DRIZZLE.md)
-**Última actualización:** 2026-11-28
+**Última actualización:** 2026-12-05
 
 > [!important] Fuente de verdad del avance
 > Este archivo (`SGA-API/docs/00-Plan-y-Backlog-RF.md`) es el backlog vivo. Lo actualizan la skill `actualizar-backlog-rf` del backend (SGA-API) y del frontend (SGA-WEB) cada vez que se avanza o termina un RF. **Toda la documentación del proyecto vive en `SGA-API/docs`** (requerimientos, pruebas y `base-de-datos/`); no hay otra fuente de verdad.
@@ -66,13 +66,13 @@
 
 ### Resumen de avance
 
-| Concepto              | Valor                                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------------------- |
-| RF redactados         | 26 / 26                                                                                             |
-| RF con pendientes | 17 (RF-002, RF-004, RF-005, RF-007, RF-010, RF-011, RF-012, RF-013, RF-014, RF-019, RF-020, RF-021, RF-022, RF-023, RF-024, RF-025, RF-026) |
-| RF completados | 13 / 26 |
-| Avance promedio Back  | 98 % |
-| Avance promedio Front | 86 % (RF-022 figura en 0 % porque su avance web no se ha medido) |
+| Concepto              | Valor                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| RF redactados         | 26 / 26                                                                                                                                     |
+| RF con pendientes     | 17 (RF-002, RF-004, RF-005, RF-007, RF-010, RF-011, RF-012, RF-013, RF-014, RF-019, RF-020, RF-021, RF-022, RF-023, RF-024, RF-025, RF-026) |
+| RF completados        | 13 / 26                                                                                                                                     |
+| Avance promedio Back  | 98 %                                                                                                                                        |
+| Avance promedio Front | 86 % (RF-022 figura en 0 % porque su avance web no se ha medido)                                                                            |
 
 ---
 

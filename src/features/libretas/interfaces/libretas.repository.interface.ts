@@ -4,6 +4,7 @@ export interface PeriodoLibretaRow {
   id: string;
   nombre: string;
   anioAcademicoId: string;
+  anioEstado?: string;
   fechaInicio?: string;
   fechaFin?: string;
 }

@@ -142,6 +142,11 @@ export async function reabrirConsolidado(
     throw new ConflictException(MENSAJES_CONSOLIDADO.REAPERTURA_NO_VIGENTE);
   }
 
+  const periodoReapertura = await deps.repository.obtenerPeriodo(consolidado.periodoId);
+  if (periodoReapertura?.anioEstado === "cerrado") {
+    throw new BadRequestException(MENSAJES_CONSOLIDADO.ANIO_CERRADO);
+  }
+
   const actualizado = await deps.repository.reabrirConsolidado(consolidadoId);
 
   await deps.auditService.log({
@@ -185,6 +190,9 @@ export async function cerrarConsolidado(
   const periodo = await deps.repository.obtenerPeriodo(consolidado.periodoId);
   if (!periodo) {
     throw new NotFoundException("Bimestre no encontrado.");
+  }
+  if (periodo.anioEstado === "cerrado") {
+    throw new BadRequestException(MENSAJES_CONSOLIDADO.ANIO_CERRADO);
   }
 
   // Recalcular métricas actuales (incluyendo ausencias anuladas o corregidas)

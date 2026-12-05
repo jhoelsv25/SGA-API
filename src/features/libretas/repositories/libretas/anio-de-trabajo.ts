@@ -1,5 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   aniosAcademicos,
   cursosSeccion,
@@ -66,8 +66,10 @@ export async function obtenerPeriodo(
       id: periodosAcademicos.id,
       nombre: periodosAcademicos.nombre,
       anioAcademicoId: periodosAcademicos.anioAcademicoId,
+      anioEstado: aniosAcademicos.estado,
     })
     .from(periodosAcademicos)
+    .innerJoin(aniosAcademicos, eq(aniosAcademicos.id, periodosAcademicos.anioAcademicoId))
     .where(eq(periodosAcademicos.id, periodoId))
     .limit(1);
   return rows[0] ?? null;
@@ -94,7 +96,12 @@ export async function programar(
   const vigentes = await deps.db
     .select({ id: matriculas.id })
     .from(matriculas)
-    .where(and(eq(matriculas.anioAcademicoId, anioId), eq(matriculas.estado, "matriculado")));
+    .where(
+      and(
+        eq(matriculas.anioAcademicoId, anioId),
+        inArray(matriculas.estado, ["matriculado", "culminado"]),
+      ),
+    );
 
   if (vigentes.length === 0) return 0;
 
@@ -208,7 +215,12 @@ export async function listarDeSeccion(
       libretas,
       and(eq(libretas.matriculaId, matriculas.id), eq(libretas.periodoId, periodoId)),
     )
-    .where(and(eq(matriculas.seccionId, seccionId), eq(matriculas.estado, "matriculado")));
+    .where(
+      and(
+        eq(matriculas.seccionId, seccionId),
+        inArray(matriculas.estado, ["matriculado", "culminado"]),
+      ),
+    );
 
   return calls.adjuntarUsuariosFamilia(rows);
 }
@@ -233,7 +245,7 @@ export async function listarCodigosOtrasSecciones(
     .where(
       and(
         eq(matriculas.anioAcademicoId, anioId),
-        eq(matriculas.estado, "matriculado"),
+        inArray(matriculas.estado, ["matriculado", "culminado"]),
         sql`${matriculas.seccionId} <> ${seccionId}::uuid`,
       ),
     );
