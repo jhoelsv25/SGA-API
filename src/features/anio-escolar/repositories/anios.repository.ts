@@ -1,8 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   aniosAcademicos,
+  autorizacionesBimestre,
   cursosSeccion,
   docentes,
   matriculas,
@@ -19,6 +20,7 @@ import {
   BimestrePersistido,
   CrearAnioData,
   IAniosAcademicosRepository,
+  ResultadoCierreAnio,
 } from "../interfaces";
 import { bimestreBloqueadoSql } from "../../cierre-bimestre/cierre-bimestre.sql";
 
@@ -182,6 +184,63 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
 
     const [completo] = await this.conBimestres([anio]);
     return completo;
+  }
+
+  /**
+   * Cierra el año, culmina sus matrículas activas y retira las autorizaciones de bimestre vigentes
+   * en una sola transacción: si algo falla, el año no queda cerrado a medias.
+   */
+  async cerrarAnioConCierreCompleto(
+    id: string,
+    motivo: string | null,
+    usuarioId: string,
+  ): Promise<ResultadoCierreAnio> {
+    return this.db.transaction(async (tx) => {
+      const [anio] = await tx
+        .update(aniosAcademicos)
+        .set({
+          estado: "cerrado",
+          motivoReapertura: motivo,
+          reabiertoHasta: null,
+          actualizadoEn: sql`CURRENT_TIMESTAMP`,
+        })
+        .where(eq(aniosAcademicos.id, id))
+        .returning();
+
+      const culminadas = await tx
+        .update(matriculas)
+        .set({ estado: "culminado", actualizadoEn: sql`CURRENT_TIMESTAMP` })
+        .where(and(eq(matriculas.anioAcademicoId, id), eq(matriculas.estado, "matriculado")))
+        .returning({ id: matriculas.id });
+
+      const periodosDelAnio = tx
+        .select({ id: periodosAcademicos.id })
+        .from(periodosAcademicos)
+        .where(eq(periodosAcademicos.anioAcademicoId, id));
+      const revocadas = await tx
+        .update(autorizacionesBimestre)
+        .set({ revocadaEn: sql`CURRENT_TIMESTAMP`, revocadaPorId: usuarioId })
+        .where(
+          and(
+            inArray(autorizacionesBimestre.periodoId, periodosDelAnio),
+            isNull(autorizacionesBimestre.revocadaEn),
+            sql`${autorizacionesBimestre.vigenteHasta} >= (now() AT TIME ZONE 'America/Lima')::date`,
+          ),
+        )
+        .returning({ id: autorizacionesBimestre.id });
+
+      const periodos = await tx
+        .select()
+        .from(periodosAcademicos)
+        .where(eq(periodosAcademicos.anioAcademicoId, id))
+        .orderBy(asc(periodosAcademicos.numero));
+
+      return {
+        anio: this.mapAnio(anio, periodos),
+        matriculasCulminadas: culminadas.length,
+        autorizacionesRetiradas: revocadas.length,
+      };
+    });
   }
 
   async culminarMatriculasDelAnio(anioAcademicoId: string): Promise<number> {

@@ -16,7 +16,7 @@ import type {
 } from "../../interfaces";
 import { resumirClasificacion } from "../../utils";
 import type { LibretasServiceDeps, LibretasServiceCalls } from "./deps";
-import { periodoDelAnio } from "./periodo-del-anio";
+import { exigirAnioAbierto, periodoDelAnio } from "./periodo-del-anio";
 import { clasificar } from "./clasificar";
 
 interface PublicacionNotificable extends PublicacionPersistida {
@@ -81,6 +81,7 @@ export async function publicar(
 ) {
   calls.validarArchivos(archivos);
   const periodo = await periodoDelAnio(deps, periodoId);
+  exigirAnioAbierto(periodo);
   await calls.exigirProgramacion(periodoId);
   await calls.exigirAlcance(actor, seccionId);
 

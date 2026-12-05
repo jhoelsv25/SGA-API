@@ -34,6 +34,8 @@ export const MENSAJES_LIBRETAS = {
   ALCANCE_DENEGADO: "No tiene permiso para cambiar el alcance de las libretas.",
   PERIODO_NO_ENCONTRADO: "No se encontró el bimestre.",
   ANIO_NO_DISPONIBLE: "No hay un año lectivo en curso.",
+  ANIO_CERRADO:
+    "El año escolar está cerrado. Pida al Administrador que lo reabra para cargar libretas.",
   ASIGNACION_INVALIDA: "La asignación manual no corresponde a un archivo sin reconocer.",
 } as const;
 

@@ -3,7 +3,7 @@ import { MENSAJES_LIBRETAS, mensajeProgramadas } from "../../constants";
 import type { ActorLibreta } from "../../interfaces";
 import { formatearFechaLimite } from "../../utils";
 import type { LibretasServiceDeps, LibretasServiceCalls } from "./deps";
-import { periodoDelAnio } from "./periodo-del-anio";
+import { exigirAnioAbierto, periodoDelAnio } from "./periodo-del-anio";
 
 export async function programar(
   deps: LibretasServiceDeps,
@@ -15,6 +15,7 @@ export async function programar(
 ) {
   calls.exigirPrograma(actor);
   const periodo = await periodoDelAnio(deps, periodoId);
+  exigirAnioAbierto(periodo);
   if (await deps.repository.existeProgramacion(periodoId)) {
     throw new ConflictException(MENSAJES_LIBRETAS.YA_PROGRAMADO);
   }
@@ -47,7 +48,7 @@ export async function cambiarFecha(
   ip?: string,
 ) {
   calls.exigirPrograma(actor);
-  await calls.periodoDelAnio(periodoId);
+  exigirAnioAbierto(await calls.periodoDelAnio(periodoId));
   if (!(await deps.repository.existeProgramacion(periodoId))) {
     throw new BadRequestException(MENSAJES_LIBRETAS.SIN_PROGRAMAR);
   }

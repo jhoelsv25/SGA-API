@@ -37,6 +37,9 @@ export class AutorizacionesBimestreService {
     const estado = await this.repository.estadoDePeriodo(dto.periodoId);
     if (!estado) throw new NotFoundException(MENSAJES_CIERRE.PERIODO_NO_ENCONTRADO);
     if (estado !== "cerrado") throw new BadRequestException(MENSAJES_CIERRE.SOLO_CERRADO);
+    if ((await this.repository.estadoDeAnioDePeriodo(dto.periodoId)) === "cerrado") {
+      throw new BadRequestException(MENSAJES_CIERRE.ANIO_CERRADO);
+    }
     if (dto.vigenteHasta < fechaEnColegio()) {
       throw new BadRequestException(MENSAJES_CIERRE.PLAZO_PASADO);
     }
