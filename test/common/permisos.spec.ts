@@ -10,6 +10,8 @@ describe("Permisos por variable", () => {
     const sql = [
       "drizzle/0054_permisos_por_variable.sql",
       "drizzle/0061_permiso_biometrico_equipos.sql",
+      "drizzle/0064_marcas_rechazadas_biometrico.sql",
+      "drizzle/0065_usuarios_biometrico.sql",
     ]
       .map((ruta) => readFileSync(ruta, "utf8"))
       .join("\n");

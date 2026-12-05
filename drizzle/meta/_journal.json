@@ -470,6 +470,20 @@
       "when": 1796817600000,
       "tag": "0063_equipos_acceso_plataforma_agente",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796904000000,
+      "tag": "0064_marcas_rechazadas_biometrico",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796990400000,
+      "tag": "0065_usuarios_biometrico",
+      "breakpoints": true
     }
   ]
 }

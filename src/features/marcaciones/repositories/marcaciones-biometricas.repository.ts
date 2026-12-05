@@ -1,14 +1,31 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, or, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   credenciales,
   docentes,
   marcacionesBiometricas,
   personas,
+  sincronizacionesBiometrico,
   periodosAcademicos,
 } from "../../../core/database/schema";
 import { bimestreBloqueadoSql } from "../../cierre-bimestre/cierre-bimestre.sql";
+
+export interface FiltroMarcasRechazadas {
+  desde: string;
+  hasta: string;
+  motivo?: string;
+  codigo?: string;
+}
+
+export interface MarcaRechazada {
+  id: string;
+  relojSerie: string;
+  codigoUsuario: string;
+  fechaHora: string;
+  motivo: string | null;
+  equipo: string | null;
+}
 
 export interface MarcacionCruda {
   id: string;
@@ -164,4 +181,119 @@ export class MarcacionesBiometricasRepository {
 
     return insertadas.length;
   }
+
+  private condicionesRechazadas(filtro: FiltroMarcasRechazadas) {
+    return and(
+      eq(marcacionesBiometricas.estado, "rechazada"),
+      sql`${marcacionesBiometricas.fechaHora}::date >= ${filtro.desde}::date`,
+      sql`${marcacionesBiometricas.fechaHora}::date <= ${filtro.hasta}::date`,
+      filtro.motivo
+        ? ilike(marcacionesBiometricas.motivoRechazo, `%${escaparLike(filtro.motivo)}%`)
+        : undefined,
+      filtro.codigo
+        ? ilike(marcacionesBiometricas.codigoUsuario, `%${escaparLike(filtro.codigo)}%`)
+        : undefined,
+    );
+  }
+
+  /** Marcas rechazadas, las más recientes primero. El equipo es el de la última sincronización de ese reloj. */
+  async listarRechazadas(
+    filtro: FiltroMarcasRechazadas,
+    pagina: number,
+    limite: number,
+  ): Promise<{ datos: MarcaRechazada[]; total: number }> {
+    const where = this.condicionesRechazadas(filtro);
+    const [datos, [conteo]] = await Promise.all([
+      this.db
+        .select({
+          id: marcacionesBiometricas.id,
+          relojSerie: marcacionesBiometricas.relojSerie,
+          codigoUsuario: marcacionesBiometricas.codigoUsuario,
+          fechaHora: marcacionesBiometricas.fechaHora,
+          motivo: marcacionesBiometricas.motivoRechazo,
+          equipo: sincronizacionesBiometrico.equipo,
+        })
+        .from(marcacionesBiometricas)
+        .leftJoin(
+          sincronizacionesBiometrico,
+          eq(sincronizacionesBiometrico.relojSerie, marcacionesBiometricas.relojSerie),
+        )
+        .where(where)
+        .orderBy(desc(marcacionesBiometricas.fechaHora), desc(marcacionesBiometricas.id))
+        .limit(limite)
+        .offset((pagina - 1) * limite),
+      this.db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(marcacionesBiometricas)
+        .where(where),
+    ]);
+    return { datos, total: conteo?.total ?? 0 };
+  }
+
+  async resumenRechazadas(filtro: Pick<FiltroMarcasRechazadas, "desde" | "hasta">) {
+    const where = this.condicionesRechazadas(filtro);
+    const total = sql<number>`count(*)::int`;
+    const [porMotivo, porCodigo] = await Promise.all([
+      this.db
+        .select({ motivo: marcacionesBiometricas.motivoRechazo, total })
+        .from(marcacionesBiometricas)
+        .where(where)
+        .groupBy(marcacionesBiometricas.motivoRechazo)
+        .orderBy(desc(total)),
+      this.db
+        .select({
+          codigoUsuario: marcacionesBiometricas.codigoUsuario,
+          total,
+          sinPersona: sql<number>`count(*) FILTER (WHERE ${marcacionesBiometricas.motivoRechazo} = ${MOTIVO_SIN_PERSONA})::int`,
+        })
+        .from(marcacionesBiometricas)
+        .where(where)
+        .groupBy(marcacionesBiometricas.codigoUsuario)
+        .orderBy(desc(total), asc(marcacionesBiometricas.codigoUsuario))
+        .limit(50),
+    ]);
+    return { porMotivo, porCodigo };
+  }
+
+  /**
+   * Vuelve a pendiente las marcas rechazadas por «sin persona» de un código, para reprocesarlas tras asignarlo.
+   * Solo toca esas filas: un segundo llamado no encuentra nada que reabrir.
+   */
+  async reabrirSinPersona(codigoUsuario: string, relojSerie?: string): Promise<number> {
+    const filas = await this.db
+      .update(marcacionesBiometricas)
+      .set({ estado: "pendiente", motivoRechazo: null, procesadaEn: null })
+      .where(
+        and(
+          eq(marcacionesBiometricas.estado, "rechazada"),
+          eq(marcacionesBiometricas.motivoRechazo, MOTIVO_SIN_PERSONA),
+          eq(marcacionesBiometricas.codigoUsuario, codigoUsuario),
+          relojSerie ? eq(marcacionesBiometricas.relojSerie, relojSerie) : undefined,
+        ),
+      )
+      .returning({ id: marcacionesBiometricas.id });
+    return filas.length;
+  }
+
+  /** Las descarta sin borrarlas (siguen en la tabla, con su motivo original); salen de la lista de rechazadas. */
+  async descartar(ids: string[]): Promise<string[]> {
+    const filas = await this.db
+      .update(marcacionesBiometricas)
+      .set({ estado: "descartada" })
+      .where(
+        and(
+          inArray(marcacionesBiometricas.id, ids),
+          eq(marcacionesBiometricas.estado, "rechazada"),
+        ),
+      )
+      .returning({ id: marcacionesBiometricas.id });
+    return filas.map((f) => f.id);
+  }
+}
+
+/** Motivo con el que el procesador rechaza un código que no corresponde a nadie. */
+export const MOTIVO_SIN_PERSONA = "El código del reloj no corresponde a ninguna persona.";
+
+function escaparLike(texto: string): string {
+  return texto.replace(/[\\%_]/g, (c) => `\\${c}`);
 }

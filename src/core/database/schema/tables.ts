@@ -1316,8 +1316,29 @@ export const marcacionesBiometricas = pgTable(
     }),
     check(
       "ck_marcaciones_biometricas_estado",
-      sql`(estado)::text = ANY ((ARRAY['pendiente'::character varying, 'procesada'::character varying, 'rechazada'::character varying])::text[])`,
+      sql`(estado)::text = ANY ((ARRAY['pendiente'::character varying, 'procesada'::character varying, 'rechazada'::character varying, 'descartada'::character varying])::text[])`,
     ),
+  ],
+);
+
+// Usuarios que tiene cada reloj (foto que envía SGA-NET-BIOMETRICO; el programa solo lee, nunca escribe en el reloj).
+// Nunca se guardan claves ni huellas. Los que ya no vienen en la foto se marcan `en_reloj = false`, no se borran.
+export const usuariosBiometrico = pgTable(
+  "usuarios_biometrico",
+  {
+    relojSerie: varchar("reloj_serie", { length: 100 }).notNull(),
+    codigoUsuario: varchar("codigo_usuario", { length: 50 }).notNull(),
+    nombre: varchar({ length: 100 }).default("").notNull(),
+    /** 0 usuario, 3 administrador del reloj. */
+    privilegio: smallint().default(0).notNull(),
+    habilitado: boolean().default(true).notNull(),
+    vistoEn: timestamp("visto_en", { withTimezone: true, precision: 6, mode: "string" })
+      .default(sql`now()`)
+      .notNull(),
+    enReloj: boolean("en_reloj").default(true).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.relojSerie, table.codigoUsuario], name: "pk_usuarios_biometrico" }),
   ],
 );
 
