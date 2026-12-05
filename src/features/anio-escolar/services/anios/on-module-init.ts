@@ -227,18 +227,18 @@ export async function cerrar(
     throw new BadRequestException(MENSAJES.anioConBimestresAbiertos);
   }
 
-  const cerrado = await deps.aniosRepository.cambiarEstadoAnio(id, "cerrado", {
-    motivo: actual.motivoReapertura,
-    hasta: null,
-  });
-  const matriculasCulminadas = await deps.aniosRepository.culminarMatriculasDelAnio(id);
+  const {
+    anio: cerrado,
+    matriculasCulminadas,
+    autorizacionesRetiradas,
+  } = await deps.aniosRepository.cerrarAnioConCierreCompleto(id, actual.motivoReapertura, actorId);
   await deps.auditService.log({
     usuarioId: actorId,
     accion: "actualizar",
     tabla: "anios_academicos",
     registroId: id,
     valorAnterior: { estado: actual.estado },
-    valorNuevo: { estado: cerrado.estado, matriculasCulminadas },
+    valorNuevo: { estado: cerrado.estado, matriculasCulminadas, autorizacionesRetiradas },
     direccionIp: ip,
   });
   return cerrado;

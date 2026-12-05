@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "@/core/database";
 import {
   estudiantes,
@@ -25,7 +25,10 @@ export class PanelRepository implements IPanelRepository {
       .select({ total: sql<number>`count(*)::int` })
       .from(matriculas)
       .where(
-        and(eq(matriculas.anioAcademicoId, anioAcademicoId), eq(matriculas.estado, "matriculado")),
+        and(
+          eq(matriculas.anioAcademicoId, anioAcademicoId),
+          inArray(matriculas.estado, ["matriculado", "culminado"]),
+        ),
       );
     return resultado?.total ?? 0;
   }

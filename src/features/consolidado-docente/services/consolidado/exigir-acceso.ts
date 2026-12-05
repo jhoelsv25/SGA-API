@@ -68,6 +68,9 @@ export async function generarConsolidados(
   if (!periodo) {
     throw new NotFoundException("Bimestre no encontrado.");
   }
+  if (periodo.anioEstado === "cerrado") {
+    throw new BadRequestException(MENSAJES_CONSOLIDADO.ANIO_CERRADO);
+  }
 
   // Validar ventana de generación (última semana o cerrado) - CP-RF013-03
   const hoyIso = fechaEnColegio();
