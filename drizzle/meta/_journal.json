@@ -477,6 +477,13 @@
       "when": 1796904000000,
       "tag": "0064_marcas_rechazadas_biometrico",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796990400000,
+      "tag": "0065_usuarios_biometrico",
+      "breakpoints": true
     }
   ]
 }
