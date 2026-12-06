@@ -61,3 +61,17 @@ Se simuló con dos llamadas simultáneas al servicio en un solo proceso, no con 
 |---|---|---|---|---|---|---|---|
 | CP-RF022-31 | — | La salida queda fija (v6.0) | que el reloj entrega para un docente 07:59, 08:00, 09:49 y 18:10, y el rebote es de 5 minutos | el sistema las procesa en orden | la entrada es 07:59, la de 08:00 se rechaza como rebote, la salida es 09:49 y la de 18:10 se rechaza porque ya tiene entrada y salida. | Back + Front | Pasa (prueba unitaria) |
 | CP-RF022-32 | — | Conciliación de un día (v6.0) | que tengo la opción «Conciliación de marcas» | elijo una fecha | veo por persona su entrada y salida con la vía, sus marcas del reloj con estado y motivo y cuántas clases firmó y se señalan: marcas del reloj sin convertir, marcas del reloj o firmas de clase sin entrada, salida faltante de un día pasado y clases sin firma de quien registró asistencia y las marcas del reloj sin personal asociado aparecen aparte, junto con la última sincronización. | Back + Front | Pasa (Chrome, reloj simulado) |
+
+## Casos de la versión 9.0 (2026-12-06)
+
+| ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado (Entonces) | Capa | Resultado |
+|---|---|---|---|---|---|---|---|
+| CP-RF022-33 | HU6 | El programa envía los usuarios del reloj | que el reloj tiene 3 usuarios y el sistema ya conoce 2 de ellos y un tercero que ya no está | el programa envía la foto completa | se agrega 1, se actualizan 2, el que faltó queda «ya no está en el reloj» sin borrarse, y repetir el envío no agrega nada | Back | Pasa (prueba unitaria) |
+| CP-RF022-34 | HU6 | El reloj no se pudo leer | que el programa envía una lista vacía o solo con códigos vacíos | el sistema la recibe | no marca a nadie como ausente | Back | Pasa (prueba unitaria) |
+| CP-RF022-35 | HU6 | Datos del reloj con formato dudoso | que llegan códigos con espacios, repetidos o muy largos y nombres de más de 100 caracteres | el sistema los recibe | descarta los vacíos, recorta los largos y conserva el último de un código repetido | Back | Pasa (prueba unitaria) |
+| CP-RF022-36 | HU6 | El nombre del reloj no coincide | que el código de un usuario es de una persona con otro nombre | consulto los usuarios del reloj | el estado es «No coincide» con su puntaje; el orden de las palabras, las tildes y los signos no influyen | Back | Pasa (prueba unitaria) |
+| CP-RF022-37 | HU6 | Ver los usuarios del reloj | que el reloj ya envió sus usuarios | abro Biométrico → Usuarios del reloj | veo el resumen y la tabla con sus filtros y paginación | Back + Front | Pendiente (Chrome) |
+| CP-RF022-38 | HU6 | Asignar a una persona un código del reloj | que un usuario del reloj no tiene persona | elijo la persona y confirmo | el código queda como su código biométrico y la fila muestra a la persona | Back + Front | Pendiente (Chrome) |
+| CP-RF022-39 | HU6 | Elegir el código en el modal | que asigno el código a una persona | abro el modal del código | puedo elegir entre los usuarios del reloj sin persona | Front | Pendiente (Chrome) |
+| CP-RF022-40 | HU6 | Personal sin código biométrico | que hay docentes o administrativos vigentes sin código | consulto la lista | veo quiénes son | Back | Pendiente (con datos reales) |
+

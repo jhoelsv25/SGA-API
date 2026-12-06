@@ -4,12 +4,20 @@ import { EquiposAccesoModule } from "../equipos-acceso/equipos-acceso.module";
 import { BiometricoController } from "./biometrico.controller";
 import { BiometricoService } from "./biometrico.service";
 import { BiometricoApiKeyGuard } from "./guards/biometrico-api-key.guard";
-import { BiometricoRepository } from "./repositories";
+import { BiometricoRepository, UsuariosBiometricoRepository } from "./repositories";
+import { UsuariosRelojService } from "./usuarios-reloj.service";
 
 @Module({
   imports: [EquiposAccesoModule],
   controllers: [BiometricoController],
-  providers: [BiometricoService, BiometricoRepository, BiometricoApiKeyGuard, AuditService],
-  exports: [BiometricoService, BiometricoRepository, BiometricoApiKeyGuard],
+  providers: [
+    BiometricoService,
+    BiometricoRepository,
+    UsuariosBiometricoRepository,
+    UsuariosRelojService,
+    BiometricoApiKeyGuard,
+    AuditService,
+  ],
+  exports: [BiometricoService, BiometricoRepository, UsuariosRelojService, BiometricoApiKeyGuard],
 })
 export class BiometricoModule {}
