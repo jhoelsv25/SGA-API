@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { PermisosService } from "@/common/permisos/permisos.service";
 import { AuditService } from "@/common/services/audit.service";
 import {
   ERROR_MESSAGES,
@@ -331,6 +332,123 @@ describe("VariablesSistemaService (RF-004 HU4 v2.0)", () => {
         service.actualizarPesosNota({ ...pesos, examen: 50 }, "user-admin"),
       ).rejects.toThrow(ERROR_MESSAGES.PESOS_SUMA_100);
       expect(mockRepository.crearVersiones).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Validaciones estrictas de tipos y listas dependientes de tablas", () => {
+    it("rechaza decimales, notación científica y texto en una variable entera", async () => {
+      for (const invalido of ["10.5", "10.0", "1e2", "abc"]) {
+        await expect(
+          service.update(
+            "sesion.tolerancia_ingreso_min",
+            { valor: invalido, motivoCambio: "Prueba tipo entero" },
+            "user-admin",
+          ),
+        ).rejects.toThrow(new BadRequestException(ERROR_MESSAGES.NUMERO_ENTERO));
+      }
+    });
+
+    it("rechaza formatos no decimales como notación científica o comas en una variable decimal", async () => {
+      for (const invalido of ["25,5", "1e2", "Infinity", "abc"]) {
+        await expect(
+          service.update(
+            "nota.peso_examen",
+            { valor: invalido, motivoCambio: "Prueba tipo decimal" },
+            "user-admin",
+          ),
+        ).rejects.toThrow(new BadRequestException(ERROR_MESSAGES.NUMERO_DECIMAL));
+      }
+    });
+
+    it("normaliza y valida roles existentes en permisos y listas de roles", async () => {
+      const mockPermisos = {
+        nombresDeRoles: jest.fn().mockResolvedValue(["Administrador", "Soporte TI", "Director"]),
+        refrescar: jest.fn().mockResolvedValue(undefined),
+      } as unknown as PermisosService;
+      const serviceConPermisos = new VariablesSistemaService(
+        mockRepository as unknown as VariablesSistemaRepository,
+        mockAuditService as unknown as AuditService,
+        mockPermisos,
+      );
+
+      const varContingencia: VariableSistemaResponseDto = {
+        ...mockVariableTolerancia,
+        id: 50,
+        codigo: "sesion.roles_firma_contingencia",
+        modulo: "sesiones",
+        tipo: "lista",
+        valor: "Director",
+        valorMinimo: null,
+        valorMaximo: null,
+      };
+      mockRepository.findByCodigoVigente = jest.fn().mockResolvedValue(varContingencia);
+
+      await expect(
+        serviceConPermisos.update(
+          "sesion.roles_firma_contingencia",
+          { valor: "Director, Inventado", motivoCambio: "Prueba rol inválido" },
+          "user-admin",
+        ),
+      ).rejects.toThrow("No existe: Inventado.");
+
+      await serviceConPermisos.update(
+        "sesion.roles_firma_contingencia",
+        { valor: "Director, Soporte TI, Director", motivoCambio: "Normaliza y deduplica" },
+        "user-admin",
+      );
+      expect(mockRepository.crearNuevaVersion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          valor: "Director,Soporte TI",
+        }),
+      );
+
+      // Vacío permitido en sesion.roles_firma_contingencia para desactivar
+      await serviceConPermisos.update(
+        "sesion.roles_firma_contingencia",
+        { valor: "   ", motivoCambio: "Desactivar contingencia" },
+        "user-admin",
+      );
+      expect(mockRepository.crearNuevaVersion).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          valor: "",
+        }),
+      );
+    });
+
+    it("valida códigos existentes del catálogo en sesion.justificacion_motivos_con_documento", async () => {
+      const varMotivos: VariableSistemaResponseDto = {
+        ...mockVariableTolerancia,
+        id: 51,
+        codigo: "sesion.justificacion_motivos_con_documento",
+        modulo: "sesiones",
+        tipo: "lista",
+        valor: "descanso_medico",
+        valorMinimo: null,
+        valorMaximo: null,
+      };
+      mockRepository.findByCodigoVigente = jest.fn().mockResolvedValue(varMotivos);
+      mockRepository.findCodigosCatalogo = jest
+        .fn()
+        .mockResolvedValue(["descanso_medico", "licencia", "comision_de_servicio"]);
+
+      await expect(
+        service.update(
+          "sesion.justificacion_motivos_con_documento",
+          { valor: "descanso_medico,inexistente", motivoCambio: "Motivo inválido" },
+          "user-admin",
+        ),
+      ).rejects.toThrow("No existe: inexistente.");
+
+      await service.update(
+        "sesion.justificacion_motivos_con_documento",
+        { valor: "descanso_medico, licencia", motivoCambio: "Motivos válidos" },
+        "user-admin",
+      );
+      expect(mockRepository.crearNuevaVersion).toHaveBeenCalledWith(
+        expect.objectContaining({
+          valor: "descanso_medico,licencia",
+        }),
+      );
     });
   });
 });

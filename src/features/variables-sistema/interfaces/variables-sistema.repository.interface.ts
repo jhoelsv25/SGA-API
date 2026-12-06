@@ -5,6 +5,7 @@ export interface IVariablesSistemaRepository {
   findByCodigoVigente(codigo: string): Promise<VariableSistemaResponseDto | null>;
   findHistorialByCodigo(codigo: string): Promise<VariableSistemaResponseDto[]>;
   findPesosNotaVigentes(): Promise<VariableSistemaResponseDto[]>;
+  findCodigosCatalogo(lista: string): Promise<string[]>;
   crearNuevaVersion(params: {
     variableActualId: number;
     codigo: string;

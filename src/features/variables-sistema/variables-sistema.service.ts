@@ -2,7 +2,14 @@ import { BadRequestException, Injectable, NotFoundException, Optional } from "@n
 import { PREFIJO_PERMISO, separarRoles } from "../../common/permisos/permisos.registro";
 import { PermisosService } from "../../common/permisos/permisos.service";
 import { AuditService } from "../../common/services/audit.service";
-import { ERROR_MESSAGES, PREFIJO_PESO_NOTA, TIPOS_PESO_NOTA } from "./constants";
+import {
+  ERROR_MESSAGES,
+  PREFIJO_PESO_NOTA,
+  TIPOS_PESO_NOTA,
+  VARIABLE_MOTIVOS_DOCUMENTO,
+  VARIABLES_ROL_LISTA,
+  VARIABLES_VACIO_PERMITIDO,
+} from "./constants";
 import { PesosNotaDto, UpdateVariableDto, VariableSistemaResponseDto } from "./dto";
 import { VariablesSistemaRepository } from "./repositories";
 
@@ -74,24 +81,39 @@ export class VariablesSistemaService {
       throw new BadRequestException(ERROR_MESSAGES.MOTIVO_REQUERIDO);
     }
 
-    const valorRaw = dto.valor?.trim();
-    if (valorRaw === undefined || valorRaw === null || valorRaw === "") {
+    if (dto.valor === undefined || dto.valor === null) {
       throw new BadRequestException("El valor es obligatorio.");
     }
 
-    // Validar tipo de dato
-    this.validarTipo(current.tipo, valorRaw);
-    if (codigo.startsWith(PREFIJO_PERMISO)) await this.validarRoles(valorRaw);
-
-    // Validar rangos numéricos si aplican
-    if (current.tipo === "entero" || current.tipo === "decimal") {
-      const numValor = Number(valorRaw);
-      this.validarRango(current.valorMinimo, current.valorMaximo, numValor);
+    const valorRaw = dto.valor.trim();
+    if (valorRaw === "" && !VARIABLES_VACIO_PERMITIDO.has(codigo)) {
+      throw new BadRequestException("El valor es obligatorio.");
     }
 
-    // Validar regla especial de pesos de notas (CP-RF004-30)
-    if (codigo.startsWith("nota.peso_")) {
-      await this.validarPesosNota(codigo, Number(valorRaw));
+    let valorFinal = valorRaw;
+    if (valorRaw !== "") {
+      // Validar tipo de dato
+      this.validarTipo(current.tipo, valorRaw);
+      if (codigo.startsWith(PREFIJO_PERMISO) || VARIABLES_ROL_LISTA.has(codigo)) {
+        await this.validarRoles(valorRaw);
+      } else if (codigo === VARIABLE_MOTIVOS_DOCUMENTO) {
+        await this.validarCatalogo("motivo_justificacion", valorRaw);
+      }
+
+      if (current.tipo === "lista") {
+        valorFinal = Array.from(new Set(separarRoles(valorRaw))).join(",");
+      }
+
+      // Validar rangos numéricos si aplican
+      if (current.tipo === "entero" || current.tipo === "decimal") {
+        const numValor = Number(valorRaw);
+        this.validarRango(current.valorMinimo, current.valorMaximo, numValor);
+      }
+
+      // Validar regla especial de pesos de notas (CP-RF004-30)
+      if (codigo.startsWith("nota.peso_")) {
+        await this.validarPesosNota(codigo, Number(valorRaw));
+      }
     }
 
     // Versionar e insertar registro nuevo
@@ -101,7 +123,7 @@ export class VariablesSistemaService {
       descripcion: current.descripcion,
       modulo: current.modulo,
       tipo: current.tipo,
-      valor: valorRaw,
+      valor: valorFinal,
       unidad: current.unidad,
       valorMinimo: current.valorMinimo,
       valorMaximo: current.valorMaximo,
@@ -190,13 +212,32 @@ export class VariablesSistemaService {
     return creadas;
   }
 
-  /** Un permiso solo admite nombres de roles que existen, tal como están escritos. */
+  /** Un permiso o regla de roles solo admite nombres de roles que existen, tal como están escritos. */
   private async validarRoles(valor: string): Promise<void> {
-    const existentes = (await this.permisos?.nombresDeRoles()) ?? [];
-    const desconocidos = separarRoles(valor).filter((rol) => !existentes.includes(rol));
-    if (separarRoles(valor).length === 0 || desconocidos.length > 0) {
+    if (!this.permisos) return;
+    const existentes = await this.permisos.nombresDeRoles();
+    const rolesElegidos = separarRoles(valor);
+    const desconocidos = rolesElegidos.filter((rol) => !existentes.includes(rol));
+    if (rolesElegidos.length === 0 || desconocidos.length > 0) {
       throw new BadRequestException(
         `Escriba nombres de roles existentes separados por comas. No existe: ${desconocidos.join(", ")}.`,
+      );
+    }
+  }
+
+  /** Valida que los códigos de una variable de catálogo existan en `valores_catalogo`. */
+  private async validarCatalogo(lista: string, valor: string): Promise<void> {
+    const codigos = separarRoles(valor);
+    if (codigos.length === 0) {
+      throw new BadRequestException("Seleccione al menos un valor del catálogo.");
+    }
+    if (typeof this.repository.findCodigosCatalogo !== "function") return;
+    const existentes = await this.repository.findCodigosCatalogo(lista);
+    if (existentes.length === 0) return;
+    const desconocidos = codigos.filter((c) => !existentes.includes(c));
+    if (desconocidos.length > 0) {
+      throw new BadRequestException(
+        `Seleccione valores válidos del catálogo. No existe: ${desconocidos.join(", ")}.`,
       );
     }
   }
@@ -208,13 +249,34 @@ export class VariablesSistemaService {
         throw new BadRequestException(ERROR_MESSAGES.NUMERO_ENTERO);
       }
     } else if (tipo === "decimal") {
-      if (isNaN(Number(valor)) || isNaN(parseFloat(valor))) {
+      if (!/^-?\d+(\.\d+)?$/.test(valor) || !Number.isFinite(Number(valor))) {
         throw new BadRequestException(ERROR_MESSAGES.NUMERO_DECIMAL);
       }
     } else if (tipo === "booleano") {
       const normalizado = valor.toLowerCase();
       if (!["true", "false", "1", "0"].includes(normalizado)) {
         throw new BadRequestException(ERROR_MESSAGES.BOOLEANO_INVALIDO);
+      }
+    } else if (tipo === "fecha") {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        throw new BadRequestException(ERROR_MESSAGES.FECHA_INVALIDA);
+      }
+      const [anio, mes, dia] = valor.split("-").map(Number);
+      const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+      if (
+        fecha.getUTCFullYear() !== anio ||
+        fecha.getUTCMonth() !== mes - 1 ||
+        fecha.getUTCDate() !== dia
+      ) {
+        throw new BadRequestException(ERROR_MESSAGES.FECHA_INVALIDA);
+      }
+    } else if (tipo === "hora") {
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(valor)) {
+        throw new BadRequestException(ERROR_MESSAGES.HORA_INVALIDA);
+      }
+    } else if (tipo === "lista") {
+      if (valor.split(",").some((item) => item.trim() === "")) {
+        throw new BadRequestException(ERROR_MESSAGES.LISTA_ELEMENTO_VACIO);
       }
     }
   }
