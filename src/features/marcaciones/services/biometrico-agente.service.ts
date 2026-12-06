@@ -9,9 +9,12 @@ import type {
   SincronizacionRelojResponseDto,
   SincronizarBiometricoDto,
   SincronizarBiometricoResponseDto,
+  SincronizarUsuariosRelojDto,
+  SincronizarUsuariosRelojResponseDto,
   SolicitarEquipoAgenteDto,
 } from "../../biometrico/dto";
 import { BiometricoRepository } from "../../biometrico/repositories";
+import { UsuariosRelojService } from "../../biometrico/usuarios-reloj.service";
 import { MarcacionesBiometricasRepository } from "../repositories";
 import { MarcacionesBiometricasService } from "./marcaciones-biometricas.service";
 
@@ -34,6 +37,7 @@ export class BiometricoAgenteService {
     private readonly procesadorService: MarcacionesBiometricasService,
     private readonly equiposRepository: EquiposAccesoRepository,
     private readonly auditService: AuditService,
+    private readonly usuariosReloj: UsuariosRelojService,
   ) {}
 
   private async cuentaVigente(cuenta: string): Promise<string> {
@@ -91,6 +95,16 @@ export class BiometricoAgenteService {
 
   listarSincronizaciones(): Promise<SincronizacionRelojResponseDto[]> {
     return this.biometricoService.listarSincronizaciones();
+  }
+
+  async sincronizarUsuarios(
+    dto: SincronizarUsuariosRelojDto,
+  ): Promise<SincronizarUsuariosRelojResponseDto> {
+    const resultado = await this.usuariosReloj.recibirFoto(dto);
+    this.logger.log(
+      `Usuarios del reloj ${dto.relojSerie.trim()}: ${resultado.recibidos} recibidos, ${resultado.nuevos} nuevos, ${resultado.actualizados} actualizados, ${resultado.yaNoEstan} ya no están.`,
+    );
+    return resultado;
   }
 
   async sincronizar(dto: SincronizarBiometricoDto): Promise<SincronizarBiometricoResponseDto> {

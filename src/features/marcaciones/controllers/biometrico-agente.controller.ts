@@ -8,6 +8,8 @@ import {
   SincronizacionRelojResponseDto,
   SincronizarBiometricoDto,
   SincronizarBiometricoResponseDto,
+  SincronizarUsuariosRelojDto,
+  SincronizarUsuariosRelojResponseDto,
   SolicitarEquipoAgenteDto,
 } from "../../biometrico/dto";
 import {
@@ -54,6 +56,19 @@ export class BiometricoAgenteController {
   @ApiResponse({ status: 200, type: SincronizarBiometricoResponseDto })
   sincronizar(@Body() dto: SincronizarBiometricoDto): Promise<SincronizarBiometricoResponseDto> {
     return this.service.sincronizar(dto);
+  }
+
+  @Post("usuarios")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Recibir la foto completa de los usuarios del reloj (solo lectura; sin claves ni huellas)",
+  })
+  @ApiResponse({ status: 200, type: SincronizarUsuariosRelojResponseDto })
+  sincronizarUsuarios(
+    @Body() dto: SincronizarUsuariosRelojDto,
+  ): Promise<SincronizarUsuariosRelojResponseDto> {
+    return this.service.sincronizarUsuarios(dto);
   }
 
   @Post("equipo/solicitar")

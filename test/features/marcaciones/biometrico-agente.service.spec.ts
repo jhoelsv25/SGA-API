@@ -1,3 +1,4 @@
+import { UsuariosRelojService } from "@/features/biometrico/usuarios-reloj.service";
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { AuditService } from "@/common/services/audit.service";
 import { EquiposAccesoRepository } from "@/features/equipos-acceso/repositories/equipos-acceso.repository";
@@ -45,6 +46,7 @@ describe("BiometricoAgenteService", () => {
       procesadorService,
       equiposRepository,
       auditService,
+      {} as UsuariosRelojService,
     );
   });
 
@@ -136,6 +138,7 @@ describe("BiometricoAgenteService — aprobación del equipo", () => {
       {} as MarcacionesBiometricasService,
       repo as unknown as EquiposAccesoRepository,
       auditoria as unknown as AuditService,
+      {} as UsuariosRelojService,
     );
   });
 
@@ -235,6 +238,7 @@ describe("Idempotencia de los lotes de /sincronizar", () => {
       } as unknown as MarcacionesBiometricasService,
       {} as EquiposAccesoRepository,
       {} as AuditService,
+      {} as UsuariosRelojService,
     );
     const lote = {
       relojSerie: "ZK-1",
