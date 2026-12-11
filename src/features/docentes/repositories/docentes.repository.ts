@@ -11,6 +11,7 @@ import type { IDocentesRepository, RegistrarDocenteTransactionData } from "../in
 import type { DocentesRepositoryDeps, DocentesRepositoryCalls } from "./docentes/deps";
 import * as parte1 from "./docentes/find-by-id";
 import * as parte2 from "./docentes/cesar";
+import * as parteDetalle from "./docentes/detalle";
 
 @Injectable()
 export class DocentesRepository implements IDocentesRepository {
@@ -34,6 +35,10 @@ export class DocentesRepository implements IDocentesRepository {
     ejecutor: Pick<Database, "execute"> = this.db,
   ): Promise<DocenteResponseDto | null> {
     return parte1.findById(id, ejecutor);
+  }
+
+  async obtenerDetalle(docente: DocenteResponseDto) {
+    return parteDetalle.obtenerDetalle(this.dependencias(), docente);
   }
 
   async findByCodigo(codigo: string): Promise<DocenteResponseDto | null> {

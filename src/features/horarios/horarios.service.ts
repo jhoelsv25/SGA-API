@@ -1,9 +1,10 @@
-import { Injectable, Optional } from "@nestjs/common";
+import { Injectable, NotFoundException, Optional } from "@nestjs/common";
 import { AnioLectivoCls } from "../../common/anio-lectivo";
 import { AuditService } from "../../common/services/audit.service";
 import { CacheService } from "../../core/cache/cache.service";
 import { IaService } from "../../core/ia/ia.service";
 import { AniosAcademicosService } from "../anio-escolar/anios.service";
+import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { DocentesRepository } from "../docentes";
 import { SeccionesRepository } from "../secciones";
 import { VariablesSistemaRepository } from "../variables-sistema/repositories";
@@ -13,10 +14,12 @@ import type {
   CopiarHorarioResponseDto,
   CreateBloqueHorarioDto,
   CrearBloquesLoteDto,
+  CrearObservacionHorarioDto,
   GrillaPropuestaResponseDto,
   HorarioEstudianteResponseDto,
   ListarPorSeccionResponseDto,
   MiHorarioResponseDto,
+  ObservacionHorarioResponseDto,
   ProponerHorarioIaDto,
   PropuestaHorarioIaResponseDto,
   UpdateBloqueHorarioDto,
@@ -42,6 +45,8 @@ export class HorariosService {
   private readonly pdfService: HorariosPdfService;
   private readonly planificacionService: HorariosPlanificacionService;
   private readonly bloquesService: HorariosBloquesService;
+  private readonly horariosRepo: HorariosRepository;
+  private readonly auditService: AuditService;
 
   constructor(
     horariosRepo: HorariosRepository,
@@ -58,6 +63,8 @@ export class HorariosService {
     @Optional() planificacionService?: HorariosPlanificacionService,
     @Optional() bloquesService?: HorariosBloquesService,
   ) {
+    this.horariosRepo = horariosRepo;
+    this.auditService = auditService;
     this.consultaService =
       consultaService ??
       new HorariosConsultaService(horariosRepo, aniosService, anioLectivoCls, cacheService);
@@ -187,5 +194,39 @@ export class HorariosService {
     usuario: UsuarioConsultaEstudiante,
   ): Promise<HorarioEstudianteResponseDto> {
     return this.consultaService.horarioDeEstudiante(estudianteId, usuario);
+  }
+
+  async listarObservaciones(seccionId: string): Promise<ObservacionHorarioResponseDto[]> {
+    return this.horariosRepo.listarObservaciones(seccionId);
+  }
+
+  async crearObservacion(
+    seccionId: string,
+    dto: CrearObservacionHorarioDto,
+    usuario: AuthenticatedUser,
+    ip?: string,
+  ): Promise<ObservacionHorarioResponseDto> {
+    const info = await this.horariosRepo.infoSeccion(seccionId);
+    if (!info) {
+      throw new NotFoundException("La sección no existe.");
+    }
+    const contenido = dto.contenido.trim();
+    const tipo = dto.tipo ?? "observacion";
+    const creada = await this.horariosRepo.crearObservacion({
+      seccionId,
+      usuarioId: usuario.id,
+      rolAutor: usuario.role ?? null,
+      tipo,
+      contenido,
+    });
+    await this.auditService.log({
+      usuarioId: usuario.id,
+      accion: "crear",
+      tabla: "horarios_observaciones",
+      registroId: creada.id,
+      valorNuevo: { seccionId, tipo, contenido },
+      direccionIp: ip,
+    });
+    return creada;
   }
 }

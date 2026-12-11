@@ -20,8 +20,10 @@ import {
   CRON_CERRAR_SESIONES,
   CRON_EVALUAR_ALERTAS,
   CRON_GENERAR_SESIONES,
+  CRONS_CERRAR_SESIONES_VENCIDAS,
   JOB_AVISAR_JUSTIFICACIONES_VENCIDAS,
   JOB_CERRAR_SESIONES,
+  JOB_CERRAR_SESIONES_VENCIDAS,
   JOB_EVALUAR_ALERTAS,
   JOB_GENERAR_SESIONES,
 } from "./constants";
@@ -106,6 +108,13 @@ export class SesionesClaseService implements OnModuleInit {
         { pattern: CRON_EVALUAR_ALERTAS, tz: "America/Lima" },
         { name: JOB_EVALUAR_ALERTAS, data: {} },
       );
+      for (const { id, pattern } of CRONS_CERRAR_SESIONES_VENCIDAS) {
+        await this.cola.upsertJobScheduler(
+          id,
+          { pattern, tz: "America/Lima" },
+          { name: JOB_CERRAR_SESIONES_VENCIDAS, data: {} },
+        );
+      }
       await this.cola.upsertJobScheduler(
         JOB_CERRAR_SESIONES,
         { pattern: CRON_CERRAR_SESIONES, tz: "America/Lima" },
@@ -122,6 +131,10 @@ export class SesionesClaseService implements OnModuleInit {
 
   cerrarDelDia(...args: Parameters<SesionesCicloService["cerrarDelDia"]>) {
     return this.subs.cicloSvc.cerrarDelDia(...args);
+  }
+
+  cerrarVencidas(...args: Parameters<SesionesCicloService["cerrarVencidas"]>) {
+    return this.subs.cicloSvc.cerrarVencidas(...args);
   }
 
   sesionesEnKiosko(...args: Parameters<SesionesFirmasService["sesionesEnKiosko"]>) {

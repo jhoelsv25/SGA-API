@@ -116,6 +116,7 @@ export class AulaTareasRepository {
         sesionClaseId: datos.sesionClaseId ?? null,
         titulo: datos.titulo,
         instrucciones: datos.instrucciones ?? null,
+        adjuntos: datos.adjuntos ?? [],
         tipo: datos.tipo,
         fechaLimite: isoDeInstanteUtc(datos.fechaLimite),
         permiteEntregaTardia: datos.permiteEntregaTardia ?? false,
@@ -136,6 +137,7 @@ export class AulaTareasRepository {
     const updates: Record<string, unknown> = { actualizadoEn: sql`CURRENT_TIMESTAMP` };
     if (datos.titulo !== undefined) updates.titulo = datos.titulo;
     if (datos.instrucciones !== undefined) updates.instrucciones = datos.instrucciones;
+    if (datos.adjuntos !== undefined) updates.adjuntos = datos.adjuntos;
     if (datos.tipo !== undefined) updates.tipo = datos.tipo;
     if (datos.fechaLimite !== undefined) {
       updates.fechaLimite = isoDeInstanteUtc(datos.fechaLimite);

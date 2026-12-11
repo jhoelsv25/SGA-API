@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   aniosAcademicos,
@@ -11,11 +11,17 @@ import {
   estudiantes,
   grados,
   horarios,
+  horariosObservaciones,
   matriculas,
   personas,
   secciones,
+  usuarios,
 } from "../../../core/database/schema";
-import type { BloqueDocenteResponseDto } from "../dto";
+import type {
+  BloqueDocenteResponseDto,
+  ObservacionHorarioResponseDto,
+  TipoObservacionHorario,
+} from "../dto";
 import type {
   DocenteSimpleResultado,
   HorarioSeccionSqlResult,
@@ -224,5 +230,99 @@ export class HorariosConsultaRepository {
       ...sec,
       bloques: bloquesPorSeccion.get(sec.seccionId) ?? [],
     }));
+  }
+
+  async listarObservaciones(seccionId: string): Promise<ObservacionHorarioResponseDto[]> {
+    const filas = await this.db
+      .select({
+        id: horariosObservaciones.id,
+        seccionId: horariosObservaciones.seccionId,
+        tipo: horariosObservaciones.tipo,
+        contenido: horariosObservaciones.contenido,
+        autorId: horariosObservaciones.usuarioId,
+        autorRol: horariosObservaciones.rolAutor,
+        creadoEn: horariosObservaciones.creadoEn,
+        username: usuarios.nombreUsuario,
+        apellidoPaterno: personas.apellidoPaterno,
+        apellidoMaterno: personas.apellidoMaterno,
+        nombres: personas.nombres,
+      })
+      .from(horariosObservaciones)
+      .innerJoin(usuarios, eq(horariosObservaciones.usuarioId, usuarios.id))
+      .leftJoin(personas, eq(usuarios.personaId, personas.id))
+      .where(eq(horariosObservaciones.seccionId, seccionId))
+      .orderBy(desc(horariosObservaciones.creadoEn));
+
+    return filas.map((f) => {
+      const nombreCompleto = [f.apellidoPaterno, f.apellidoMaterno, f.nombres]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      return {
+        id: f.id,
+        seccionId: f.seccionId,
+        tipo: f.tipo as TipoObservacionHorario,
+        contenido: f.contenido,
+        autorId: f.autorId,
+        autorNombre: nombreCompleto || f.username,
+        autorRol: f.autorRol ?? null,
+        creadoEn: f.creadoEn,
+      };
+    });
+  }
+
+  async crearObservacion(datos: {
+    seccionId: string;
+    usuarioId: string;
+    rolAutor: string | null;
+    tipo: TipoObservacionHorario;
+    contenido: string;
+  }): Promise<ObservacionHorarioResponseDto> {
+    const [creada] = await this.db
+      .insert(horariosObservaciones)
+      .values({
+        seccionId: datos.seccionId,
+        usuarioId: datos.usuarioId,
+        rolAutor: datos.rolAutor,
+        tipo: datos.tipo,
+        contenido: datos.contenido,
+      })
+      .returning({
+        id: horariosObservaciones.id,
+        seccionId: horariosObservaciones.seccionId,
+        tipo: horariosObservaciones.tipo,
+        contenido: horariosObservaciones.contenido,
+        autorId: horariosObservaciones.usuarioId,
+        autorRol: horariosObservaciones.rolAutor,
+        creadoEn: horariosObservaciones.creadoEn,
+      });
+
+    const [autor] = await this.db
+      .select({
+        username: usuarios.nombreUsuario,
+        apellidoPaterno: personas.apellidoPaterno,
+        apellidoMaterno: personas.apellidoMaterno,
+        nombres: personas.nombres,
+      })
+      .from(usuarios)
+      .leftJoin(personas, eq(usuarios.personaId, personas.id))
+      .where(eq(usuarios.id, datos.usuarioId))
+      .limit(1);
+
+    const nombreCompleto = [autor?.apellidoPaterno, autor?.apellidoMaterno, autor?.nombres]
+      .filter(Boolean)
+      .join(" ")
+      .trim();
+
+    return {
+      id: creada.id,
+      seccionId: creada.seccionId,
+      tipo: creada.tipo as TipoObservacionHorario,
+      contenido: creada.contenido,
+      autorId: creada.autorId,
+      autorNombre: nombreCompleto || autor?.username || "Usuario",
+      autorRol: creada.autorRol ?? null,
+      creadoEn: creada.creadoEn,
+    };
   }
 }

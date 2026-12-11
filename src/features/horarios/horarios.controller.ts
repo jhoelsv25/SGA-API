@@ -34,10 +34,12 @@ import {
   CopiarHorarioResponseDto,
   CreateBloqueHorarioDto,
   CrearBloquesLoteDto,
+  CrearObservacionHorarioDto,
   GrillaPropuestaResponseDto,
   HorarioEstudianteResponseDto,
   ListarPorSeccionResponseDto,
   MiHorarioResponseDto,
+  ObservacionHorarioResponseDto,
   ProponerHorarioIaDto,
   PropuestaHorarioIaResponseDto,
   UpdateBloqueHorarioDto,
@@ -333,5 +335,40 @@ export class HorariosController {
       "Content-Length": buffer.length,
     });
     return new StreamableFile(buffer);
+  }
+
+  @Get("seccion/:seccionId/observaciones")
+  @MenuAccess(MENU_HORARIOS)
+  @ApiOperation({ summary: "Listar histórico de notas y observaciones del horario de una sección" })
+  @ApiParam({ name: "seccionId", description: "UUID de la sección escolar" })
+  @ApiResponse({
+    status: 200,
+    description: "Histórico de observaciones del horario",
+    type: [ObservacionHorarioResponseDto],
+  })
+  async listarObservaciones(
+    @Param("seccionId", ParseUUIDPipe) seccionId: string,
+  ): Promise<ObservacionHorarioResponseDto[]> {
+    return this.service.listarObservaciones(seccionId);
+  }
+
+  @Post("seccion/:seccionId/observaciones")
+  @MenuAccess(MENU_HORARIOS)
+  @ApiOperation({
+    summary: "Agregar una nota u observación al histórico del horario de una sección",
+  })
+  @ApiParam({ name: "seccionId", description: "UUID de la sección escolar" })
+  @ApiResponse({
+    status: 201,
+    description: "Observación registrada en el histórico",
+    type: ObservacionHorarioResponseDto,
+  })
+  async crearObservacion(
+    @Param("seccionId", ParseUUIDPipe) seccionId: string,
+    @Body() dto: CrearObservacionHorarioDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<ObservacionHorarioResponseDto> {
+    return this.service.crearObservacion(seccionId, dto, usuario, clientInfo.ip);
   }
 }

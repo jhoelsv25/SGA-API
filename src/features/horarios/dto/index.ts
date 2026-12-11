@@ -11,3 +11,4 @@ export * from "./bloque-docente-response.dto";
 export * from "./mi-horario-response.dto";
 export * from "./horario-estudiante-response.dto";
 export * from "./proponer-horario-ia.dto";
+export * from "./observacion-horario.dto";

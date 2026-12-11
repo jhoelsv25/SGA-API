@@ -470,6 +470,27 @@
       "when": 1796817600000,
       "tag": "0063_equipos_acceso_plataforma_agente",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796990400000,
+      "tag": "0064_horarios_observaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797005400000,
+      "tag": "0065_tareas_adjuntos",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797006600000,
+      "tag": "0066_fn_obtener_detalle_docente",
+      "breakpoints": true
     }
   ]
 }

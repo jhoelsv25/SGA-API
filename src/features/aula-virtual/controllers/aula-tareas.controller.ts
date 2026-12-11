@@ -106,6 +106,19 @@ export class AulaTareasController {
     });
   }
 
+  @Post("cursos/:cursoSeccionId/tareas/adjuntos")
+  @UseInterceptors(FileInterceptor("archivo", OPCIONES_SUBIDA))
+  @ApiConsumes("multipart/form-data")
+  @ApiOperation({ summary: "Subir archivo adjunto de instrucciones para una tarea (docente)" })
+  @ApiParam({ name: "cursoSeccionId", description: "UUID del curso de la sección" })
+  async subirAdjuntoTarea(
+    @Param("cursoSeccionId", ParseUUIDPipe) cursoSeccionId: string,
+    @UploadedFile() archivo: Express.Multer.File | undefined,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ) {
+    return this.tareasSvc.subirAdjuntoTarea(usuario, cursoSeccionId, archivo);
+  }
+
   @BimestreAbierto(
     { entidad: "periodo", body: "periodoId" },
     { entidad: "unidad", body: "unidadId" },

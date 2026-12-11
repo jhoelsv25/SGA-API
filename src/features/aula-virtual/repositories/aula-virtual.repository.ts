@@ -112,6 +112,10 @@ export class AulaVirtualRepository implements IAulaVirtualRepository {
     return this.accesoRepo.cursosDelApoderado(apoderadoPersonaId, anioAcademicoId);
   }
 
+  horariosHoyPorCursos(cursoSeccionIds: string[], diaSemana: number) {
+    return this.accesoRepo.horariosHoyPorCursos(cursoSeccionIds, diaSemana);
+  }
+
   apoderadoTieneHijoEnSeccion(apoderadoPersonaId: string, seccionId: string): Promise<boolean> {
     return this.accesoRepo.apoderadoTieneHijoEnSeccion(apoderadoPersonaId, seccionId);
   }

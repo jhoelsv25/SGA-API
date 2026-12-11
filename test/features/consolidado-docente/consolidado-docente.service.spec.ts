@@ -27,10 +27,10 @@ const PERIODO_CERRABLE = {
 const PERIODO_FUTURO = {
   id: "per-2",
   nombre: "Bimestre II",
-  fechaInicio: "2026-10-01",
-  fechaFin: "2026-12-15",
+  fechaInicio: "2099-10-01",
+  fechaFin: "2099-12-15",
   estado: "en_curso",
-  anioAcademicoId: "anio-2026",
+  anioAcademicoId: "anio-2099",
 };
 
 const consolidadoMock = (

@@ -84,6 +84,31 @@ export class SesionesFirmasRepository {
     });
   }
 
+  /** Marca como `no_cumplida` las sesiones `pendiente` cuyo bloque ya terminó hasta `fecha` y `hora`. */
+  async cerrarVencidas(fecha: string, hora: string): Promise<ResultadoCierre> {
+    const noCumplidas = await this.db
+      .update(sesionesClase)
+      .set({
+        estado: "no_cumplida",
+        // Sin firma de ingreso se pierde toda la sesión (RF-011 V8).
+        minutosPerdidos: duracionPlanificadaSql,
+        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+      })
+      .where(
+        and(
+          eq(sesionesClase.estado, "pendiente"),
+          sql`(${sesionesClase.fecha} < ${fecha} OR (${sesionesClase.fecha} = ${fecha} AND ${sesionesClase.horaFinPlan} <= ${hora}::time))`,
+        ),
+      )
+      .returning({ id: sesionesClase.id, docenteId: sesionesClase.docenteId });
+
+    const docentesAfectados = Array.from(
+      new Set(noCumplidas.map((s) => s.docenteId).filter((id): id is string => Boolean(id))),
+    );
+
+    return { noCumplidas: noCumplidas.length, parciales: 0, docentesAfectados };
+  }
+
   async firmarIngreso(id: string, docenteId: string, datos: DatosFirmaIngreso): Promise<boolean> {
     const filas = await this.db
       .update(sesionesClase)

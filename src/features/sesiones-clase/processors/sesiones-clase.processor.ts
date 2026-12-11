@@ -6,6 +6,7 @@ import { fechaEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import {
   JOB_AVISAR_JUSTIFICACIONES_VENCIDAS,
   JOB_CERRAR_SESIONES,
+  JOB_CERRAR_SESIONES_VENCIDAS,
   JOB_EVALUAR_ALERTAS,
   JOB_GENERAR_SESIONES,
 } from "../constants";
@@ -29,6 +30,11 @@ export class SesionesClaseProcessor extends WorkerHost {
         this.logger.log(`Justificaciones vencidas avisadas: ${avisadas}`);
       } else if (job.name === JOB_EVALUAR_ALERTAS) {
         await this.service.evaluarAlertas();
+      } else if (job.name === JOB_CERRAR_SESIONES_VENCIDAS) {
+        const cerradas = await this.service.cerrarVencidas();
+        if (cerradas > 0) {
+          this.logger.log(`Sesiones vencidas marcadas como no cumplidas: ${cerradas}`);
+        }
       } else if (job.name === JOB_CERRAR_SESIONES) {
         // La fecha es la programada: si el trabajo corre atrasado, no cierra el día en curso.
         await this.service.cerrarDelDia(fechaEnColegio(job.opts.prevMillis));

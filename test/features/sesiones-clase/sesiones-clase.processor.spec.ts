@@ -1,5 +1,8 @@
 import type { Job } from "bullmq";
-import { JOB_CERRAR_SESIONES } from "@/features/sesiones-clase/constants";
+import {
+  JOB_CERRAR_SESIONES,
+  JOB_CERRAR_SESIONES_VENCIDAS,
+} from "@/features/sesiones-clase/constants";
 import { SesionesClaseProcessor } from "@/features/sesiones-clase/processors";
 import type { SesionesClaseService } from "@/features/sesiones-clase/sesiones-clase.service";
 
@@ -20,5 +23,19 @@ describe("SesionesClaseProcessor: cierre del día", () => {
     } as unknown as Job);
 
     expect(cerrarDelDia).toHaveBeenCalledWith("2026-11-24");
+  });
+
+  it("ejecuta el cierre periódico de sesiones vencidas cada 45 minutos", async () => {
+    const cerrarVencidas = jest.fn().mockResolvedValue(2);
+    const processor = new SesionesClaseProcessor({
+      cerrarVencidas,
+    } as unknown as SesionesClaseService);
+
+    await processor.process({
+      name: JOB_CERRAR_SESIONES_VENCIDAS,
+      opts: {},
+    } as unknown as Job);
+
+    expect(cerrarVencidas).toHaveBeenCalledTimes(1);
   });
 });

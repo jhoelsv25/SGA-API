@@ -67,6 +67,17 @@ export class SesionesLecturaRepository {
     return rows.map((r) => r.usuarioId);
   }
 
+  async mapaUsuariosDeDocentes(docenteIds: string[]): Promise<Map<string, string>> {
+    if (docenteIds.length === 0) return new Map();
+    const rows = await this.db
+      .select({ docenteId: docentes.id, usuarioId: usuarios.id })
+      .from(docentes)
+      .innerJoin(personas, eq(personas.id, docentes.personaId))
+      .innerJoin(usuarios, eq(usuarios.personaId, personas.id))
+      .where(and(inArray(docentes.id, docenteIds), eq(usuarios.estado, "activo")));
+    return new Map(rows.map((r) => [r.docenteId, r.usuarioId]));
+  }
+
   async findById(id: string): Promise<SesionResponseDto | null> {
     const [fila] = await consultaBaseSesiones(this.db).where(eq(sesionesClase.id, id)).limit(1);
     return fila ? mapearSesionDto(fila) : null;

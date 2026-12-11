@@ -78,8 +78,8 @@ export const VARIABLES_ALERTA = {
 export const ROLES_ALERTA_SESION = ["Subdirector", "Director"] as const;
 
 export const JOB_EVALUAR_ALERTAS = "evaluar-alertas-de-sesiones";
-/** Cada 5 minutos, de lunes a viernes en horario escolar (hora de Lima). */
-export const CRON_EVALUAR_ALERTAS = "*/5 6-18 * * 1-5";
+/** Cada minuto, de lunes a viernes en horario escolar (hora de Lima), para alertas y recordatorios exactos de inicio. */
+export const CRON_EVALUAR_ALERTAS = "* 6-22 * * 1-5";
 
 /** Revisión diaria de justificaciones sin respuesta (RF-011 V3, RF-019 V2). */
 export const JOB_AVISAR_JUSTIFICACIONES_VENCIDAS = "avisar-justificaciones-vencidas";
@@ -92,9 +92,16 @@ export const CARPETA_JUSTIFICACIONES = "justificaciones";
 export const ROLES_APROBADOR_JUSTIFICACION = ["Subdirector"] as const;
 
 export const JOB_GENERAR_SESIONES = "generar-sesiones-del-dia";
+export const JOB_CERRAR_SESIONES_VENCIDAS = "cerrar-sesiones-vencidas";
 export const JOB_CERRAR_SESIONES = "cerrar-sesiones-del-dia";
-/** A primera hora se generan; al final del día se cierran (hora de Lima). */
+/** A primera hora se generan; cada 45 min desde las 08:00 se cierran las vencidas; al final del día se cierra la jornada (hora de Lima). */
 export const CRON_GENERAR_SESIONES = "0 5 * * *";
+/** Ciclo exacto cada 45 minutos a partir de las 08:00 (08:00, 08:45, 09:30, 10:15, …, 23:45). */
+export const CRONS_CERRAR_SESIONES_VENCIDAS = [
+  { id: `${JOB_CERRAR_SESIONES_VENCIDAS}-00-45`, pattern: "0,45 8,11,14,17,20,23 * * *" },
+  { id: `${JOB_CERRAR_SESIONES_VENCIDAS}-30`, pattern: "30 9,12,15,18,21 * * *" },
+  { id: `${JOB_CERRAR_SESIONES_VENCIDAS}-15`, pattern: "15 10,13,16,19,22 * * *" },
+] as const;
 export const CRON_CERRAR_SESIONES = "55 23 * * *";
 
 export const MENSAJES_SESION = {

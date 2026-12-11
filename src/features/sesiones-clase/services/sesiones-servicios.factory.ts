@@ -97,6 +97,7 @@ export function inicializarSubServiciosSesiones(
       ctx,
       cicloSvc,
       deps.notificacionesService,
+      deps.variablesService,
     );
   const justificacionesSvc =
     inyectados.justificacionesSvc ??
