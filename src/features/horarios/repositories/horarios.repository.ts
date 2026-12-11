@@ -154,16 +154,4 @@ export class HorariosRepository implements IHorariosRepository {
   ): Promise<SeccionHorariosConsolidado[]> {
     return this.consultaRepo.listarSeccionesYBloquesDeAnio(anioId, filtros);
   }
-
-  listarObservaciones(seccionId: string) {
-    return this.consultaRepo.listarObservaciones(seccionId);
-  }
-
-  infoBloqueParaObservacion(horarioId: string, seccionId: string) {
-    return this.consultaRepo.infoBloqueParaObservacion(horarioId, seccionId);
-  }
-
-  crearObservacion(datos: Parameters<HorariosConsultaRepository["crearObservacion"]>[0]) {
-    return this.consultaRepo.crearObservacion(datos);
-  }
 }
