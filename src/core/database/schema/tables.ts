@@ -3752,6 +3752,7 @@ export const horariosObservaciones = pgTable(
     rolAutor: varchar("rol_autor", { length: 60 }),
     tipo: varchar({ length: 30 }).default("observacion").notNull(),
     contenido: text().notNull(),
+    documentoUrl: varchar("documento_url", { length: 500 }),
     creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),

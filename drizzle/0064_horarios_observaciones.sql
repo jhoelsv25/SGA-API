@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS "horarios_observaciones" (
   "rol_autor" varchar(60),
   "tipo" varchar(30) NOT NULL DEFAULT 'observacion',
   "contenido" text NOT NULL,
+  "documento_url" varchar(500),
   "creado_en" timestamp(0) DEFAULT CURRENT_TIMESTAMP NOT NULL,
   CONSTRAINT "ck_horarios_observaciones_tipo" CHECK ("tipo" IN ('nota', 'observacion', 'cambio')),
   CONSTRAINT "ck_horarios_observaciones_contenido" CHECK (length(trim("contenido")) > 0)

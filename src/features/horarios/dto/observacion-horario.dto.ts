@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { IsIn, IsNotEmpty, IsOptional, IsString, IsUrl, IsUUID, MaxLength } from "class-validator";
 
 export const TIPOS_OBSERVACION_HORARIO = ["nota", "observacion", "cambio"] as const;
 export type TipoObservacionHorario = (typeof TIPOS_OBSERVACION_HORARIO)[number];
@@ -30,6 +30,19 @@ export class CrearObservacionHorarioDto {
   @IsNotEmpty({ message: "Escriba una nota u observación." })
   @MaxLength(1000, { message: "La observación no puede superar los 1000 caracteres." })
   contenido!: string;
+
+  @ApiPropertyOptional({
+    description: "Enlace URL opcional de documento o sustento (ej. Google Drive, PDF)",
+    example: "https://drive.google.com/file/d/...",
+    maxLength: 500,
+  })
+  @IsOptional()
+  @IsUrl(
+    { require_protocol: true, protocols: ["http", "https"] },
+    { message: "Ingrese una URL válida que empiece con http:// o https://." },
+  )
+  @MaxLength(500, { message: "La URL no puede superar los 500 caracteres." })
+  documentoUrl?: string;
 }
 
 export class ObservacionHorarioResponseDto {
@@ -59,6 +72,9 @@ export class ObservacionHorarioResponseDto {
 
   @ApiProperty()
   contenido!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  documentoUrl!: string | null;
 
   @ApiProperty()
   autorId!: string;

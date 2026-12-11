@@ -244,6 +244,7 @@ export class HorariosConsultaRepository {
         cursoNombre: horariosObservaciones.cursoNombre,
         tipo: horariosObservaciones.tipo,
         contenido: horariosObservaciones.contenido,
+        documentoUrl: horariosObservaciones.documentoUrl,
         autorId: horariosObservaciones.usuarioId,
         autorRol: horariosObservaciones.rolAutor,
         creadoEn: horariosObservaciones.creadoEn,
@@ -273,6 +274,7 @@ export class HorariosConsultaRepository {
         cursoNombre: f.cursoNombre ?? null,
         tipo: f.tipo as TipoObservacionHorario,
         contenido: f.contenido,
+        documentoUrl: f.documentoUrl ?? null,
         autorId: f.autorId,
         autorNombre: nombreCompleto || f.username,
         autorRol: f.autorRol ?? null,
@@ -327,6 +329,7 @@ export class HorariosConsultaRepository {
     rolAutor: string | null;
     tipo: TipoObservacionHorario;
     contenido: string;
+    documentoUrl?: string | null;
   }): Promise<ObservacionHorarioResponseDto> {
     const [creada] = await this.db
       .insert(horariosObservaciones)
@@ -341,6 +344,7 @@ export class HorariosConsultaRepository {
         rolAutor: datos.rolAutor,
         tipo: datos.tipo,
         contenido: datos.contenido,
+        documentoUrl: datos.documentoUrl ?? null,
       })
       .returning({
         id: horariosObservaciones.id,
@@ -352,6 +356,7 @@ export class HorariosConsultaRepository {
         cursoNombre: horariosObservaciones.cursoNombre,
         tipo: horariosObservaciones.tipo,
         contenido: horariosObservaciones.contenido,
+        documentoUrl: horariosObservaciones.documentoUrl,
         autorId: horariosObservaciones.usuarioId,
         autorRol: horariosObservaciones.rolAutor,
         creadoEn: horariosObservaciones.creadoEn,
@@ -384,6 +389,7 @@ export class HorariosConsultaRepository {
       cursoNombre: creada.cursoNombre ?? null,
       tipo: creada.tipo as TipoObservacionHorario,
       contenido: creada.contenido,
+      documentoUrl: creada.documentoUrl ?? null,
       autorId: creada.autorId,
       autorNombre: nombreCompleto || autor?.username || "Usuario",
       autorRol: creada.autorRol ?? null,

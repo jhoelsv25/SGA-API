@@ -217,6 +217,7 @@ export class HorariosService {
       throw new NotFoundException("El bloque de horario no pertenece a esta sección.");
     }
     const contenido = dto.contenido.trim();
+    const documentoUrl = dto.documentoUrl?.trim() || null;
     const tipo = dto.tipo ?? "observacion";
     const creada = await this.horariosRepo.crearObservacion({
       seccionId,
@@ -229,6 +230,7 @@ export class HorariosService {
       rolAutor: usuario.role ?? null,
       tipo,
       contenido,
+      documentoUrl,
     });
     await this.auditService.log({
       usuarioId: usuario.id,
