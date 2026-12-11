@@ -36,7 +36,7 @@
 > **Cuando** su entrada es posterior al **inicio de su primera sesión del día**
 > **Entonces** hay tardanza, contada **en minutos** (sin segundos): clase 08:05 y marca 08:06 es 1 minuto; clase 11:00 y marca 11:01 es 1 minuto. Solo cuenta la primera sesión del día. La tolerancia sale de `asistencia.excel_tolerancia_tardanza_min` (de fábrica 0: desde el primer minuto)
 > **Y** el administrativo se mide contra la entrada de su turno (RF-004)
-> **Y** si no hay con qué medir (docente sin clases ese día) se ven las marcas pero no hay tardanza
+> **Y** si no hay con qué medir (docente sin clases ese día, o día que el calendario suspende las clases) se ven las marcas pero no hay tardanza
 
 **Escenario 5 — Colores**
 > **Entonces** la celda con al menos 1 minuto de tardanza va en **rojo**, la puntual o anticipada en **verde**, la que no tiene entrada en **ámbar** y la que no se puede medir, en gris
@@ -78,4 +78,4 @@
 
 ## Pendientes
 
-P-123 a P-126 (ver `PENDIENTES.md`).
+P-123 a P-127 (ver `PENDIENTES.md`).

@@ -93,7 +93,7 @@ function crear(opciones: { delMes?: FilaImportacion[]; roles?: string } = {}) {
     {} as never,
     audit as never,
   );
-  return { servicio, repository, audit };
+  return { servicio, repository, audit, calendario };
 }
 
 describe("RF-022 V10: vista previa de la importación", () => {
@@ -189,5 +189,20 @@ describe("RF-022 V10: ignorar los códigos sin vincular", () => {
       "imp1",
       expect.objectContaining({ vinculos: { SINNOMBRE: null } }),
     );
+  });
+});
+
+describe("RF-022 V10: días sin clases", () => {
+  it("un feriado no genera tardanza al docente aunque su horario semanal tenga clases", async () => {
+    const { servicio, calendario } = crear();
+    // El horario semanal sí tiene clase ese día (08:05), pero el calendario dice que no hay clases
+    calendario.fechasSinClases.mockResolvedValue(new Set(["2026-10-01"]));
+    const ana = (await servicio.detalle("imp1")).empleados[0];
+    expect(ana.dias.find((d) => d.fecha === "2026-10-01")).toMatchObject({
+      estado: "sin_referencia",
+      minutosTardanza: 0,
+      noLaborable: true,
+    });
+    expect(ana.totales.tardanzas).toBe(0);
   });
 });

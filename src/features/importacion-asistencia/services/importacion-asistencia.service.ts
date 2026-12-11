@@ -562,6 +562,8 @@ export class ImportacionAsistenciaService {
     };
     if (!persona) return sinReferencia;
     if (persona.tipo === "docentes") {
+      // Día sin clases (feriado, vacaciones, suspensión): no hay primera sesión con qué medir.
+      if (sinClases.has(fecha) || sinTrabajo.has(fecha)) return sinReferencia;
       const delDia = clases.get(`${persona.id}|${fecha}`) ?? [];
       if (delDia.length > 0) {
         return {

@@ -76,8 +76,8 @@ export function analizarDia(
   const base = {
     fecha,
     marcas,
-    entradaEsperada: referencia.entradaEsperada,
-    salidaEsperada: referencia.salidaEsperada,
+    entradaEsperada: referencia.entradaEsperada?.slice(0, 5) ?? null,
+    salidaEsperada: referencia.salidaEsperada?.slice(0, 5) ?? null,
   };
   const utiles = depurarMarcas(marcas, minutosRebote);
   if (utiles.length === 0) {

@@ -226,3 +226,14 @@ describe("RF-022 V10: descuento del mes", () => {
     });
   });
 });
+
+describe("RF-022 V10: formato de la hora esperada", () => {
+  it("se muestra como HH:mm aunque el horario venga con segundos", () => {
+    const dia = analizarDia("2026-10-05", ["08:06"], clase("08:00:00", "13:00:00"), 0, 5);
+    expect(dia).toMatchObject({
+      entradaEsperada: "08:00",
+      salidaEsperada: "13:00",
+      minutosTardanza: 6,
+    });
+  });
+});
