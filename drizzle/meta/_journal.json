@@ -474,22 +474,36 @@
     {
       "idx": 67,
       "version": "7",
-      "when": 1796990400000,
-      "tag": "0064_horarios_observaciones",
+      "when": 1796904000000,
+      "tag": "0064_marcas_rechazadas_biometrico",
       "breakpoints": true
     },
     {
       "idx": 68,
       "version": "7",
-      "when": 1797005400000,
-      "tag": "0065_tareas_adjuntos",
+      "when": 1796990400000,
+      "tag": "0065_usuarios_biometrico",
       "breakpoints": true
     },
     {
       "idx": 69,
       "version": "7",
+      "when": 1797004000000,
+      "tag": "0066_horarios_observaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1797005400000,
+      "tag": "0067_tareas_adjuntos",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
       "when": 1797006600000,
-      "tag": "0066_fn_obtener_detalle_docente",
+      "tag": "0068_fn_obtener_detalle_docente",
       "breakpoints": true
     }
   ]

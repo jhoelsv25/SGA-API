@@ -45,6 +45,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     MarcacionesBiometricasRepository,
     MarcacionesBiometricasService,
     BiometricoAgenteService,
+    MarcasRechazadasService,
     // MarcacionesBiometricasProcesador,
     AuditService,
   ],
