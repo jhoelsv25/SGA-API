@@ -1,6 +1,6 @@
 # Casos de prueba — RF-011: Registro de Sesión de Clase
 
-**Fuente:** [`RF-011` V9](../../../requerimientos/RF-011_Registro_de_Sesion_de_Clase/V9/RF-011_Registro_de_Sesion_de_Clase.md) · **Total de casos:** 63 · **Actualizados en V9:** tonos sin voz en Kiosko de Sesiones · **Nuevos en V8:** 9 · **Actualizados en V8:** CP-RF011-05 y 06 · **Nuevos en V3:** 18 · **Nuevos en V2:** 1
+**Fuente:** [`RF-011` V10](../../../requerimientos/RF-011_Registro_de_Sesion_de_Clase/V10/RF-011_Registro_de_Sesion_de_Clase.md) · **Total de casos:** 69 · **Nuevos en V10:** 6 (CP-RF011-64 a 69) · **Actualizados en V9:** tonos sin voz en Kiosko de Sesiones · **Nuevos en V8:** 9 · **Actualizados en V8:** CP-RF011-05 y 06 · **Nuevos en V3:** 18 · **Nuevos en V2:** 1
 
 > Generados desde los escenarios Gherkin. Los IDs de la V1 y la V2 se conservan; los casos marcados `(v2.0)` o `(v3.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -97,6 +97,12 @@ Cambian CP-RF011-05 y 06: el cierre deja como minutos perdidos toda la duración
 | CP-RF011-61 | HU3 | Sesión que ya tiene salida               | una sesión con salida firmada o registrada, o `no_cumplida`      | intento registrar su salida                    | no está en la lista y el servidor lo rechaza.                       | `salida-real.spec.ts` y API: pasa | Chrome: pasa                 |
 | CP-RF011-62 | HU3 | Salida real con el periodo cerrado       | un bimestre o consolidado cerrado                                | intento registrar la salida                    | se rechaza.                                                         | `salida-real.spec.ts` y API: pasa | Chrome: pasa (consolidado)   |
 | CP-RF011-63 | HU3 | Rol que no registra la salida            | un rol distinto de Director o Subdirector                        | entra a «Sesiones de hoy» o llama al servidor  | no ve la lista y recibe 403.                                        | API: pasa                         | Chrome: pasa                 |
+| CP-RF011-64 | HU4 | El docente corrige el tema mientras la sesión no termina (v10.0) | que mi sesión de 08:30 a 10:00 está `en_curso` y son las 09:15 | corrijo el tema | el sistema guarda el tema y registra el cambio en la bitácora. | Back |
+| CP-RF011-65 | HU4 | El docente corrige el tema después de terminada la sesión (v10.0) | que mi sesión terminó a las 10:00 y son las 10:30, aunque siga `en_curso` | intento corregir el tema | el sistema lo impide: "El tema ya no se puede corregir: la sesión terminó. Solicítelo a un rol autorizado." | Back |
+| CP-RF011-66 | HU4 | Un rol autorizado corrige el tema de una sesión cerrada (v10.0) | que mi rol está en `sesion.roles_edicion_tema_cerrado` y la sesión es de otro docente | uso «Corregir tema» en «Sesiones de hoy» | se actualiza el tema y la bitácora guarda quién, con qué rol, el tema anterior y el nuevo. | Back + Front |
+| CP-RF011-67 | HU4 | Un rol no autorizado intenta corregir un tema ajeno (v10.0) | que mi rol no está en la variable | intento corregir el tema de otro docente | el servidor lo rechaza y «Corregir tema» no aparece. | Back + Front |
+| CP-RF011-68 | HU4 | Bimestre cerrado y rol autorizado (v10.0) | que el bimestre está cerrado y mi rol está en la variable | intento corregir el tema | se bloquea: "El bimestre está cerrado. La sesión ya no se puede modificar." | Back |
+| CP-RF011-69 | HU4 | Sugerencia de tema con la IA apagada (v10.0) | que `sesion.ia_habilitada` está en `false` | pido una sugerencia de tema | no se consulta la IA y se ofrecen el borrador y los temas recientes. | Back |
 
 ## Ejecución en Chrome (2026-11-28, base de pruebas)
 
@@ -106,3 +112,11 @@ Cambian CP-RF011-05 y 06: el cierre deja como minutos perdidos toda la duración
 | Clase ya firmada y firma repetida                                              | Pasa                                           |
 | Justificación con archivo, historial con rol y exportación; resolución sin rol | Pasa                                           |
 | Archivo no permitido y archivo junto con enlace                                | Solo prueba unitaria; no se vieron en pantalla |
+
+## Ejecución en V10 (2026-12-11)
+
+| Caso o comprobación | Resultado |
+| ------------------- | --------- |
+| CP-RF011-64, 65, 66, 67, 68 y 69 | Pasan con pruebas unitarias (`sesiones-clase.service.spec.ts`) |
+| CP-RF011-66 y 67, acción y modal en «Sesiones de hoy» | Pasa en Chrome con la respuesta de `GET /sesiones-clase/edicion-tema` simulada (con `true` aparece «Corregir tema»; con `false` no). No se guardó nada. |
+| Corrección con el rol real | Sin probar: la variable `sesion.roles_edicion_tema_cerrado` aún no está sembrada en la base de pruebas |

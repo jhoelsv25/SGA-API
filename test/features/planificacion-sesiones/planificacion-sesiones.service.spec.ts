@@ -237,7 +237,7 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
     expect(repo.cambiarEstado).toHaveBeenCalledWith("pl-1", "lista");
   });
 
-  it("copia solo a bloques del mismo grado y área", async () => {
+  it("no copia a bloques de otra área", async () => {
     const { service, repo } = armar();
     repo.bloque.mockImplementation((id: string) =>
       Promise.resolve(
@@ -334,6 +334,23 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
     const doc = await service.documento("pl-1", actorDocente);
     expect(doc.materiales).toEqual({ recursos: ["Libro", "Video"], comunidad: ["Visita"] });
     expect(doc.listasCotejo).toEqual([]);
+  });
+
+  it("copia a un bloque de otro grado de la misma área", async () => {
+    const { service, repo } = armar();
+    repo.bloque.mockImplementation((id: string) =>
+      Promise.resolve(id === "h-1" ? bloque : { ...bloque, horarioId: "h-2", gradoNumero: 2 }),
+    );
+    const r = await service.copiar(
+      "pl-1",
+      { destinos: [{ horarioId: "h-2", fecha: "2027-03-18" }] },
+      actorDocente,
+    );
+    expect(r.mensaje).toBe(MENSAJES_PLANIFICACION.COPIA_HECHA(1));
+    expect((repo.guardar.mock.calls[0] as [DatosGuardarPlanificacion])[0]).toMatchObject({
+      horarioId: "h-2",
+      copiadaDeId: "pl-1",
+    });
   });
 
   it("copia a otra fecha como borrador", async () => {

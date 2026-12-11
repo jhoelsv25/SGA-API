@@ -6,7 +6,9 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { AuditService } from "../../../common/services/audit.service";
+import { VARIABLE_IA_SESIONES } from "../../../core/ia/constants";
 import { IaService } from "../../../core/ia/ia.service";
+import { VariablesSistemaService } from "../../variables-sistema/variables-sistema.service";
 import { MENSAJES_PLANIFICACION, type Momento } from "../constants";
 import type {
   AsistirPlanificacionIaDto,
@@ -189,17 +191,23 @@ export class PlanificacionIaService {
     private readonly repository: PlanificacionSesionesRepository,
     private readonly auditService: AuditService,
     @Optional() private readonly iaService?: IaService,
+    @Optional() private readonly variablesService?: VariablesSistemaService,
   ) {}
 
-  estadoIa(): { habilitada: boolean } {
-    return { habilitada: Boolean(this.iaService?.estaHabilitada()) };
+  /** La IA debe estar configurada en el servidor y el interruptor `sesion.ia_habilitada` encendido. */
+  async estadoIa(): Promise<{ habilitada: boolean }> {
+    if (!this.iaService?.estaHabilitada()) return { habilitada: false };
+    const encendida = this.variablesService
+      ? await this.variablesService.isActiva(VARIABLE_IA_SESIONES, true)
+      : true;
+    return { habilitada: encendida };
   }
 
   async generarBorrador(
     dto: AsistirPlanificacionIaDto,
     actor: ActorPlanificacion,
   ): Promise<RespuestaAsistirPlanificacionIa> {
-    if (!this.iaService) {
+    if (!this.iaService || !(await this.estadoIa()).habilitada) {
       throw new ServiceUnavailableException(
         "El servicio de Inteligencia Artificial no está habilitado o configurado en el servidor.",
       );

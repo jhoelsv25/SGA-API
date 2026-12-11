@@ -1,8 +1,8 @@
 # Casos de prueba — RF-024: Planificación de la Sesión de Aprendizaje
 
-**Fuente:** [`RF-024` V3](../../../requerimientos/RF-024_Planificacion_de_Sesion_de_Aprendizaje/V3/RF-024_Planificacion_de_Sesion_de_Aprendizaje.md) · **Total de casos:** 50
+**Fuente:** [`RF-024` V4](../../../requerimientos/RF-024_Planificacion_de_Sesion_de_Aprendizaje/V4/RF-024_Planificacion_de_Sesion_de_Aprendizaje.md) · **Total de casos:** 53 · **Nuevos en V4:** 3 (CP-RF024-51 a 53)
 
-Verificado: servidor 42 de 48 (88 %); pantalla 18 de 48 (38 %). «unitarias»: `test/features/planificacion-sesiones/` y `test/features/sesiones-clase/`.
+Verificado: servidor 44 de 50 (88 %); pantalla 20 de 50 (40 %) **(V4, estimado: se suman 2 casos de servidor y 2 de pantalla)**. «unitarias»: `test/features/planificacion-sesiones/` y `test/features/sesiones-clase/`.
 
 | ID | HU | Escenario | Precondición (Dado) | Acción (Cuando) | Resultado esperado | Back verificado con | Front verificado con |
 |---|---|---|---|---|---|---|---|
@@ -56,6 +56,9 @@ Verificado: servidor 42 de 48 (88 %); pantalla 18 de 48 (38 %). «unitarias»: `
 | CP-RF024-48 | HU6 | Docente no estuvo en el aula | una sesión firmada en el kiosko | el supervisor registra «no estuvo en el aula» con una observación | la sesión conserva su estado de firma y queda marcada con la verificación. | unitarias | Sin verificar |
 | CP-RF024-49 | HU6 | Comentario o verificación de otro rol | un usuario sin la opción de supervisión | intenta comentar o registrar horas reales | el sistema lo impide. | unitarias | Sin verificar |
 | CP-RF024-50 | HU6 | El supervisor intenta editar | una planificación | el supervisor intenta modificar su contenido | el sistema lo impide. | unitarias | Sin verificar |
+| CP-RF024-51 | HU3 | Copiar a otro grado de la misma área (v4.0) | que el docente dicta Matemática en 1.° A y 2.° A y planificó 1.° A | la copia al bloque de 2.° A | se crea el `borrador` en 2.° A con los datos de ese bloque. | unitarias | Pasa en Chrome (semana simulada) |
+| CP-RF024-52 | HU3 | Copiar a otra área (v4.0) | que el docente dicta Matemática y Comunicación | copia de Matemática a un bloque de Comunicación | el sistema lo impide: "Solo se puede copiar a bloques de la misma área curricular." | unitarias | Pasa en Chrome (el bloque de otra área no se ofrece) |
+| CP-RF024-53 | HU3 | Asistente de IA apagado (v4.0) | que `sesion.ia_habilitada` está en `false` | el docente abre el editor o llama a la API de asistencia | no ve el botón y la API responde que la IA no está habilitada. | unitarias | Sin verificar |
 
 ## Ejecución en Chrome (2026-11-28, base de pruebas, migración 0050)
 

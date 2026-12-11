@@ -73,6 +73,17 @@ export const VARIABLES_SEGUIMIENTO_DOCENTE: VariableSeedSeguimiento[] = [
     valorMaximo: null,
   },
   {
+    codigo: "sesion.roles_edicion_tema_cerrado",
+    descripcion:
+      "Roles que corrigen el tema de una sesión ya terminada o cerrada (separados por comas). Vacío lo desactiva; cada cambio queda en la bitácora",
+    modulo: "sesiones",
+    tipo: "lista",
+    valor: "Director,Administrador",
+    unidad: null,
+    valorMinimo: null,
+    valorMaximo: null,
+  },
+  {
     codigo: "sesion.roles_firma_contingencia",
     descripcion:
       "Roles que firman por el docente cuando el kiosko no funciona (separados por comas). Vacío lo desactiva",

@@ -4,6 +4,7 @@ import { IaService } from "@/core/ia/ia.service";
 import type { ActorPlanificacion } from "@/features/planificacion-sesiones/interfaces";
 import { PlanificacionSesionesRepository } from "@/features/planificacion-sesiones/repositories";
 import { PlanificacionIaService } from "@/features/planificacion-sesiones/services/planificacion-ia.service";
+import { VariablesSistemaService } from "@/features/variables-sistema/variables-sistema.service";
 
 const ACTOR: ActorPlanificacion = {
   id: "user-1",
@@ -39,9 +40,25 @@ describe("PlanificacionIaService", () => {
     service = new PlanificacionIaService(repository, auditService, iaService);
   });
 
-  it("debe informar si la IA está habilitada", () => {
+  it("debe informar si la IA está habilitada", async () => {
     (iaService.estaHabilitada as jest.Mock).mockReturnValue(true);
-    expect(service.estadoIa()).toEqual({ habilitada: true });
+    expect(await service.estadoIa()).toEqual({ habilitada: true });
+  });
+
+  it("el interruptor sesion.ia_habilitada apaga la IA aunque el servidor la tenga configurada", async () => {
+    (iaService.estaHabilitada as jest.Mock).mockReturnValue(true);
+    const variables = { isActiva: jest.fn().mockResolvedValue(false) };
+    const conInterruptor = new PlanificacionIaService(
+      repository,
+      auditService,
+      iaService,
+      variables as unknown as VariablesSistemaService,
+    );
+    expect(await conInterruptor.estadoIa()).toEqual({ habilitada: false });
+    expect(variables.isActiva).toHaveBeenCalledWith("sesion.ia_habilitada", true);
+    await expect(
+      conInterruptor.generarBorrador({ horarioId: "h-1", tema: "Divisibilidad" }, ACTOR),
+    ).rejects.toThrow("no está habilitado");
   });
 
   it("debe rechazar si el actor no es docente activo o el bloque pertenece a otro docente", async () => {

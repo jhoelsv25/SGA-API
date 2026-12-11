@@ -2,6 +2,7 @@ import { CatalogosModule } from "../catalogos/catalogos.module";
 import { Module } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
 import { InstitucionModule } from "../institucion/institucion.module";
+import { VariablesSistemaModule } from "../variables-sistema/variables-sistema.module";
 import { NotificacionesModule } from "../notificaciones/notificaciones.module";
 import { CatalogoCurricularAltasController } from "./controllers/catalogo-curricular-altas.controller";
 import { CatalogoCurricularAltasService } from "./services/catalogo-curricular-altas.service";
@@ -16,7 +17,13 @@ import { SupervisionPlanificacionService } from "./services/supervision-planific
 import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module";
 
 @Module({
-  imports: [CatalogosModule, CierreBimestreModule, NotificacionesModule, InstitucionModule],
+  imports: [
+    CatalogosModule,
+    CierreBimestreModule,
+    NotificacionesModule,
+    InstitucionModule,
+    VariablesSistemaModule,
+  ],
   controllers: [
     CatalogoCurricularController,
     CatalogoCurricularAltasController,

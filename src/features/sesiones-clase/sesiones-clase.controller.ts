@@ -141,6 +141,14 @@ export class SesionesClaseController {
     return this.service.contingenciaDisponible(usuario);
   }
 
+  @Get("edicion-tema")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_MIS_SESIONES, MENU_SESIONES_HOY)
+  @ApiOperation({ summary: "Si mi rol puede corregir el tema de sesiones terminadas" })
+  async edicionTemaDisponible(@CurrentUser() usuario: AuthenticatedUser) {
+    return this.service.edicionTemaDisponible(usuario);
+  }
+
   @Post(":id/contingencia")
   @HttpCode(200)
   @ApiBearerAuth()
@@ -337,8 +345,11 @@ export class SesionesClaseController {
 
   @Patch(":id/tema")
   @ApiBearerAuth()
-  @MenuAccess(MENU_MIS_SESIONES)
-  @ApiOperation({ summary: "Corregir el tema hasta firmar la salida" })
+  @MenuAccess(MENU_MIS_SESIONES, MENU_SESIONES_HOY)
+  @ApiOperation({
+    summary:
+      "Corregir el tema: el docente hasta que termine la sesión; los roles de sesion.roles_edicion_tema_cerrado, siempre",
+  })
   @ApiResponse({ status: 200, type: SesionResponseDto })
   async corregirTema(
     @Param("id", ParseUUIDPipe) id: string,
