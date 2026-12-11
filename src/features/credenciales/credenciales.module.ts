@@ -22,6 +22,6 @@ import { AccesosRepository, ClavesMarcadoRepository, CredencialesRepository } fr
     ClavesMarcadoRepository,
     AuditService,
   ],
-  exports: [CredencialesService, CredencialesRepository],
+  exports: [CredencialesService, CredencialesRepository, AccesosService],
 })
 export class CredencialesModule {}

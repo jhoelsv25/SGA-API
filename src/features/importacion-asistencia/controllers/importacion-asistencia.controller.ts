@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UploadedFile,
   UseInterceptors,
 } from "@nestjs/common";
@@ -28,13 +29,24 @@ import {
   CrearImportacionDto,
   VincularEmpleadoDto,
 } from "../dto/importacion-asistencia.dto";
+import { AccesosService } from "../../credenciales/accesos.service";
+import { BuscarAccesosDto } from "../../credenciales/dto";
 import { ImportacionAsistenciaService } from "../services/importacion-asistencia.service";
 
 @ApiTags("Importar asistencia del personal (RF-022 V10)")
 @MenuAccess(MENU_IMPORTAR_ASISTENCIA)
 @Controller("importacion-asistencia")
 export class ImportacionAsistenciaController {
-  constructor(private readonly service: ImportacionAsistenciaService) {}
+  constructor(
+    private readonly service: ImportacionAsistenciaService,
+    private readonly accesos: AccesosService,
+  ) {}
+
+  @Get("personas")
+  @ApiOperation({ summary: "Buscar personas por DNI o nombre para vincular un código del reloj" })
+  buscarPersonas(@Query() query: BuscarAccesosDto) {
+    return this.accesos.buscar(query.q);
+  }
 
   @Get()
   @ApiOperation({ summary: "Importaciones recientes, por mes" })
