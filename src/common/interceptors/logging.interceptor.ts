@@ -13,17 +13,17 @@ export class LoggingInterceptor implements NestInterceptor {
     const res = ctx.getResponse<Response>();
 
     const { method, originalUrl, ip } = req;
-    const userAgent = req.get("user-agent") || "";
     const startTime = Date.now();
+    // Los streams SSE emiten latidos periódicos; omitimos su log en cada emisión para no llenar la consola.
+    const esStreamSse = originalUrl.includes("/stream");
 
     return next.handle().pipe(
       tap({
         next: () => {
+          if (esStreamSse) return;
           const duration = Date.now() - startTime;
           const statusCode = res.statusCode;
-          this.logger.log(
-            `${method} ${originalUrl} ${statusCode} - ${duration}ms [${ip}] "${userAgent}"`,
-          );
+          this.logger.log(`${method} ${originalUrl} ${statusCode} - ${duration}ms [${ip}]`);
         },
         error: (error: Error & { status?: number }) => {
           const duration = Date.now() - startTime;

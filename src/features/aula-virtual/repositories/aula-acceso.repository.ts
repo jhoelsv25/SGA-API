@@ -11,6 +11,7 @@ import {
   estudianteApoderados,
   estudiantes,
   grados,
+  horarios,
   matriculas,
   periodosAcademicos,
   personas,
@@ -300,6 +301,44 @@ export class AulaAccesoRepository {
       porCurso.set(fila.cursoSeccionId, curso);
     }
     return [...porCurso.values()];
+  }
+
+  /** Bloques horarios de clase de un día ISO (1..7) agrupados por curso-sección, fusionando bloques contiguos. */
+  async horariosHoyPorCursos(
+    cursoSeccionIds: string[],
+    diaSemana: number,
+  ): Promise<Map<string, { horaInicio: string; horaFin: string }[]>> {
+    const resultado = new Map<string, { horaInicio: string; horaFin: string }[]>();
+    if (cursoSeccionIds.length === 0) return resultado;
+
+    const filas = await this.db
+      .select({
+        cursoSeccionId: horarios.cursoSeccionId,
+        horaInicio: sql<string>`to_char(${horarios.horaInicio}, 'HH24:MI')`,
+        horaFin: sql<string>`to_char(${horarios.horaFin}, 'HH24:MI')`,
+      })
+      .from(horarios)
+      .where(
+        and(
+          inArray(horarios.cursoSeccionId, cursoSeccionIds),
+          eq(horarios.diaSemana, diaSemana),
+          eq(horarios.tipoBloque, "clase"),
+        ),
+      )
+      .orderBy(asc(horarios.horaInicio));
+
+    for (const f of filas) {
+      if (!f.cursoSeccionId) continue;
+      const lista = resultado.get(f.cursoSeccionId) ?? [];
+      const ultimo = lista.at(-1);
+      if (ultimo && ultimo.horaFin === f.horaInicio) {
+        ultimo.horaFin = f.horaFin;
+      } else {
+        lista.push({ horaInicio: f.horaInicio, horaFin: f.horaFin });
+      }
+      resultado.set(f.cursoSeccionId, lista);
+    }
+    return resultado;
   }
 
   async apoderadoTieneHijoEnSeccion(

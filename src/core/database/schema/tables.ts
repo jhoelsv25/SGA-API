@@ -2284,6 +2284,17 @@ export const tareas = pgTable(
     sesionClaseId: uuid("sesion_clase_id"),
     titulo: varchar({ length: 150 }).notNull(),
     instrucciones: text(),
+    adjuntos: jsonb("adjuntos")
+      .$type<
+        Array<{
+          tipo: "archivo" | "enlace";
+          url: string;
+          nombre?: string | null;
+          tamanoBytes?: number | null;
+        }>
+      >()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
     tipo: varchar({ length: 20 }).notNull(),
     puntajeMaximo: numeric("puntaje_maximo", { precision: 4, scale: 2 }).default("20").notNull(),
     publicadaEn: timestamp("publicada_en", { precision: 0, mode: "string" }),
@@ -3745,5 +3756,54 @@ export const valoresCatalogo = pgTable(
       "ck_valores_catalogo_vigencia",
       sql`vigente_hasta IS NULL OR vigente_desde IS NULL OR vigente_hasta >= vigente_desde`,
     ),
+  ],
+);
+
+export const horariosObservaciones = pgTable(
+  "horarios_observaciones",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    seccionId: uuid("seccion_id").notNull(),
+    horarioId: uuid("horario_id"),
+    diaSemana: smallint("dia_semana"),
+    horaInicio: varchar("hora_inicio", { length: 5 }),
+    horaFin: varchar("hora_fin", { length: 5 }),
+    cursoNombre: varchar("curso_nombre", { length: 150 }),
+    usuarioId: uuid("usuario_id").notNull(),
+    rolAutor: varchar("rol_autor", { length: 60 }),
+    tipo: varchar({ length: 30 }).default("observacion").notNull(),
+    contenido: text().notNull(),
+    documentoUrl: varchar("documento_url", { length: 500 }),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    index("ix_horarios_observaciones_seccion_creado").using(
+      "btree",
+      table.seccionId.asc().nullsLast().op("uuid_ops"),
+      table.creadoEn.desc().nullsLast().op("timestamp_ops"),
+    ),
+    index("ix_horarios_observaciones_horario").using(
+      "btree",
+      table.horarioId.asc().nullsLast().op("uuid_ops"),
+    ),
+    foreignKey({
+      columns: [table.seccionId],
+      foreignColumns: [secciones.id],
+      name: "fk_horarios_observaciones_seccion",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.horarioId],
+      foreignColumns: [horarios.id],
+      name: "fk_horarios_observaciones_horario",
+    }).onDelete("set null"),
+    foreignKey({
+      columns: [table.usuarioId],
+      foreignColumns: [usuarios.id],
+      name: "fk_horarios_observaciones_usuario",
+    }),
+    check("ck_horarios_observaciones_tipo", sql`tipo IN ('nota', 'observacion', 'cambio')`),
+    check("ck_horarios_observaciones_contenido", sql`length(trim(contenido)) > 0`),
   ],
 );

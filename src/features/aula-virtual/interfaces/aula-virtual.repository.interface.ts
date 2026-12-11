@@ -65,6 +65,10 @@ export interface IAulaVirtualRepository {
     apoderadoPersonaId: string,
     anioAcademicoId: string,
   ): Promise<CursoAulaResumen[]>;
+  horariosHoyPorCursos?(
+    cursoSeccionIds: string[],
+    diaSemana: number,
+  ): Promise<Map<string, { horaInicio: string; horaFin: string }[]>>;
   estudianteTieneMatriculaEnSeccion(personaId: string, seccionId: string): Promise<boolean>;
   apoderadoTieneHijoEnSeccion(apoderadoPersonaId: string, seccionId: string): Promise<boolean>;
   esApoderadoDeEstudiante(

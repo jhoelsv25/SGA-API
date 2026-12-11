@@ -4,11 +4,19 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
+import { MENU_SESIONES_HOY } from "../../../common/constants";
 import { AuditService } from "../../../common/services/audit.service";
 import { InstitucionService } from "../../institucion/institucion.service";
-import { MENSAJES_PLANIFICACION, CODIGO_LISTA_COTEJO } from "../constants";
+import { NotificacionesService } from "../../notificaciones/notificaciones.service";
+import {
+  MENSAJES_PLANIFICACION,
+  CODIGO_LISTA_COTEJO,
+  ROLES_SUPERVISION_PLANIFICACION,
+} from "../constants";
 import { ahoraEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import type { CopiarPlanificacionDto, GuardarPlanificacionDto, HistorialQueryDto } from "../dto";
 import type {
@@ -36,11 +44,14 @@ import {
 /** Planificación de la sesión de aprendizaje a cargo del docente (RF-024, HU2 a HU5). */
 @Injectable()
 export class PlanificacionSesionesService {
+  private readonly logger = new Logger(PlanificacionSesionesService.name);
+
   constructor(
     private readonly repository: PlanificacionSesionesRepository,
     private readonly auditService: AuditService,
     private readonly institucion: InstitucionService,
     private readonly catalogos: CatalogosService,
+    @Optional() private readonly notificaciones?: NotificacionesService,
   ) {}
 
   private async docenteDe(actor: ActorPlanificacion): Promise<string> {
@@ -231,10 +242,44 @@ export class PlanificacionSesionesService {
     if (faltas.length > 0) throw new BadRequestException(faltas);
     await this.repository.cambiarEstado(id, "lista");
     await this.auditar(actor, "actualizar", id, { estado: "lista" });
+    await this.avisarSupervisores(completa, actor.id);
     return {
       mensaje: MENSAJES_PLANIFICACION.LISTA,
       planificacion: await this.completar(await this.cargar(id)),
     };
+  }
+
+  /** Avisa a Dirección y Subdirección cuando el docente publica su planificación. */
+  private async avisarSupervisores(
+    plan: PlanificacionCompleta,
+    actorUsuarioId: string,
+  ): Promise<void> {
+    if (!this.notificaciones) return;
+    try {
+      const destinatarios = (
+        await this.repository.usuariosConRol(ROLES_SUPERVISION_PLANIFICACION)
+      ).filter((uid) => uid !== actorUsuarioId);
+      if (destinatarios.length === 0) return;
+
+      const mensaje =
+        `${plan.docenteNombre} publicó la sesión «${plan.titulo}» (${plan.bloque.cursoNombre} – ${plan.bloque.gradoNumero}.° ${plan.bloque.seccionNombre}, ${plan.fecha}).`.slice(
+          0,
+          500,
+        );
+      for (const usuarioId of destinatarios) {
+        await this.notificaciones.enviar({
+          usuarioId,
+          titulo: "Planificación de sesión publicada",
+          mensaje,
+          tipo: "informacion",
+          enlaceUrl: `${MENU_SESIONES_HOY}/planificacion/${plan.id}`,
+        });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo notificar la publicación a los supervisores: ${(error as Error).message}`,
+      );
+    }
   }
 
   /** Copia la planificación a otros bloques del mismo grado y área, o a otra fecha; quedan en borrador. */

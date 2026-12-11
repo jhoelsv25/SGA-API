@@ -1,3 +1,4 @@
+import type { AdjuntoMaterial } from "./aula-materiales.interface";
 import type {
   CalculoNotaIntentos,
   EstadoEntrega,
@@ -15,6 +16,7 @@ export interface TareaFila {
   sesionClaseId: string | null;
   titulo: string;
   instrucciones: string | null;
+  adjuntos?: AdjuntoMaterial[];
   tipo: TipoTarea;
   puntajeMaximo: number;
   publicadaEn: string | null;
@@ -74,6 +76,7 @@ export interface NuevaTarea {
   sesionClaseId?: string | null;
   titulo: string;
   instrucciones?: string | null;
+  adjuntos?: AdjuntoMaterial[];
   tipo: TipoTarea;
   fechaLimite: string;
   permiteEntregaTardia?: boolean;

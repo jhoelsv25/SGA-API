@@ -93,6 +93,7 @@ describe("RF-011: Registro de sesión de clase", () => {
       bloquesDelDia: jest.fn().mockResolvedValue([]),
       insertarSesiones: jest.fn().mockResolvedValue(0),
       cerrarDia: jest.fn().mockResolvedValue({ noCumplidas: 0, parciales: 0 }),
+      cerrarVencidas: jest.fn().mockResolvedValue({ noCumplidas: 0, parciales: 0 }),
       reemplazar: jest.fn().mockResolvedValue(true),
       docenteActivo: jest.fn().mockResolvedValue(true),
       solicitarJustificacion: jest.fn(),
@@ -103,6 +104,7 @@ describe("RF-011: Registro de sesión de clase", () => {
       minutosPerdidosPorDocente: jest.fn().mockResolvedValue([]),
       registrarAlertaEnviada: jest.fn().mockResolvedValue(true),
       usuariosConRol: jest.fn().mockResolvedValue(["u-sub", "u-dir"]),
+      mapaUsuariosDeDocentes: jest.fn().mockResolvedValue(new Map([["doc-1", "u-doc-1"]])),
     };
     equipos = {
       validarKiosko: jest.fn().mockResolvedValue({
@@ -184,6 +186,25 @@ describe("RF-011: Registro de sesión de clase", () => {
       await service.cerrarDelDia(HOY);
       expect(repo.cerrarDia).toHaveBeenCalledWith(HOY, true, "Sin firma de salida");
       expect(audit.log).toHaveBeenCalled();
+    });
+
+    it("el cierre periódico marca como no_cumplida las sesiones pendientes ya terminadas", async () => {
+      repo.cerrarVencidas!.mockResolvedValue({ noCumplidas: 2, parciales: 0 });
+      await expect(
+        service.cerrarVencidas({ fecha: HOY, hora: "09:30:00", fechaHora: `${HOY} 09:30:00` }),
+      ).resolves.toBe(2);
+      expect(repo.cerrarVencidas).toHaveBeenCalledWith(HOY, "09:30:00");
+      expect(audit.log).toHaveBeenCalledWith({
+        accion: "actualizar",
+        tabla: "sesiones_clase",
+        valorNuevo: {
+          proceso: "cierre_periodico",
+          fecha: HOY,
+          hora: "09:30:00",
+          noCumplidas: 2,
+          parciales: 0,
+        },
+      });
     });
   });
 
@@ -717,6 +738,38 @@ describe("RF-011: Registro de sesión de clase", () => {
       const panel = await conAlertas.panelDeHoy();
       expect(panel.sesiones[0].alertaSalida).toBeNull();
       expect(panel.totalAlertas).toBe(0);
+    });
+
+    it("envía recordatorio al docente 5 minutos antes y a la hora exacta de inicio", async () => {
+      repo.sesionesDelDia!.mockResolvedValue([
+        sesion({ estado: "pendiente", horaInicio: "08:30", horaFin: "10:00" }),
+      ]);
+
+      reloj("08:25");
+      await conAlertas.evaluarAlertas();
+      expect(repo.registrarAlertaEnviada).toHaveBeenCalledWith("inicio-5m:ses-1");
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "u-doc-1",
+          titulo: "Su clase inicia en 5 minutos",
+          tipo: "recordatorio",
+          enlaceUrl: "/admin/mi-clase",
+          sesionClaseId: "ses-1",
+        }),
+      );
+
+      reloj("08:30");
+      await conAlertas.evaluarAlertas();
+      expect(repo.registrarAlertaEnviada).toHaveBeenCalledWith("inicio-exacto:ses-1");
+      expect(notificaciones.enviar).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "u-doc-1",
+          titulo: "Su clase está iniciando ahora",
+          tipo: "recordatorio",
+          enlaceUrl: "/admin/mi-clase",
+          sesionClaseId: "ses-1",
+        }),
+      );
     });
 
     it("CP-RF011-33: alerta por minutos perdidos del día y una sola notificación por docente y día", async () => {

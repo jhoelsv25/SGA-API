@@ -11,7 +11,7 @@ import { fechaHoyLima } from "../../../common/utils/fecha-lima.util";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
-import { MENSAJES_AULA_VIRTUAL, MENSAJES_TAREA } from "../constants";
+import { CARPETA_MATERIALES, MENSAJES_AULA_VIRTUAL, MENSAJES_TAREA } from "../constants";
 import type {
   ActualizarTareaDto,
   CerrarTareaDto,
@@ -47,6 +47,25 @@ export class AulaTareasService {
   ) {
     this.ctx =
       contexto ?? new AulaContextoHelper(repository, aniosService, anioLectivoCls, auditService);
+  }
+
+  async subirAdjuntoTarea(
+    usuario: AuthenticatedUser,
+    cursoSeccionId: string,
+    archivo: Express.Multer.File | undefined,
+  ): Promise<{ tipo: "archivo"; url: string; nombre: string; tamanoBytes: number }> {
+    const curso = await this.ctx.requerirCurso(cursoSeccionId);
+    await this.ctx.exigirDocenteDelCurso(curso, usuario);
+    if (!archivo) {
+      throw new BadRequestException("Seleccione un archivo para adjuntar.");
+    }
+    const guardado = await this.ctx.guardarArchivoLocal(CARPETA_MATERIALES, archivo);
+    return {
+      tipo: "archivo",
+      url: guardado.url,
+      nombre: guardado.archivoNombre ?? archivo.originalname,
+      tamanoBytes: guardado.archivoTamanoBytes ?? archivo.size,
+    };
   }
 
   async crearTarea(
@@ -96,6 +115,7 @@ export class AulaTareasService {
       sesionClaseId: dto.sesionClaseId,
       titulo: dto.titulo.trim(),
       instrucciones: dto.instrucciones?.trim() || null,
+      adjuntos: dto.adjuntos ?? [],
       tipo: dto.tipo,
       fechaLimite: dto.fechaLimite,
       permiteEntregaTardia: dto.permiteEntregaTardia ?? false,
@@ -203,6 +223,7 @@ export class AulaTareasService {
     const actualizada = await this.repository.actualizarTarea(tareaId, {
       titulo: dto.titulo?.trim(),
       instrucciones: dto.instrucciones?.trim(),
+      adjuntos: dto.adjuntos,
       tipo: tarea.estado === "borrador" ? dto.tipo : undefined,
       unidadId: dto.unidadId,
       fechaLimite: dto.fechaLimite,
@@ -454,6 +475,7 @@ export class AulaTareasService {
       sesionClaseId: tarea.sesionClaseId,
       titulo: tarea.titulo,
       instrucciones: tarea.instrucciones,
+      adjuntos: tarea.adjuntos ?? [],
       tipo: tarea.tipo,
       puntajeMaximo: tarea.puntajeMaximo,
       publicadaEn: tarea.publicadaEn,

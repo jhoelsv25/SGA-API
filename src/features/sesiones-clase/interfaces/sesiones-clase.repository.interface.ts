@@ -59,6 +59,7 @@ export interface ISesionesClaseRepository {
     salidaAutomatica: boolean,
     observacion: string,
   ): Promise<ResultadoCierre>;
+  cerrarVencidas(fecha: string, hora: string): Promise<ResultadoCierre>;
   findById(id: string): Promise<SesionResponseDto | null>;
   sesionesDelDia(fecha: string): Promise<SesionResponseDto[]>;
   sesionesDeDocente(docenteId: string, desde: string, hasta: string): Promise<SesionResponseDto[]>;
@@ -95,6 +96,7 @@ export interface ISesionesClaseRepository {
   /** true si la alerta no estaba registrada (se debe enviar); false si ya se había enviado. */
   registrarAlertaEnviada(clave: string): Promise<boolean>;
   usuariosConRol(nombresRol: readonly string[]): Promise<string[]>;
+  mapaUsuariosDeDocentes?(docenteIds: string[]): Promise<Map<string, string>>;
   docenteDePersona(personaId: string): Promise<{ id: string; activo: boolean } | null>;
   docenteActivo(docenteId: string): Promise<boolean>;
   valoresVariables(codigos: readonly string[]): Promise<Map<string, string>>;

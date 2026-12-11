@@ -39,8 +39,16 @@ export class SesionesClaseRepository implements ISesionesClaseRepository {
     return this.firmasRepo.cerrarDia(...args);
   }
 
+  cerrarVencidas(...args: Parameters<SesionesFirmasRepository["cerrarVencidas"]>) {
+    return this.firmasRepo.cerrarVencidas(...args);
+  }
+
   findUsuariosDeDocentes(...args: Parameters<SesionesLecturaRepository["findUsuariosDeDocentes"]>) {
     return this.lecturaRepo.findUsuariosDeDocentes(...args);
+  }
+
+  mapaUsuariosDeDocentes(...args: Parameters<SesionesLecturaRepository["mapaUsuariosDeDocentes"]>) {
+    return this.lecturaRepo.mapaUsuariosDeDocentes(...args);
   }
 
   findById(...args: Parameters<SesionesLecturaRepository["findById"]>) {

@@ -11,6 +11,7 @@ export interface CursoAulaResponse {
   areaCurricular?: string | null;
   gradoNombre?: string | null;
   totalEstudiantes?: number;
+  bloquesHoy?: { horaInicio: string; horaFin: string }[];
 }
 
 export interface MaterialResponse {
@@ -209,6 +210,12 @@ export interface TareaResponse {
   sesionClaseId: string | null;
   titulo: string;
   instrucciones: string | null;
+  adjuntos?: Array<{
+    tipo: "archivo" | "enlace";
+    url: string;
+    nombre?: string | null;
+    tamanoBytes?: number | null;
+  }>;
   tipo: string;
   puntajeMaximo: number;
   publicadaEn: string | null;

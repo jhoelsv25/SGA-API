@@ -59,4 +59,99 @@ export interface IDocentesRepository {
   } | null>;
   contarCargaVigente(docenteId: string): Promise<number>;
   reactivar(id: string, actorId: string): Promise<DocenteResponseDto | null>;
+  obtenerDetalle?(docente: DocenteResponseDto): Promise<DocenteDetalleResponse>;
+}
+
+export type VistaDetalleDocente = "resumen" | "secciones" | "horario" | "historico" | "todo";
+
+export interface DocenteDetalleResponse {
+  docente: DocenteResponseDto;
+  anioAcademico: { id: string; anio: number; estado: string } | null;
+  conteos?: {
+    cursos: number;
+    tutorias: number;
+    horasPlan: number;
+    bloquesHorario: number;
+    notasHorario: number;
+    observacionesAula: number;
+  };
+  cargaActual: Array<{
+    cursoSeccionId: string;
+    cursoNombre: string;
+    colorHex: string | null;
+    seccionId: string;
+    gradoId: string;
+    gradoNumero: number;
+    gradoNombre: string;
+    seccionNombre: string;
+    horasSemanales: number;
+    totalEstudiantes: number;
+  }>;
+  tutorias: Array<{
+    seccionId: string;
+    gradoId: string;
+    gradoNumero: number;
+    gradoNombre: string;
+    seccionNombre: string;
+    aula: string | null;
+    totalEstudiantes: number;
+  }>;
+  horarioSemanal: Array<{
+    id: string;
+    diaSemana: number;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+    colorHex: string | null;
+    seccionId: string;
+    gradoId: string;
+    gradoNumero: number;
+    seccionNombre: string;
+    aula: string | null;
+  }>;
+  resumenSesiones: {
+    total: number;
+    cumplidas: number;
+    parciales: number;
+    noCumplidas: number;
+    justificadas: number;
+    pendientes: number;
+    minutosPerdidos: number;
+  };
+  ultimasSesiones: Array<{
+    id: string;
+    fecha: string;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+    seccionNombre: string;
+    estado: string;
+    tema: string | null;
+    minutosPerdidos: number;
+  }>;
+  ultimasObservaciones: Array<{
+    id: string;
+    fecha: string;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+    seccionNombre: string;
+    estado: string;
+  }>;
+  observacionesHorario: Array<{
+    id: string;
+    seccionId: string;
+    horarioId: string | null;
+    diaSemana: number | null;
+    horaInicio: string | null;
+    horaFin: string | null;
+    cursoNombre: string | null;
+    seccionNombre: string;
+    tipo: "nota" | "observacion" | "cambio";
+    contenido: string;
+    documentoUrl: string | null;
+    autorNombre: string;
+    autorRol: string | null;
+    creadoEn: string;
+  }>;
 }

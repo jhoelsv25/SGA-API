@@ -19,6 +19,8 @@ export type TipoOpcionCatalogo = (typeof TIPOS_OPCION_CATALOGO)[number];
 export const CODIGO_LISTA_COTEJO = "lista_de_cotejo";
 
 export const ROL_ADMINISTRADOR = "Administrador";
+/** Roles que reciben notificación cuando un docente publica su planificación. */
+export const ROLES_SUPERVISION_PLANIFICACION = ["Director", "Subdirector"] as const;
 export const GRADO_MINIMO = 1;
 export const GRADO_MAXIMO = 5;
 

@@ -27,6 +27,29 @@ import {
   type TipoTarea,
 } from "../constants";
 
+export class AdjuntoTareaDto {
+  @ApiProperty({ enum: ["archivo", "enlace"] })
+  @IsIn(["archivo", "enlace"])
+  tipo!: "archivo" | "enlace";
+
+  @ApiProperty()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(500)
+  url!: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  nombre?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  tamanoBytes?: number | null;
+}
+
 export class OpcionPreguntaDto {
   @ApiPropertyOptional()
   @IsOptional()
@@ -96,6 +119,13 @@ export class CrearTareaDto {
   @IsString()
   @MaxLength(2000)
   instrucciones?: string;
+
+  @ApiPropertyOptional({ type: () => [AdjuntoTareaDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AdjuntoTareaDto)
+  adjuntos?: AdjuntoTareaDto[];
 
   @ApiProperty({ enum: TIPOS_TAREA })
   @IsIn(TIPOS_TAREA, { message: "Seleccione un tipo de tarea válido." })
@@ -184,6 +214,13 @@ export class ActualizarTareaDto {
   @IsString()
   @MaxLength(2000)
   instrucciones?: string;
+
+  @ApiPropertyOptional({ type: () => [AdjuntoTareaDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => AdjuntoTareaDto)
+  adjuntos?: AdjuntoTareaDto[];
 
   @ApiPropertyOptional({ enum: TIPOS_TAREA })
   @IsOptional()

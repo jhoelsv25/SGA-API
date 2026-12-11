@@ -3,6 +3,7 @@ import { MENU_SESIONES_HOY } from "../../../common/constants";
 import { AuditService } from "../../../common/services/audit.service";
 import { ahoraEnColegio, minutosDelDia } from "../../marcaciones/utils";
 import { NotificacionesService } from "../../notificaciones/notificaciones.service";
+import { VariablesSistemaService } from "../../variables-sistema/variables-sistema.service";
 import {
   MENSAJES_SESION,
   ROLES_ALERTA_SESION,
@@ -41,6 +42,7 @@ export class SesionesPanelService {
     private readonly ctx: SesionesContextoHelper,
     private readonly cicloSvc: SesionesCicloService,
     @Optional() private readonly notificacionesService?: NotificacionesService,
+    @Optional() private readonly variablesService?: VariablesSistemaService,
   ) {}
 
   async panelDeHoy(): Promise<PanelSesionesResponseDto> {
@@ -49,9 +51,11 @@ export class SesionesPanelService {
     return panel;
   }
 
-  /** Tarea periódica: avisa aunque nadie tenga abierto el panel. */
+  /** Tarea periódica: avisa alertas a supervisores y recordatorios de inicio a docentes. */
   async evaluarAlertas(): Promise<void> {
-    await this.notificarAlertas(await this.calcularPanel());
+    const panel = await this.calcularPanel();
+    await this.notificarAlertas(panel);
+    await this.notificarRecordatoriosInicioDocente(panel);
   }
 
   async asignarReemplazo(
@@ -191,6 +195,80 @@ export class SesionesPanelService {
     } catch (error) {
       this.logger.warn(
         `No se pudieron enviar las alertas de sesiones: ${(error as Error).message}`,
+      );
+    }
+  }
+
+  /**
+   * Envía recordatorio al docente 5 minutos antes del inicio y a la hora exacta de inicio
+   * de cada sesión `pendiente` del día (una sola vez por sesión y momento).
+   */
+  private async notificarRecordatoriosInicioDocente(
+    panel: PanelSesionesResponseDto,
+  ): Promise<void> {
+    if (!this.notificacionesService || !this.repository.mapaUsuariosDeDocentes) return;
+    try {
+      if (this.variablesService) {
+        const activo = await this.variablesService.isActiva(
+          "notificacion.recordatorio_sesiones_docente",
+          true,
+        );
+        if (!activo) return;
+      }
+
+      const minutoActual = minutosDelDia(ahoraEnColegio().hora);
+      const avisos: {
+        clave: string;
+        docenteId: string;
+        sesionId: string;
+        titulo: string;
+        mensaje: string;
+      }[] = [];
+
+      for (const s of panel.sesiones) {
+        if (s.estado !== "pendiente") continue;
+        const faltan = minutosDelDia(s.horaInicio) - minutoActual;
+
+        if (faltan > 0 && faltan <= 5) {
+          avisos.push({
+            clave: `inicio-5m:${s.id}`,
+            docenteId: s.docenteId,
+            sesionId: s.id,
+            titulo:
+              faltan === 1 ? "Su clase inicia en 1 minuto" : `Su clase inicia en ${faltan} minutos`,
+            mensaje: `${s.cursoNombre} – ${s.seccionNombre} (${s.horaInicio}–${s.horaFin}). Recuerde acercarse al kiosko para firmar su ingreso.`,
+          });
+        } else if (faltan <= 0 && faltan >= -1) {
+          avisos.push({
+            clave: `inicio-exacto:${s.id}`,
+            docenteId: s.docenteId,
+            sesionId: s.id,
+            titulo: "Su clase está iniciando ahora",
+            mensaje: `${s.cursoNombre} – ${s.seccionNombre} (${s.horaInicio}–${s.horaFin}). Ya es la hora de inicio; firme su ingreso en el kiosko.`,
+          });
+        }
+      }
+
+      if (avisos.length === 0) return;
+      const docenteIds = [...new Set(avisos.map((a) => a.docenteId))];
+      const usuariosPorDocente = await this.repository.mapaUsuariosDeDocentes(docenteIds);
+
+      for (const aviso of avisos) {
+        const usuarioId = usuariosPorDocente.get(aviso.docenteId);
+        if (!usuarioId) continue;
+        if (!(await this.repository.registrarAlertaEnviada(aviso.clave))) continue;
+        await this.notificacionesService.enviar({
+          usuarioId,
+          titulo: aviso.titulo,
+          mensaje: aviso.mensaje,
+          tipo: "recordatorio",
+          enlaceUrl: "/admin/mi-clase",
+          sesionClaseId: aviso.sesionId,
+        });
+      }
+    } catch (error) {
+      this.logger.warn(
+        `No se pudieron enviar los recordatorios de inicio de sesión: ${(error as Error).message}`,
       );
     }
   }

@@ -55,6 +55,24 @@ export class SesionesCicloService {
     return anio?.id ?? null;
   }
 
+  /** Cierre periódico (cada 45 min desde las 08:00): `pendiente` ya terminada → `no_cumplida`. */
+  async cerrarVencidas(ahora = ahoraEnColegio()): Promise<number> {
+    const resultado = await this.repository.cerrarVencidas(ahora.fecha, ahora.hora);
+    if (resultado.noCumplidas > 0) {
+      await this.auditService.log({
+        accion: "actualizar",
+        tabla: "sesiones_clase",
+        valorNuevo: {
+          proceso: "cierre_periodico",
+          fecha: ahora.fecha,
+          hora: ahora.hora,
+          ...resultado,
+        },
+      });
+    }
+    return resultado.noCumplidas;
+  }
+
   /** Cierre del día: pendiente → no_cumplida; en_curso → parcial "Sin firma de salida". */
   async cerrarDelDia(fecha = ahoraEnColegio().fecha): Promise<void> {
     const { salidaAutomatica } = await this.ctx.configuracion();

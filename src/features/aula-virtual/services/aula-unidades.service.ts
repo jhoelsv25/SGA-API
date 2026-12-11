@@ -3,7 +3,7 @@ import { AnioLectivoCls } from "../../../common/anio-lectivo";
 import { AuditService } from "../../../common/services/audit.service";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
-import { ahoraEnColegio } from "../../marcaciones/utils";
+import { ahoraEnColegio, diaIsoDeFecha } from "../../marcaciones/utils";
 import { MENSAJES_AULA_VIRTUAL } from "../constants";
 import type {
   ActualizarUnidadDto,
@@ -40,18 +40,34 @@ export class AulaUnidadesService {
   /** Cursos con aula virtual del usuario: dicta (docente), supervisa (directivo), cursa (estudiante) o acompaña (apoderado). */
   async misCursos(usuario: AuthenticatedUser): Promise<CursoAulaResponse[]> {
     const anioId = await this.ctx.anioDeTrabajo();
+    let cursos: CursoAulaResponse[];
     if (this.ctx.esRolDeSeguimiento(usuario)) {
-      return this.repository.cursosDelAnio(anioId);
+      cursos = await this.repository.cursosDelAnio(anioId);
+    } else if (usuario.role === "Apoderado") {
+      cursos = await this.repository.cursosDelApoderado(usuario.personaId, anioId);
+    } else {
+      const docenteId = await this.repository.findDocenteIdPorPersona(usuario.personaId);
+      if (docenteId) {
+        const dictados = await this.repository.cursosDelDocente(docenteId, anioId);
+        cursos =
+          dictados.length > 0
+            ? dictados
+            : await this.repository.cursosDelEstudiante(usuario.personaId, anioId);
+      } else {
+        cursos = await this.repository.cursosDelEstudiante(usuario.personaId, anioId);
+      }
     }
-    if (usuario.role === "Apoderado") {
-      return this.repository.cursosDelApoderado(usuario.personaId, anioId);
-    }
-    const docenteId = await this.repository.findDocenteIdPorPersona(usuario.personaId);
-    if (docenteId) {
-      const dictados = await this.repository.cursosDelDocente(docenteId, anioId);
-      if (dictados.length > 0) return dictados;
-    }
-    return this.repository.cursosDelEstudiante(usuario.personaId, anioId);
+
+    if (cursos.length === 0 || !this.repository.horariosHoyPorCursos) return cursos;
+    const diaHoy = diaIsoDeFecha(ahoraEnColegio().fecha);
+    const mapa = await this.repository.horariosHoyPorCursos(
+      cursos.map((c) => c.cursoSeccionId),
+      diaHoy,
+    );
+    return cursos.map((c) => {
+      const bloquesHoy = mapa.get(c.cursoSeccionId);
+      return bloquesHoy?.length ? { ...c, bloquesHoy } : c;
+    });
   }
 
   /** Lista los estudiantes matriculados en la sección del curso (solo docente asignado o directivos). */

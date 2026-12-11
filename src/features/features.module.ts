@@ -19,6 +19,7 @@ import { EstudiantesModule } from "./estudiantes";
 import { ExportacionModule } from "./exportacion";
 import { GradosModule } from "./grados";
 import { HorariosModule } from "./horarios";
+import { HorariosObservacionesModule } from "./horarios-observaciones";
 import { ImportacionModule } from "./importacion";
 import { InstitucionModule } from "./institucion";
 import { MatriculasModule } from "./matriculas";
@@ -69,6 +70,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     SeccionesModule,
     CargaAcademicaModule,
     HorariosModule,
+    HorariosObservacionesModule,
     MatriculasModule,
     CursosModule,
     PlanEstudiosModule,
@@ -118,6 +120,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     SeccionesModule,
     CargaAcademicaModule,
     HorariosModule,
+    HorariosObservacionesModule,
     MatriculasModule,
     CursosModule,
     PlanEstudiosModule,

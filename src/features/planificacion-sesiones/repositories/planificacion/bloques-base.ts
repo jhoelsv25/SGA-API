@@ -1,11 +1,13 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   cursos,
   cursosSeccion,
   docentes,
   grados,
   horarios,
+  roles,
   secciones,
+  usuarioRoles,
   usuarios,
 } from "../../../../core/database/schema";
 import type { BloqueDocente } from "../../interfaces";
@@ -63,4 +65,25 @@ export async function usuarioDeDocente(
     .where(and(eq(docentes.id, docenteId), eq(usuarios.estado, "activo")))
     .limit(1);
   return fila?.id ?? null;
+}
+
+export async function usuariosConRol(
+  deps: PlanificacionSesionesRepositoryDeps,
+  nombresRol: readonly string[],
+): Promise<string[]> {
+  if (nombresRol.length === 0) return [];
+  const filas = await deps.db
+    .selectDistinct({ id: usuarios.id })
+    .from(usuarios)
+    .innerJoin(usuarioRoles, eq(usuarioRoles.usuarioId, usuarios.id))
+    .innerJoin(roles, eq(roles.id, usuarioRoles.rolId))
+    .where(
+      and(
+        inArray(roles.nombre, [...nombresRol]),
+        eq(usuarioRoles.vigente, true),
+        isNull(usuarios.eliminadoEn),
+        eq(usuarios.estado, "activo"),
+      ),
+    );
+  return filas.map((f) => f.id);
 }

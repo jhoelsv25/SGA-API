@@ -92,6 +92,10 @@ export class PlanificacionSesionesRepository {
     return parte2.usuarioDeDocente(this.dependencias(), docenteId);
   }
 
+  async usuariosConRol(nombresRol: readonly string[]): Promise<string[]> {
+    return parte2.usuariosConRol(this.dependencias(), nombresRol);
+  }
+
   // ─── Planificaciones ──────────────────────────────────────────────────────
   private base() {
     return parte3.base(this.dependencias());

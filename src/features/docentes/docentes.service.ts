@@ -71,6 +71,11 @@ export class DocentesService {
     return docente;
   }
 
+  async obtenerDetalle(id: string, vista?: "resumen" | "secciones" | "horario" | "historico" | "todo") {
+    const docente = await this.findById(id);
+    return this.repository.obtenerDetalle(docente, vista);
+  }
+
   /**
    * Una persona solo puede tener una ficha académica vigente (docente o estudiante).
    * Si tiene la de estudiante vigente: sin `baja` se rechaza con un 409 de código estable;
