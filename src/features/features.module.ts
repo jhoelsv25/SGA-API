@@ -36,6 +36,7 @@ import { TurnosModule } from "./turnos";
 import { UsersModule } from "./users";
 import { VariablesSistemaModule } from "./variables-sistema";
 import { MarcacionesModule } from "./marcaciones";
+import { ImportacionAsistenciaModule } from "./importacion-asistencia/importacion-asistencia.module";
 import { AsistenciaClaseModule } from "./asistencia-clase";
 import { SesionesClaseModule } from "./sesiones-clase";
 import { AusenciasDocenteModule } from "./ausencias-docente";
@@ -87,6 +88,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     NotificacionesModule,
     ComunicadosModule,
     MarcacionesModule,
+    ImportacionAsistenciaModule,
     AsistenciaUgelModule,
     AsistenciaClaseModule,
     SesionesClaseModule,
@@ -136,6 +138,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     NotificacionesModule,
     ComunicadosModule,
     MarcacionesModule,
+    ImportacionAsistenciaModule,
     AsistenciaUgelModule,
     AsistenciaClaseModule,
     SesionesClaseModule,

@@ -117,7 +117,7 @@ describe("evaluarDia (Anexo 03, RSG 326-2017)", () => {
 describe("reglas del mes", () => {
   const tardanzas = [1, 2, 3, 4].map(() => evaluar({ entrada: tarde }));
 
-  it("solo la tercera tardanza sale como 3T, y 0 lo desactiva", () => {
+  it("cada tercera tardanza sale como 3T, y 0 lo desactiva", () => {
     expect(aplicarTerceraTardanza(tardanzas, 3).map((d) => d.codigo)).toEqual([
       "T",
       "T",
@@ -127,13 +127,31 @@ describe("reglas del mes", () => {
     expect(aplicarTerceraTardanza(tardanzas, 0).map((d) => d.codigo)).toEqual(["T", "T", "T", "T"]);
   });
 
-  it("el Anexo 04 suma la 3T como inasistencia y todos los minutos de tardanza", () => {
-    expect(totalizar(aplicarTerceraTardanza(tardanzas, 3))).toEqual({
-      diasInasistencia: 1,
-      minutosTardanza: 32,
-      minutosPermisoSinGoce: 0,
-      diasHuelga: 0,
+  it("el Anexo 04 suma la 3T como inasistencia y solo los minutos de las tardanzas que sobran", () => {
+    const resultado = totalizar(aplicarTerceraTardanza(tardanzas, 3));
+    expect(resultado.diasInasistencia).toBe(1);
+    expect(resultado.minutosTardanza).toBe(tardanzas[3].minutosTardanza);
+    expect(resultado.minutosTardanza).toBeGreaterThan(0);
+  });
+
+  it("con siete tardanzas salen dos días y solo la séptima se descuenta por minutos", () => {
+    const siete = [1, 2, 3, 4, 5, 6, 7].map(() => evaluar({ entrada: tarde }));
+    const aplicadas = aplicarTerceraTardanza(siete, 3);
+    expect(aplicadas.map((d) => d.codigo)).toEqual(["T", "T", "3T", "T", "T", "3T", "T"]);
+    expect(totalizar(aplicadas)).toMatchObject({
+      diasInasistencia: 2,
+      minutosTardanza: siete[6].minutosTardanza,
     });
+  });
+
+  it("con menos tardanzas que un grupo, solo se cuentan sus minutos", () => {
+    const dos = tardanzas.slice(0, 2);
+    const aplicadas = aplicarTerceraTardanza(dos, 3);
+    expect(totalizar(aplicadas).diasInasistencia).toBe(0);
+    expect(totalizar(aplicadas).minutosTardanza).toBe(totalizar(dos).minutosTardanza);
+  });
+
+  it("convierte minutos a horas y minutos", () => {
     expect(horasYMinutos(135)).toEqual({ horas: 2, minutos: 15 });
   });
 });

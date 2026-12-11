@@ -49,6 +49,6 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     // MarcacionesBiometricasProcesador,
     AuditService,
   ],
-  exports: [MarcacionesService, MarcacionesRepository],
+  exports: [MarcacionesService, MarcacionesRepository, MarcacionesBiometricasRepository],
 })
 export class MarcacionesModule {}

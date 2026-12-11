@@ -505,6 +505,13 @@
       "when": 1797006600000,
       "tag": "0068_fn_obtener_detalle_docente",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797093000000,
+      "tag": "0069_importaciones_asistencia",
+      "breakpoints": true
     }
   ]
 }

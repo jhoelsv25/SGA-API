@@ -29,6 +29,9 @@ export const MENU_MI_CARNE = "/admin/mi-carne";
  */
 export const MENU_MARCACIONES_PENDIENTES = "/admin/marcaciones-pendientes";
 
+/** RF-022 V10: la asistencia del personal entra por el Excel mensual del reloj. */
+export const MENU_IMPORTAR_ASISTENCIA = "/admin/importar-asistencia";
+
 /** RF-022 V6: contraste de las tres formas de marcar. */
 export const MENU_CONCILIACION = "/admin/conciliacion-marcaciones";
 

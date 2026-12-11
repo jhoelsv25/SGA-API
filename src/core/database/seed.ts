@@ -4,12 +4,11 @@ import { asegurarCuentaServicioBiometrico } from "./seed-cuenta-biometrico";
 import {
   MENU_CALENDARIO,
   MENU_CORREGIR_DATOS_CRITICOS,
-  MENU_ESCRITORIO_BIOMETRICOS,
   MENU_HORARIOS,
   MENU_SECCIONES,
   MENU_MI_HORARIO,
   MENU_MARCACIONES_HOY,
-  MENU_MARCACIONES_PENDIENTES,
+  MENU_IMPORTAR_ASISTENCIA,
   MENU_MARCACION_MANUAL,
   MENU_CONCILIACION,
   MENU_ASISTENCIA_CLASE,
@@ -1309,12 +1308,13 @@ WHERE m.codigo = 'configuracion'
       orden: 7,
       roles: ["Director", "Subdirector", "Secretaria", "Soporte TI"],
     },
+    // RF-022 V10: «Marcaciones pendientes» queda oculta (la asistencia del personal se importa del Excel).
     {
-      nombre: "Marcaciones pendientes",
-      ruta: MENU_MARCACIONES_PENDIENTES,
-      icono: "FingerPrintIcon",
+      nombre: "Importar asistencia",
+      ruta: MENU_IMPORTAR_ASISTENCIA,
+      icono: "FileImportIcon",
       orden: 6,
-      roles: ["Soporte TI", "Secretaria"],
+      roles: ["Soporte TI", "Administrador", "Director"],
     },
   ];
   for (const menu of MENUS_ASISTENCIA) {
@@ -1560,22 +1560,7 @@ WHERE mo.codigo = 'configuracion' AND c.es_contenedor AND c.nombre = 'Kiosko y s
          WHERE x.modulo_id = m.id AND x.es_contenedor AND x.nombre = 'Dispositivos'
        );`,
   );
-  await pool.query(
-    `INSERT INTO menus (modulo_id, menu_padre_id, nombre, ruta, icono, orden, es_contenedor, aplicaciones)
-     SELECT c.modulo_id, c.id, 'Biométricos', $1::varchar, 'biometrico', 1, false, ARRAY['escritorio']::text[]
-     FROM menus c JOIN modulos m ON m.id = c.modulo_id
-     WHERE m.codigo = 'seguridad' AND c.es_contenedor AND c.nombre = 'Dispositivos'
-       AND NOT EXISTS (SELECT 1 FROM menus x WHERE x.ruta = $1::varchar);`,
-    [MENU_ESCRITORIO_BIOMETRICOS],
-  );
-  await pool.query(
-    `INSERT INTO rol_menus (rol_id, menu_id)
-     SELECT r.id, m.id FROM roles r, menus m
-     WHERE r.nombre = 'Administrador' AND m.ruta = $1
-     ON CONFLICT DO NOTHING;`,
-    [MENU_ESCRITORIO_BIOMETRICOS],
-  );
-  console.log("✔ Opción 'Biométricos' del escritorio registrada (solo Administrador).");
+  // RF-022 V10: la opción «Biométricos» del escritorio queda oculta mientras el programa del reloj esté apagado.
 
   // RF-022: cuenta de servicio con la que el programa del reloj pide la aprobación de su equipo.
   await asegurarCuentaServicioBiometrico(pool);

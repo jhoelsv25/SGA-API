@@ -1210,8 +1210,16 @@ export const marcaciones = pgTable(
     equipoId: uuid("equipo_id"),
     /** Código único de la computadora kiosko donde se marcó; no cambia aunque se renombre. */
     equipoCodigo: varchar("equipo_codigo", { length: 20 }),
+    /** RF-022 V10: importación del Excel del reloj que generó la marcación (null si no vino de ahí). */
+    importacionId: uuid("importacion_id"),
   },
   (table) => [
+    index("ix_marcaciones_importacion").using("btree", table.importacionId.asc().nullsLast()),
+    foreignKey({
+      columns: [table.importacionId],
+      foreignColumns: [importacionesAsistencia.id],
+      name: "fk_marcaciones_importacion",
+    }),
     uniqueIndex("ux_marcaciones_biometrico_persona_hora")
       .using(
         "btree",
@@ -1279,6 +1287,56 @@ export const marcaciones = pgTable(
       "ck_marcaciones_tipo",
       sql`(tipo)::text = ANY ((ARRAY['entrada'::character varying, 'salida'::character varying])::text[])`,
     ),
+  ],
+);
+
+// RF-022 V10: Excel mensual del reloj que sube Soporte TI. `datos` guarda lo leído del archivo, los vínculos
+// código del reloj → persona y las correcciones de marcas hechas en la vista previa; al confirmar se generan
+// las `marcaciones` (origen «biometrico») y al cerrar el mes ya no se puede importar ni reemplazar.
+export const importacionesAsistencia = pgTable(
+  "importaciones_asistencia",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    codigo: varchar({ length: 30 }).notNull(),
+    periodoDesde: date("periodo_desde").notNull(),
+    periodoHasta: date("periodo_hasta").notNull(),
+    estado: varchar({ length: 15 }).default("borrador").notNull(),
+    nombreArchivo: varchar("nombre_archivo", { length: 255 }).notNull(),
+    archivoUrl: varchar("archivo_url", { length: 500 }),
+    hoja: varchar({ length: 100 }).notNull(),
+    datos: jsonb().notNull(),
+    creadaPorId: uuid("creada_por_id").notNull(),
+    creadaEn: timestamp("creada_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    confirmadaPorId: uuid("confirmada_por_id"),
+    confirmadaEn: timestamp("confirmada_en", { precision: 0, mode: "string" }),
+    cerradaPorId: uuid("cerrada_por_id"),
+    cerradaEn: timestamp("cerrada_en", { precision: 0, mode: "string" }),
+  },
+  (table) => [
+    uniqueIndex("ux_importaciones_asistencia_codigo").on(table.codigo),
+    index("ix_importaciones_asistencia_periodo").on(table.periodoDesde, table.estado),
+    foreignKey({
+      columns: [table.creadaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_importaciones_asistencia_creada_por",
+    }),
+    foreignKey({
+      columns: [table.confirmadaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_importaciones_asistencia_confirmada_por",
+    }),
+    foreignKey({
+      columns: [table.cerradaPorId],
+      foreignColumns: [usuarios.id],
+      name: "fk_importaciones_asistencia_cerrada_por",
+    }),
+    check(
+      "ck_importaciones_asistencia_estado",
+      sql`(estado)::text = ANY ((ARRAY['borrador'::character varying, 'confirmada'::character varying, 'cerrada'::character varying, 'reemplazada'::character varying])::text[])`,
+    ),
+    check("ck_importaciones_asistencia_periodo", sql`periodo_hasta >= periodo_desde`),
   ],
 );
 
