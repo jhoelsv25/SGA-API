@@ -210,10 +210,21 @@ export class HorariosService {
     if (!info) {
       throw new NotFoundException("La sección no existe.");
     }
+    const bloqueInfo = dto.horarioId
+      ? await this.horariosRepo.infoBloqueParaObservacion(dto.horarioId, seccionId)
+      : null;
+    if (dto.horarioId && !bloqueInfo) {
+      throw new NotFoundException("El bloque de horario no pertenece a esta sección.");
+    }
     const contenido = dto.contenido.trim();
     const tipo = dto.tipo ?? "observacion";
     const creada = await this.horariosRepo.crearObservacion({
       seccionId,
+      horarioId: bloqueInfo?.horarioId ?? null,
+      diaSemana: bloqueInfo?.diaSemana ?? null,
+      horaInicio: bloqueInfo?.horaInicio ?? null,
+      horaFin: bloqueInfo?.horaFin ?? null,
+      cursoNombre: bloqueInfo?.cursoNombre ?? null,
       usuarioId: usuario.id,
       rolAutor: usuario.role ?? null,
       tipo,
@@ -224,7 +235,12 @@ export class HorariosService {
       accion: "crear",
       tabla: "horarios_observaciones",
       registroId: creada.id,
-      valorNuevo: { seccionId, tipo, contenido },
+      valorNuevo: {
+        seccionId,
+        horarioId: creada.horarioId,
+        tipo,
+        contenido,
+      },
       direccionIp: ip,
     });
     return creada;

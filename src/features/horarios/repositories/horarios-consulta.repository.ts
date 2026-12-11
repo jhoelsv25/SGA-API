@@ -237,6 +237,11 @@ export class HorariosConsultaRepository {
       .select({
         id: horariosObservaciones.id,
         seccionId: horariosObservaciones.seccionId,
+        horarioId: horariosObservaciones.horarioId,
+        diaSemana: horariosObservaciones.diaSemana,
+        horaInicio: horariosObservaciones.horaInicio,
+        horaFin: horariosObservaciones.horaFin,
+        cursoNombre: horariosObservaciones.cursoNombre,
         tipo: horariosObservaciones.tipo,
         contenido: horariosObservaciones.contenido,
         autorId: horariosObservaciones.usuarioId,
@@ -261,6 +266,11 @@ export class HorariosConsultaRepository {
       return {
         id: f.id,
         seccionId: f.seccionId,
+        horarioId: f.horarioId ?? null,
+        diaSemana: f.diaSemana ?? null,
+        horaInicio: f.horaInicio ?? null,
+        horaFin: f.horaFin ?? null,
+        cursoNombre: f.cursoNombre ?? null,
         tipo: f.tipo as TipoObservacionHorario,
         contenido: f.contenido,
         autorId: f.autorId,
@@ -271,8 +281,48 @@ export class HorariosConsultaRepository {
     });
   }
 
+  async infoBloqueParaObservacion(
+    horarioId: string,
+    seccionId: string,
+  ): Promise<{
+    horarioId: string;
+    diaSemana: number;
+    horaInicio: string;
+    horaFin: string;
+    cursoNombre: string;
+  } | null> {
+    const [fila] = await this.db
+      .select({
+        horarioId: horarios.id,
+        diaSemana: horarios.diaSemana,
+        horaInicio: sql<string>`to_char(${horarios.horaInicio}, 'HH24:MI')`,
+        horaFin: sql<string>`to_char(${horarios.horaFin}, 'HH24:MI')`,
+        tipoBloque: horarios.tipoBloque,
+        cursoNombre: cursos.nombre,
+      })
+      .from(horarios)
+      .leftJoin(cursosSeccion, eq(horarios.cursoSeccionId, cursosSeccion.id))
+      .leftJoin(cursos, eq(cursosSeccion.cursoId, cursos.id))
+      .where(and(eq(horarios.id, horarioId), eq(horarios.seccionId, seccionId)))
+      .limit(1);
+
+    if (!fila) return null;
+    return {
+      horarioId: fila.horarioId,
+      diaSemana: fila.diaSemana,
+      horaInicio: fila.horaInicio,
+      horaFin: fila.horaFin,
+      cursoNombre: fila.cursoNombre ?? (fila.tipoBloque === "receso" ? "Receso escolar" : "Clase"),
+    };
+  }
+
   async crearObservacion(datos: {
     seccionId: string;
+    horarioId?: string | null;
+    diaSemana?: number | null;
+    horaInicio?: string | null;
+    horaFin?: string | null;
+    cursoNombre?: string | null;
     usuarioId: string;
     rolAutor: string | null;
     tipo: TipoObservacionHorario;
@@ -282,6 +332,11 @@ export class HorariosConsultaRepository {
       .insert(horariosObservaciones)
       .values({
         seccionId: datos.seccionId,
+        horarioId: datos.horarioId ?? null,
+        diaSemana: datos.diaSemana ?? null,
+        horaInicio: datos.horaInicio ?? null,
+        horaFin: datos.horaFin ?? null,
+        cursoNombre: datos.cursoNombre ?? null,
         usuarioId: datos.usuarioId,
         rolAutor: datos.rolAutor,
         tipo: datos.tipo,
@@ -290,6 +345,11 @@ export class HorariosConsultaRepository {
       .returning({
         id: horariosObservaciones.id,
         seccionId: horariosObservaciones.seccionId,
+        horarioId: horariosObservaciones.horarioId,
+        diaSemana: horariosObservaciones.diaSemana,
+        horaInicio: horariosObservaciones.horaInicio,
+        horaFin: horariosObservaciones.horaFin,
+        cursoNombre: horariosObservaciones.cursoNombre,
         tipo: horariosObservaciones.tipo,
         contenido: horariosObservaciones.contenido,
         autorId: horariosObservaciones.usuarioId,
@@ -317,6 +377,11 @@ export class HorariosConsultaRepository {
     return {
       id: creada.id,
       seccionId: creada.seccionId,
+      horarioId: creada.horarioId ?? null,
+      diaSemana: creada.diaSemana ?? null,
+      horaInicio: creada.horaInicio ?? null,
+      horaFin: creada.horaFin ?? null,
+      cursoNombre: creada.cursoNombre ?? null,
       tipo: creada.tipo as TipoObservacionHorario,
       contenido: creada.contenido,
       autorId: creada.autorId,

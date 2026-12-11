@@ -1,10 +1,17 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { IsIn, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
 
 export const TIPOS_OBSERVACION_HORARIO = ["nota", "observacion", "cambio"] as const;
 export type TipoObservacionHorario = (typeof TIPOS_OBSERVACION_HORARIO)[number];
 
 export class CrearObservacionHorarioDto {
+  @ApiPropertyOptional({
+    description: "UUID del bloque horario específico al que se asocia la observación (opcional)",
+  })
+  @IsOptional()
+  @IsUUID("4", { message: "El bloque de horario no es válido." })
+  horarioId?: string;
+
   @ApiPropertyOptional({
     enum: TIPOS_OBSERVACION_HORARIO,
     default: "observacion",
@@ -31,6 +38,21 @@ export class ObservacionHorarioResponseDto {
 
   @ApiProperty()
   seccionId!: string;
+
+  @ApiPropertyOptional({ nullable: true })
+  horarioId!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  diaSemana!: number | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  horaInicio!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  horaFin!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  cursoNombre!: string | null;
 
   @ApiProperty({ enum: TIPOS_OBSERVACION_HORARIO })
   tipo!: TipoObservacionHorario;

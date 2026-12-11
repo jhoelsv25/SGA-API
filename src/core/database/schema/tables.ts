@@ -3743,6 +3743,11 @@ export const horariosObservaciones = pgTable(
   {
     id: uuid().defaultRandom().primaryKey().notNull(),
     seccionId: uuid("seccion_id").notNull(),
+    horarioId: uuid("horario_id"),
+    diaSemana: smallint("dia_semana"),
+    horaInicio: varchar("hora_inicio", { length: 5 }),
+    horaFin: varchar("hora_fin", { length: 5 }),
+    cursoNombre: varchar("curso_nombre", { length: 150 }),
     usuarioId: uuid("usuario_id").notNull(),
     rolAutor: varchar("rol_autor", { length: 60 }),
     tipo: varchar({ length: 30 }).default("observacion").notNull(),
@@ -3757,11 +3762,20 @@ export const horariosObservaciones = pgTable(
       table.seccionId.asc().nullsLast().op("uuid_ops"),
       table.creadoEn.desc().nullsLast().op("timestamp_ops"),
     ),
+    index("ix_horarios_observaciones_horario").using(
+      "btree",
+      table.horarioId.asc().nullsLast().op("uuid_ops"),
+    ),
     foreignKey({
       columns: [table.seccionId],
       foreignColumns: [secciones.id],
       name: "fk_horarios_observaciones_seccion",
     }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.horarioId],
+      foreignColumns: [horarios.id],
+      name: "fk_horarios_observaciones_horario",
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.usuarioId],
       foreignColumns: [usuarios.id],

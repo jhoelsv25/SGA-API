@@ -159,6 +159,10 @@ export class HorariosRepository implements IHorariosRepository {
     return this.consultaRepo.listarObservaciones(seccionId);
   }
 
+  infoBloqueParaObservacion(horarioId: string, seccionId: string) {
+    return this.consultaRepo.infoBloqueParaObservacion(horarioId, seccionId);
+  }
+
   crearObservacion(datos: Parameters<HorariosConsultaRepository["crearObservacion"]>[0]) {
     return this.consultaRepo.crearObservacion(datos);
   }
