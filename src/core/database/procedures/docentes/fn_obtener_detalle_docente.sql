@@ -1,29 +1,44 @@
 -- ============================================================================
 -- Función: fn_obtener_detalle_docente
--- Descripción: Devuelve en una sola consulta JSONB el perfil académico y
---              operativo de un docente: año lectivo vigente, carga actual,
---              tutorías, horario semanal, resumen e histórico de sesiones y
---              observaciones de aula.
--- Parámetro: p_docente_id (UUID)
--- Retorno: JSONB
+-- Descripción: Consulta modular del perfil del docente por vista para evitar
+--              sobrecarga en una sola llamada:
+--              - 'resumen'   : año lectivo, totales KPI y conteos por pestaña
+--              - 'secciones' : carga académica y tutorías
+--              - 'horario'   : bloques del horario semanal
+--              - 'historico' : notas del horario, últimas sesiones y observaciones
+--              - 'todo'      : compatibilidad completa
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_obtener_detalle_docente(p_docente_id UUID)
+DROP FUNCTION IF EXISTS fn_obtener_detalle_docente(UUID);
+
+CREATE OR REPLACE FUNCTION fn_obtener_detalle_docente(
+  p_docente_id UUID,
+  p_vista TEXT DEFAULT 'todo'
+)
 RETURNS JSONB
 LANGUAGE plpgsql
 STABLE
 AS $$
 DECLARE
+  v_vista            TEXT := COALESCE(NULLIF(LOWER(TRIM(p_vista)), ''), 'todo');
   v_anio_id          UUID;
   v_anio_json        JSONB;
-  v_carga            JSONB;
-  v_tutorias         JSONB;
-  v_horario          JSONB;
-  v_resumen_sesiones JSONB;
-  v_ultimas_sesiones JSONB;
-  v_observaciones    JSONB;
+  v_carga            JSONB := '[]'::jsonb;
+  v_tutorias         JSONB := '[]'::jsonb;
+  v_horario          JSONB := '[]'::jsonb;
+  v_resumen_sesiones JSONB := jsonb_build_object(
+    'total', 0, 'cumplidas', 0, 'parciales', 0,
+    'noCumplidas', 0, 'justificadas', 0, 'pendientes', 0, 'minutosPerdidos', 0
+  );
+  v_ultimas_sesiones JSONB := '[]'::jsonb;
+  v_observaciones    JSONB := '[]'::jsonb;
+  v_obs_horario      JSONB := '[]'::jsonb;
+  v_conteos          JSONB := jsonb_build_object(
+    'cursos', 0, 'tutorias', 0, 'horasPlan', 0, 'bloquesHorario', 0,
+    'notasHorario', 0, 'observacionesAula', 0
+  );
 BEGIN
-  -- 1. Año académico vigente (prioriza 'en_curso' sobre 'planificacion')
+  -- Año académico vigente (prioriza 'en_curso' sobre 'planificacion')
   SELECT
     a.id,
     jsonb_build_object('id', a.id, 'anio', a.anio, 'estado', a.estado)
@@ -33,8 +48,74 @@ BEGIN
   ORDER BY CASE WHEN a.estado = 'en_curso' THEN 0 ELSE 1 END, a.anio DESC
   LIMIT 1;
 
-  -- 2. Carga académica actual (cursos y secciones asignadas)
-  IF v_anio_id IS NOT NULL THEN
+  -- Vista: resumen (KPIs y conteos rápidos sin traer listas pesadas)
+  IF v_vista IN ('resumen', 'todo') THEN
+    SELECT jsonb_build_object(
+      'total', count(*)::int,
+      'cumplidas', count(*) FILTER (WHERE sc.estado = 'cumplida')::int,
+      'parciales', count(*) FILTER (WHERE sc.estado = 'parcial')::int,
+      'noCumplidas', count(*) FILTER (WHERE sc.estado = 'no_cumplida')::int,
+      'justificadas', count(*) FILTER (WHERE sc.estado = 'justificada')::int,
+      'pendientes', count(*) FILTER (WHERE sc.estado IN ('pendiente', 'en_curso'))::int,
+      'minutosPerdidos', COALESCE(SUM(CASE WHEN sc.estado <> 'justificada' THEN sc.minutos_perdidos ELSE 0 END), 0)::int
+    )
+    INTO v_resumen_sesiones
+    FROM sesiones_clase sc
+    INNER JOIN horarios h ON h.id = sc.horario_id
+    INNER JOIN secciones s ON s.id = h.seccion_id
+    WHERE sc.docente_id = p_docente_id
+      AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id);
+
+    SELECT jsonb_build_object(
+      'cursos', COALESCE((
+        SELECT count(*)::int
+        FROM cursos_seccion cs
+        INNER JOIN secciones s ON s.id = cs.seccion_id
+        WHERE cs.docente_id = p_docente_id
+          AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+      ), 0),
+      'tutorias', COALESCE((
+        SELECT count(*)::int
+        FROM secciones s
+        WHERE s.tutor_id = p_docente_id
+          AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+      ), 0),
+      'horasPlan', COALESCE((
+        SELECT ROUND(SUM(EXTRACT(EPOCH FROM (h.hora_fin - h.hora_inicio)) / 2700.0))::int
+        FROM horarios h
+        INNER JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
+        INNER JOIN secciones s ON s.id = h.seccion_id
+        WHERE cs.docente_id = p_docente_id
+          AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+          AND h.tipo_bloque = 'clase'
+      ), 0),
+      'bloquesHorario', COALESCE((
+        SELECT count(*)::int
+        FROM horarios h
+        INNER JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
+        INNER JOIN secciones s ON s.id = h.seccion_id
+        WHERE cs.docente_id = p_docente_id
+          AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+          AND h.tipo_bloque = 'clase'
+      ), 0),
+      'notasHorario', COALESCE((
+        SELECT count(*)::int
+        FROM horarios_observaciones ho
+        INNER JOIN horarios h ON h.id = ho.horario_id
+        INNER JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
+        WHERE cs.docente_id = p_docente_id
+      ), 0),
+      'observacionesAula', COALESCE((
+        SELECT count(*)::int
+        FROM observaciones_aula oa
+        WHERE oa.docente_id = p_docente_id
+      ), 0)
+    )
+    INTO v_conteos;
+  END IF;
+
+  -- Vista: secciones y carga académica
+  IF v_vista IN ('secciones', 'todo') AND v_anio_id IS NOT NULL THEN
     SELECT COALESCE(jsonb_agg(item ORDER BY (item->>'gradoNumero')::int, item->>'seccionNombre', item->>'cursoNombre'), '[]'::jsonb)
     INTO v_carga
     FROM (
@@ -68,7 +149,6 @@ BEGIN
         AND s.anio_academico_id = v_anio_id
     ) sub;
 
-    -- 3. Tutorías de sección
     SELECT COALESCE(jsonb_agg(
       jsonb_build_object(
         'seccionId', s.id,
@@ -91,8 +171,10 @@ BEGIN
     INNER JOIN grados g ON g.id = s.grado_id
     WHERE s.tutor_id = p_docente_id
       AND s.anio_academico_id = v_anio_id;
+  END IF;
 
-    -- 4. Horario semanal del docente
+  -- Vista: horario semanal
+  IF v_vista IN ('horario', 'todo') AND v_anio_id IS NOT NULL THEN
     SELECT COALESCE(jsonb_agg(
       jsonb_build_object(
         'id', h.id,
@@ -118,81 +200,96 @@ BEGIN
     WHERE cs.docente_id = p_docente_id
       AND s.anio_academico_id = v_anio_id
       AND h.tipo_bloque = 'clase';
-  ELSE
-    v_carga := '[]'::jsonb;
-    v_tutorias := '[]'::jsonb;
-    v_horario := '[]'::jsonb;
   END IF;
 
-  -- 5. Resumen de sesiones de clase
-  SELECT jsonb_build_object(
-    'total', count(*)::int,
-    'cumplidas', count(*) FILTER (WHERE sc.estado = 'cumplida')::int,
-    'parciales', count(*) FILTER (WHERE sc.estado = 'parcial')::int,
-    'noCumplidas', count(*) FILTER (WHERE sc.estado = 'no_cumplida')::int,
-    'justificadas', count(*) FILTER (WHERE sc.estado = 'justificada')::int,
-    'pendientes', count(*) FILTER (WHERE sc.estado IN ('pendiente', 'en_curso'))::int,
-    'minutosPerdidos', COALESCE(SUM(CASE WHEN sc.estado <> 'justificada' THEN sc.minutos_perdidos ELSE 0 END), 0)::int
-  )
-  INTO v_resumen_sesiones
-  FROM sesiones_clase sc
-  INNER JOIN horarios h ON h.id = sc.horario_id
-  INNER JOIN secciones s ON s.id = h.seccion_id
-  WHERE sc.docente_id = p_docente_id
-    AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id);
+  -- Vista: histórico (sesiones, notas de horario y observaciones de aula)
+  IF v_vista IN ('historico', 'todo') THEN
+    SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
+    INTO v_ultimas_sesiones
+    FROM (
+      SELECT jsonb_build_object(
+        'id', sc.id,
+        'fecha', sc.fecha,
+        'horaInicio', COALESCE(to_char(sc.hora_inicio_plan, 'HH24:MI'), to_char(h.hora_inicio, 'HH24:MI')),
+        'horaFin', COALESCE(to_char(sc.hora_fin_plan, 'HH24:MI'), to_char(h.hora_fin, 'HH24:MI')),
+        'cursoNombre', c.nombre,
+        'seccionNombre', concat(g.numero, '.° ', s.nombre),
+        'estado', sc.estado,
+        'tema', sc.tema,
+        'minutosPerdidos', sc.minutos_perdidos
+      ) AS row_json
+      FROM sesiones_clase sc
+      INNER JOIN horarios h ON h.id = sc.horario_id
+      INNER JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
+      INNER JOIN cursos c ON c.id = cs.curso_id
+      INNER JOIN secciones s ON s.id = h.seccion_id
+      INNER JOIN grados g ON g.id = s.grado_id
+      WHERE sc.docente_id = p_docente_id
+        AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+      ORDER BY sc.fecha DESC, sc.hora_inicio_plan DESC
+      LIMIT 50
+    ) sub;
 
-  -- 6. Últimas 50 sesiones de clase
-  SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
-  INTO v_ultimas_sesiones
-  FROM (
-    SELECT jsonb_build_object(
-      'id', sc.id,
-      'fecha', sc.fecha,
-      'horaInicio', COALESCE(to_char(sc.hora_inicio_plan, 'HH24:MI'), to_char(h.hora_inicio, 'HH24:MI')),
-      'horaFin', COALESCE(to_char(sc.hora_fin_plan, 'HH24:MI'), to_char(h.hora_fin, 'HH24:MI')),
-      'cursoNombre', c.nombre,
-      'seccionNombre', concat(g.numero, '.° ', s.nombre),
-      'estado', sc.estado,
-      'tema', sc.tema,
-      'minutosPerdidos', sc.minutos_perdidos
-    ) AS row_json
-    FROM sesiones_clase sc
-    INNER JOIN horarios h ON h.id = sc.horario_id
-    INNER JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
-    INNER JOIN cursos c ON c.id = cs.curso_id
-    INNER JOIN secciones s ON s.id = h.seccion_id
-    INNER JOIN grados g ON g.id = s.grado_id
-    WHERE sc.docente_id = p_docente_id
-      AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
-    ORDER BY sc.fecha DESC, sc.hora_inicio_plan DESC
-    LIMIT 50
-  ) sub;
+    SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
+    INTO v_observaciones
+    FROM (
+      SELECT jsonb_build_object(
+        'id', oa.id,
+        'fecha', oa.fecha,
+        'horaInicio', to_char(oa.hora_inicio_programada, 'HH24:MI'),
+        'horaFin', to_char(oa.hora_fin_programada, 'HH24:MI'),
+        'cursoNombre', c.nombre,
+        'seccionNombre', concat(g.numero, '.° ', s.nombre),
+        'estado', oa.estado
+      ) AS row_json
+      FROM observaciones_aula oa
+      INNER JOIN cursos_seccion cs ON cs.id = oa.curso_seccion_id
+      INNER JOIN cursos c ON c.id = cs.curso_id
+      INNER JOIN secciones s ON s.id = cs.seccion_id
+      INNER JOIN grados g ON g.id = s.grado_id
+      WHERE oa.docente_id = p_docente_id
+      ORDER BY oa.fecha DESC, oa.hora_inicio_programada DESC
+      LIMIT 20
+    ) sub;
 
-  -- 7. Últimas 20 observaciones de aula
-  SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
-  INTO v_observaciones
-  FROM (
-    SELECT jsonb_build_object(
-      'id', oa.id,
-      'fecha', oa.fecha,
-      'horaInicio', to_char(oa.hora_inicio_programada, 'HH24:MI'),
-      'horaFin', to_char(oa.hora_fin_programada, 'HH24:MI'),
-      'cursoNombre', c.nombre,
-      'seccionNombre', concat(g.numero, '.° ', s.nombre),
-      'estado', oa.estado
-    ) AS row_json
-    FROM observaciones_aula oa
-    INNER JOIN cursos_seccion cs ON cs.id = oa.curso_seccion_id
-    INNER JOIN cursos c ON c.id = cs.curso_id
-    INNER JOIN secciones s ON s.id = cs.seccion_id
-    INNER JOIN grados g ON g.id = s.grado_id
-    WHERE oa.docente_id = p_docente_id
-    ORDER BY oa.fecha DESC, oa.hora_inicio_programada DESC
-    LIMIT 20
-  ) sub;
+    SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
+    INTO v_obs_horario
+    FROM (
+      SELECT jsonb_build_object(
+        'id', ho.id,
+        'seccionId', ho.seccion_id,
+        'horarioId', ho.horario_id,
+        'diaSemana', ho.dia_semana,
+        'horaInicio', ho.hora_inicio,
+        'horaFin', ho.hora_fin,
+        'cursoNombre', ho.curso_nombre,
+        'seccionNombre', concat(g.numero, '.° ', s.nombre),
+        'tipo', ho.tipo,
+        'contenido', ho.contenido,
+        'documentoUrl', ho.documento_url,
+        'autorNombre', COALESCE(
+          NULLIF(TRIM(concat_ws(' ', p.apellido_paterno, p.apellido_materno, p.nombres)), ''),
+          u.nombre_usuario
+        ),
+        'autorRol', ho.rol_autor,
+        'creadoEn', ho.creado_en
+      ) AS row_json
+      FROM horarios_observaciones ho
+      INNER JOIN horarios h ON h.id = ho.horario_id
+      INNER JOIN cursos_seccion cs ON cs.id = h.curso_seccion_id
+      INNER JOIN secciones s ON s.id = ho.seccion_id
+      INNER JOIN grados g ON g.id = s.grado_id
+      INNER JOIN usuarios u ON u.id = ho.usuario_id
+      LEFT JOIN personas p ON p.id = u.persona_id
+      WHERE cs.docente_id = p_docente_id
+      ORDER BY ho.creado_en DESC
+      LIMIT 30
+    ) sub;
+  END IF;
 
   RETURN jsonb_build_object(
     'anioAcademico', v_anio_json,
+    'conteos', v_conteos,
     'cargaActual', v_carga,
     'tutorias', v_tutorias,
     'horarioSemanal', v_horario,
@@ -201,7 +298,8 @@ BEGIN
       'noCumplidas', 0, 'justificadas', 0, 'pendientes', 0, 'minutosPerdidos', 0
     )),
     'ultimasSesiones', v_ultimas_sesiones,
-    'ultimasObservaciones', v_observaciones
+    'ultimasObservaciones', v_observaciones,
+    'observacionesHorario', v_obs_horario
   );
 END;
 $$;

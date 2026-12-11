@@ -37,8 +37,11 @@ export class DocentesRepository implements IDocentesRepository {
     return parte1.findById(id, ejecutor);
   }
 
-  async obtenerDetalle(docente: DocenteResponseDto) {
-    return parteDetalle.obtenerDetalle(this.dependencias(), docente);
+  async obtenerDetalle(
+    docente: DocenteResponseDto,
+    vista?: import("../interfaces").VistaDetalleDocente,
+  ) {
+    return parteDetalle.obtenerDetalle(this.dependencias(), docente, vista);
   }
 
   async findByCodigo(codigo: string): Promise<DocenteResponseDto | null> {

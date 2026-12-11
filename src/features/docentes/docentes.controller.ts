@@ -56,11 +56,14 @@ export class DocentesController {
   @Get(":id/detalle")
   @Permiso("permiso.docentes.consultar")
   @ApiOperation({
-    summary: "Obtener perfil integral del docente (datos, carga, secciones, horario e histórico)",
+    summary: "Obtener perfil del docente por vista (resumen, secciones, horario, historico o todo)",
   })
   @ApiResponse({ status: 404, description: "Docente no encontrado" })
-  async obtenerDetalle(@Param("id", ParseUUIDPipe) id: string) {
-    return this.docentesService.obtenerDetalle(id);
+  async obtenerDetalle(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("vista") vista?: "resumen" | "secciones" | "horario" | "historico" | "todo",
+  ) {
+    return this.docentesService.obtenerDetalle(id, vista);
   }
 
   @Get(":id")
