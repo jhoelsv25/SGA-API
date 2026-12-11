@@ -26,9 +26,16 @@ import {
   AsignarCodigoBiometricoDto,
   CodigoBiometricoResponseDto,
   GuardarProgramacionDto,
+  ListarPersonasSinCodigoQueryDto,
+  ListarUsuariosRelojQueryDto,
+  PersonasSinCodigoPaginadasResponseDto,
   ProgramacionResponseDto,
+  ResumenUsuariosRelojQueryDto,
+  ResumenUsuariosRelojResponseDto,
   SincronizacionRelojResponseDto,
+  UsuariosRelojPaginadosResponseDto,
 } from "./dto";
+import { UsuariosRelojService } from "./usuarios-reloj.service";
 
 @ApiTags("Biométrico (RF-022)")
 @Controller("biometrico")
@@ -36,7 +43,44 @@ export class BiometricoController {
   constructor(
     private readonly service: BiometricoService,
     private readonly equiposService: EquiposAccesoService,
+    private readonly usuariosReloj: UsuariosRelojService,
   ) {}
+
+  @Get("usuarios-reloj")
+  @ApiBearerAuth()
+  @Permiso("permiso.biometrico.usuarios")
+  @ApiOperation({
+    summary: "Usuarios del reloj cruzados con las personas del SGA (por código biométrico)",
+  })
+  @ApiResponse({ status: 200, type: UsuariosRelojPaginadosResponseDto })
+  listarUsuariosReloj(
+    @Query() query: ListarUsuariosRelojQueryDto,
+  ): Promise<UsuariosRelojPaginadosResponseDto> {
+    return this.usuariosReloj.listar(query);
+  }
+
+  // Antes de las rutas con parámetros, para que «resumen» no se tome como uno.
+  @Get("usuarios-reloj/resumen")
+  @ApiBearerAuth()
+  @Permiso("permiso.biometrico.usuarios")
+  @ApiOperation({ summary: "Totales de usuarios del reloj por estado y personal sin código" })
+  @ApiResponse({ status: 200, type: ResumenUsuariosRelojResponseDto })
+  resumenUsuariosReloj(
+    @Query() query: ResumenUsuariosRelojQueryDto,
+  ): Promise<ResumenUsuariosRelojResponseDto> {
+    return this.usuariosReloj.resumen(query);
+  }
+
+  @Get("personas-sin-codigo")
+  @ApiBearerAuth()
+  @Permiso("permiso.biometrico.usuarios")
+  @ApiOperation({ summary: "Personal vigente (docentes y administrativos) sin código biométrico" })
+  @ApiResponse({ status: 200, type: PersonasSinCodigoPaginadasResponseDto })
+  personasSinCodigo(
+    @Query() query: ListarPersonasSinCodigoQueryDto,
+  ): Promise<PersonasSinCodigoPaginadasResponseDto> {
+    return this.usuariosReloj.personasSinCodigo(query);
+  }
 
   @Get("personas/:personaId/codigo")
   @ApiBearerAuth()

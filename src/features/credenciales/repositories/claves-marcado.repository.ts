@@ -14,7 +14,7 @@ import {
 const personaId: SQL = sql.raw('"personas"."id"');
 
 /** La misma regla del marcado: docente activo, o con cargo vigente sin ficha de docente ni de alumno. */
-const esPersonal = sql<boolean>`(NOT ${esEstudianteSql(personaId)} AND CASE
+export const esPersonal = sql<boolean>`(NOT ${esEstudianteSql(personaId)} AND CASE
   WHEN EXISTS (SELECT 1 FROM ${docentes} d WHERE d.persona_id = ${personaId})
   THEN EXISTS (SELECT 1 FROM ${docentes} d WHERE d.persona_id = ${personaId} AND d.estado = 'activo' AND d.eliminado_en IS NULL)
   ELSE EXISTS (SELECT 1 FROM ${personaCargos} pc WHERE pc.persona_id = ${personaId} AND pc.vigente) END)`;

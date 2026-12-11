@@ -45,6 +45,14 @@ export const CATALOGO_PERMISOS = {
     descripcion: "Aprobar, rechazar y revocar los equipos del programa del reloj",
     roles: ["Administrador", "Soporte TI"],
   },
+  "permiso.biometrico.marcas": {
+    descripcion: "Ver, reprocesar y descartar las marcas rechazadas del reloj",
+    roles: ["Administrador", "Soporte TI", "Secretaria"],
+  },
+  "permiso.biometrico.usuarios": {
+    descripcion: "Ver los usuarios del reloj y cruzarlos con las personas",
+    roles: ["Administrador", "Soporte TI", "Secretaria"],
+  },
   "permiso.biometrico.programar": {
     descripcion: "Programar la sincronización del reloj",
     roles: ["Administrador"],

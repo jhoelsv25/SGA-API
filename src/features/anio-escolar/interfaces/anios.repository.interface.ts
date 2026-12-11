@@ -23,6 +23,12 @@ export interface ActualizarAnioData {
   fechaFin?: string;
 }
 
+export interface ResultadoCierreAnio {
+  anio: AnioPersistido;
+  matriculasCulminadas: number;
+  autorizacionesRetiradas: number;
+}
+
 export interface IAniosAcademicosRepository {
   findAll(): Promise<AnioPersistido[]>;
   findById(id: string): Promise<AnioPersistido | null>;
@@ -40,6 +46,11 @@ export interface IAniosAcademicosRepository {
     estado: EstadoAnio,
     reapertura?: { motivo: string | null; hasta: string | null },
   ): Promise<AnioPersistido>;
+  cerrarAnioConCierreCompleto(
+    id: string,
+    motivo: string | null,
+    usuarioId: string,
+  ): Promise<ResultadoCierreAnio>;
   culminarMatriculasDelAnio(anioAcademicoId: string): Promise<number>;
   findBimestre(anioId: string, bimestreId: string): Promise<BimestrePersistido | null>;
   cambiarEstadoBimestre(id: string, estado: EstadoBimestre): Promise<BimestrePersistido>;

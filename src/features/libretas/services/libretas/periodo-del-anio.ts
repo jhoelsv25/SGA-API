@@ -13,6 +13,13 @@ export async function periodoDelAnio(deps: LibretasServiceDeps, periodoId: strin
   return periodo;
 }
 
+/** Con el año cerrado no se programa ni se carga nada: primero lo reabre el Administrador. */
+export function exigirAnioAbierto(periodo: { anioEstado?: string }): void {
+  if (periodo.anioEstado === "cerrado") {
+    throw new BadRequestException(MENSAJES_LIBRETAS.ANIO_CERRADO);
+  }
+}
+
 export async function exigirProgramacion(
   deps: LibretasServiceDeps,
   periodoId: string,

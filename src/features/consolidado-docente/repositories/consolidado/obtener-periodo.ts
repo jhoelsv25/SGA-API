@@ -1,6 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import {
   consolidadosDocente,
+  aniosAcademicos,
   docentes,
   periodosAcademicos,
   personas,
@@ -25,8 +26,10 @@ export async function obtenerPeriodo(deps: ConsolidadoDocenteRepositoryDeps, per
       fechaFin: sql<string>`${periodosAcademicos.fechaFin}::text`,
       estado: periodosAcademicos.estado,
       anioAcademicoId: periodosAcademicos.anioAcademicoId,
+      anioEstado: aniosAcademicos.estado,
     })
     .from(periodosAcademicos)
+    .innerJoin(aniosAcademicos, eq(aniosAcademicos.id, periodosAcademicos.anioAcademicoId))
     .where(eq(periodosAcademicos.id, periodoId))
     .limit(1);
 

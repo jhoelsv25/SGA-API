@@ -1,7 +1,12 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, like } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
-import { personas, usuarios, variablesSistema } from "../../../core/database/schema";
+import {
+  personas,
+  usuarios,
+  valoresCatalogo,
+  variablesSistema,
+} from "../../../core/database/schema";
 import { VariableTipo } from "../constants";
 import { VariableSistemaResponseDto } from "../dto";
 import { IVariablesSistemaRepository } from "../interfaces";
@@ -126,6 +131,15 @@ export class VariablesSistemaRepository implements IVariablesSistemaRepository {
       .where(and(like(variablesSistema.codigo, "nota.peso_%"), eq(variablesSistema.vigente, true)));
 
     return rows.map((r) => this.mapRow(r));
+  }
+
+  async findCodigosCatalogo(lista: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ codigo: valoresCatalogo.codigo })
+      .from(valoresCatalogo)
+      .where(eq(valoresCatalogo.lista, lista));
+
+    return rows.map((r) => r.codigo);
   }
 
   async crearNuevaVersion(params: NuevaVersionVariable): Promise<VariableSistemaResponseDto> {

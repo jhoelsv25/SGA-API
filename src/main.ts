@@ -37,6 +37,9 @@ async function bootstrap() {
     app.set("trust proxy", 1);
   }
 
+  // La foto de usuarios del reloj (hasta 5000) pesa más que el límite por defecto de 100 kb
+  app.useBodyParser("json", { limit: "1mb" });
+
   // Compresión de respuestas HTTP (gzip)
   app.use(compression());
 

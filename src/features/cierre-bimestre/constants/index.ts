@@ -8,6 +8,8 @@ export const MENSAJES_CIERRE = {
     "El bimestre está cerrado. Para modificar sus datos se necesita la autorización del Director.",
   PERIODO_NO_ENCONTRADO: "Bimestre no encontrado.",
   SOLO_CERRADO: "Solo se autoriza un bimestre cerrado.",
+  ANIO_CERRADO:
+    "El año escolar está cerrado. El Administrador debe reabrirlo antes de autorizar cambios en un bimestre.",
   PLAZO_PASADO: "La fecha límite no puede ser anterior a hoy.",
   YA_AUTORIZADO: "Ese bimestre ya tiene una autorización vigente.",
   AUTORIZACION_NO_VIGENTE: "La autorización no existe o ya no está vigente.",

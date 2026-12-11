@@ -82,6 +82,7 @@ describe("RF-005 V4: autorización del Director", () => {
     bimestresCerrados: jest.fn().mockResolvedValue([]),
     historial: jest.fn().mockResolvedValue([]),
     estadoDePeriodo: jest.fn().mockResolvedValue("cerrado"),
+    estadoDeAnioDePeriodo: jest.fn().mockResolvedValue("en_curso"),
     crear: jest.fn().mockResolvedValue(ID),
     revocar: jest.fn().mockResolvedValue(true),
   };
@@ -114,6 +115,18 @@ describe("RF-005 V4: autorización del Director", () => {
   it("rechaza un bimestre que no está cerrado", async () => {
     repository.estadoDePeriodo.mockResolvedValueOnce("en_curso");
     await expect(servicio.autorizar(dto, "director")).rejects.toThrow(BadRequestException);
+  });
+
+  it("rechaza autorizar un bimestre de un año cerrado", async () => {
+    repository.estadoDeAnioDePeriodo.mockResolvedValueOnce("cerrado");
+    await expect(servicio.autorizar(dto, "director")).rejects.toThrow(BadRequestException);
+    expect(repository.crear).not.toHaveBeenCalled();
+  });
+
+  it("permite autorizar en un año reabierto", async () => {
+    repository.estadoDeAnioDePeriodo.mockResolvedValueOnce("reabierto");
+    await servicio.autorizar(dto, "director");
+    expect(repository.crear).toHaveBeenCalled();
   });
 
   it("no duplica una autorización vigente", async () => {

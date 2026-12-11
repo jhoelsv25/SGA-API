@@ -167,6 +167,27 @@ describe("RF-013: Consolidado y Ficha de Seguimiento Docente (CP-RF013-01 a CP-R
     });
   });
 
+  describe("Año escolar cerrado (RF-005 / RF-013)", () => {
+    it("rechaza generar consolidados si el año del bimestre está cerrado", async () => {
+      repo.obtenerPeriodo!.mockResolvedValue({ ...PERIODO_CERRABLE, anioEstado: "cerrado" });
+
+      await expect(
+        service.generarConsolidados({ periodoId: "per-1" }, usuarioDirector),
+      ).rejects.toThrow(BadRequestException);
+      expect(repo.crearConsolidado).not.toHaveBeenCalled();
+    });
+
+    it("rechaza reabrir un consolidado si el año está cerrado", async () => {
+      repo.obtenerConsolidadoPorId!.mockResolvedValue(consolidadoMock());
+      repo.obtenerPeriodo!.mockResolvedValue({ ...PERIODO_CERRABLE, anioEstado: "cerrado" });
+
+      await expect(service.reabrirConsolidado("cons-1", usuarioDirector)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(repo.reabrirConsolidado).not.toHaveBeenCalled();
+    });
+  });
+
   describe("CP-RF013-02: Rechazo de generación fuera de ventana (> 7 días antes de fin)", () => {
     it("debe lanzar BadRequestException si el período no ha finalizado y faltan más de 7 días", async () => {
       repo.obtenerPeriodo!.mockResolvedValue(PERIODO_FUTURO);

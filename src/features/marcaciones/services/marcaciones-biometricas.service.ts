@@ -6,11 +6,12 @@ import { MarcacionesService } from "./marcaciones.service";
 import { MarcacionesRepository } from "../repositories";
 import {
   MarcacionesBiometricasRepository,
+  MOTIVO_SIN_PERSONA,
   type MarcacionCruda,
 } from "../repositories/marcaciones-biometricas.repository";
 
 export const MOTIVOS_RECHAZO_BIOMETRICO = {
-  SIN_PERSONA: "El código del reloj no corresponde a ninguna persona.",
+  SIN_PERSONA: MOTIVO_SIN_PERSONA,
   NO_VIGENTE: "La persona no está vigente como docente o personal administrativo.",
   SOLO_PERSONAL: "El reloj biométrico solo registra personal (docentes y administrativos).",
   YA_MARCO: MENSAJES_MARCACION.YA_MARCO_ENTRADA_Y_SALIDA,

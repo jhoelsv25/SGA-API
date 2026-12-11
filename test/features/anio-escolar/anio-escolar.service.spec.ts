@@ -95,6 +95,7 @@ describe("AniosAcademicosService (RF-005)", () => {
       guardarBimestres: jest.fn(),
       cambiarEstadoAnio: jest.fn(),
       culminarMatriculasDelAnio: jest.fn().mockResolvedValue(0),
+      cerrarAnioConCierreCompleto: jest.fn(),
       findBimestre: jest.fn(),
       cambiarEstadoBimestre: jest.fn(),
       hayOtroBimestreEnCurso: jest.fn(),
@@ -252,14 +253,21 @@ describe("AniosAcademicosService (RF-005)", () => {
     it("cierra el año cuando los 4 bimestres están cerrados y culmina las matrículas activas", async () => {
       const cerrados = [1, 2, 3, 4].map((numero) => bimestre(numero as 1 | 2 | 3 | 4, "cerrado"));
       repo.findById.mockResolvedValue(anio({ estado: "en_curso", bimestres: cerrados }));
-      repo.cambiarEstadoAnio.mockResolvedValue(anio({ estado: "cerrado", bimestres: cerrados }));
-      repo.culminarMatriculasDelAnio.mockResolvedValue(42);
+      repo.cerrarAnioConCierreCompleto.mockResolvedValue({
+        anio: anio({ estado: "cerrado", bimestres: cerrados }),
+        matriculasCulminadas: 42,
+        autorizacionesRetiradas: 1,
+      });
 
       const cerrado = await service.cerrar("anio-2027", ACTOR);
       expect(cerrado.estado).toBe("cerrado");
-      expect(repo.culminarMatriculasDelAnio).toHaveBeenCalledWith("anio-2027");
+      expect(repo.cerrarAnioConCierreCompleto).toHaveBeenCalledWith("anio-2027", null, ACTOR);
       const [entrada] = audit.log.mock.calls[0];
-      expect(entrada.valorNuevo).toMatchObject({ estado: "cerrado", matriculasCulminadas: 42 });
+      expect(entrada.valorNuevo).toMatchObject({
+        estado: "cerrado",
+        matriculasCulminadas: 42,
+        autorizacionesRetiradas: 1,
+      });
     });
 
     it("impide cerrar el año si queda un bimestre abierto", async () => {
@@ -438,6 +446,95 @@ describe("AniosAcademicosService (RF-005)", () => {
       expect(llamadoDir.usuarioId).toBe("usr-dir-1");
       expect(llamadoDir.tipo).toBe("alerta");
       expect(llamadoDir.titulo).toContain("culminado");
+    });
+
+    it("avisa a directivos cuando el año pasó su fecha fin con bimestres sin cerrar", async () => {
+      const notificaciones = { enviar: jest.fn().mockResolvedValue(undefined) };
+      const serviceConNotif = new AniosAcademicosService(
+        repo,
+        audit as unknown as AuditService,
+        undefined,
+        notificaciones as unknown as NotificacionesService,
+      );
+      repo.findEnCurso.mockResolvedValue(
+        anio({
+          estado: "en_curso",
+          fechaFin: "2027-12-19",
+          bimestres: [
+            bimestre(1, "cerrado"),
+            bimestre(2, "cerrado"),
+            bimestre(3, "cerrado"),
+            bimestre(4, "en_curso"),
+          ],
+        }),
+      );
+      repo.findDirectivosUsuarios.mockResolvedValue(["usr-dir-1"]);
+      repo.findByAnio.mockResolvedValue(anio({ anio: 2028 }));
+
+      const resultado = await serviceConNotif.verificarYNotificarFinBimestre("2027-12-26");
+
+      expect(resultado.directivosNotificados).toBe(1);
+      const [[aviso]] = notificaciones.enviar.mock.calls as Array<[{ mensaje: string }]>;
+      expect(aviso.mensaje).toContain("sin cerrar");
+    });
+
+    it("avisa que falta crear el año siguiente cuando faltan 30 días y no existe", async () => {
+      const notificaciones = { enviar: jest.fn().mockResolvedValue(undefined) };
+      const serviceConNotif = new AniosAcademicosService(
+        repo,
+        audit as unknown as AuditService,
+        undefined,
+        notificaciones as unknown as NotificacionesService,
+      );
+      repo.findEnCurso.mockResolvedValue(
+        anio({
+          estado: "en_curso",
+          fechaFin: "2027-12-19",
+          bimestres: [
+            bimestre(1, "cerrado"),
+            bimestre(2, "cerrado"),
+            bimestre(3, "cerrado"),
+            bimestre(4, "en_curso"),
+          ],
+        }),
+      );
+      repo.findDirectivosUsuarios.mockResolvedValue(["usr-dir-1"]);
+      repo.findByAnio.mockResolvedValue(null);
+
+      const resultado = await serviceConNotif.verificarYNotificarFinBimestre("2027-11-19");
+
+      expect(repo.findByAnio).toHaveBeenCalledWith(2028);
+      expect(resultado.directivosNotificados).toBe(1);
+      const [[aviso]] = notificaciones.enviar.mock.calls as Array<[{ titulo: string }]>;
+      expect(aviso.titulo).toContain("2028");
+    });
+
+    it("no avisa del año siguiente si ya existe", async () => {
+      const notificaciones = { enviar: jest.fn().mockResolvedValue(undefined) };
+      const serviceConNotif = new AniosAcademicosService(
+        repo,
+        audit as unknown as AuditService,
+        undefined,
+        notificaciones as unknown as NotificacionesService,
+      );
+      repo.findEnCurso.mockResolvedValue(
+        anio({
+          estado: "en_curso",
+          fechaFin: "2027-12-19",
+          bimestres: [
+            bimestre(1, "cerrado"),
+            bimestre(2, "cerrado"),
+            bimestre(3, "cerrado"),
+            bimestre(4, "en_curso"),
+          ],
+        }),
+      );
+      repo.findByAnio.mockResolvedValue(anio({ anio: 2028, estado: "planificado" }));
+
+      const resultado = await serviceConNotif.verificarYNotificarFinBimestre("2027-11-19");
+
+      expect(resultado.directivosNotificados).toBe(0);
+      expect(notificaciones.enviar).not.toHaveBeenCalled();
     });
 
     it("no envía avisos si la fecha actual no coincide con 5, 2 ni 0 días restantes", async () => {
