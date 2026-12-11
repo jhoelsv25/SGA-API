@@ -233,6 +233,10 @@ export class SesionesClaseService implements OnModuleInit {
     return this.subs.firmasSvc.misSesiones(...args);
   }
 
+  edicionTemaDisponible(...args: Parameters<SesionesFirmasService["edicionTemaDisponible"]>) {
+    return this.subs.firmasSvc.edicionTemaDisponible(...args);
+  }
+
   corregirTema(...args: Parameters<SesionesFirmasService["corregirTema"]>) {
     return this.subs.firmasSvc.corregirTema(...args);
   }

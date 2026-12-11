@@ -210,6 +210,12 @@ export class SesionesFirmasService {
     return { habilitada: !usuario.impersonatedBy && roles.includes(usuario.role) };
   }
 
+  /** Si el rol activo corrige el tema de sesiones terminadas (`sesion.roles_edicion_tema_cerrado`). */
+  async edicionTemaDisponible(usuario: AuthenticatedUser): Promise<{ habilitada: boolean }> {
+    const roles = await this.ctx.rolesEdicionTema();
+    return { habilitada: !usuario.impersonatedBy && roles.includes(usuario.role) };
+  }
+
   /**
    * RF-011 V6: el encargado firma por el docente cuando el kiosko no funciona. Rigen la misma
    * ventana y la misma hora del servidor que en el kiosko; queda el motivo en la bitácora.
@@ -351,14 +357,22 @@ export class SesionesFirmasService {
   ): Promise<SesionResponseDto> {
     const tema = dto.tema?.trim();
     if (!tema) throw new BadRequestException(MENSAJES_SESION.FALTA_TEMA);
-    const docenteId = await this.ctx.docenteDelUsuario(usuario);
     const sesion = await this.ctx.requireSesion(sesionId);
-    if (sesion.docenteId !== docenteId) {
-      throw new ForbiddenException(MENSAJES_SESION.SESION_NO_ES_SUYA);
-    }
-    await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
-    if (sesion.estado !== "pendiente" && sesion.estado !== "en_curso") {
-      throw new BadRequestException(MENSAJES_SESION.TEMA_CERRADO);
+    const rolesAutorizados = await this.ctx.rolesEdicionTema();
+    const rolAutorizado = !usuario.impersonatedBy && rolesAutorizados.includes(usuario.role);
+    if (rolAutorizado) {
+      await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
+    } else {
+      const docenteId = await this.ctx.docenteDelUsuario(usuario);
+      if (sesion.docenteId !== docenteId) {
+        throw new ForbiddenException(MENSAJES_SESION.SESION_NO_ES_SUYA);
+      }
+      await this.ctx.exigirBimestreAbierto(sesion.fecha, sesion.docenteId);
+      const { fecha, hora } = ahoraEnColegio();
+      const terminada = sesion.fecha < fecha || (sesion.fecha === fecha && hora > sesion.horaFin);
+      if (terminada || (sesion.estado !== "pendiente" && sesion.estado !== "en_curso")) {
+        throw new BadRequestException(MENSAJES_SESION.TEMA_CERRADO);
+      }
     }
     await this.repository.actualizarTema(sesionId, tema);
     await this.auditService.log({
@@ -367,7 +381,10 @@ export class SesionesFirmasService {
       tabla: "sesiones_clase",
       registroId: sesionId,
       valorAnterior: { tema: sesion.tema },
-      valorNuevo: { tema },
+      valorNuevo: {
+        tema,
+        ...(rolAutorizado ? { correccion: "rol_autorizado", rol: usuario.role } : {}),
+      },
       direccionIp: ip,
     });
     return this.ctx.requireSesion(sesionId);

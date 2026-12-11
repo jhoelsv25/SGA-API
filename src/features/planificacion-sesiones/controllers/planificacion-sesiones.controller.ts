@@ -123,7 +123,9 @@ export class PlanificacionSesionesController {
   }
 
   @Post(":id/copiar")
-  @ApiOperation({ summary: "Copiar a otros bloques del mismo grado y área o a otra fecha" })
+  @ApiOperation({
+    summary: "Copiar a otros bloques de la misma área (cualquier grado) o a otra fecha",
+  })
   copiar(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() dto: CopiarPlanificacionDto,

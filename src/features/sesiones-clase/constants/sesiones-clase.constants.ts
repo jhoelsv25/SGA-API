@@ -37,6 +37,8 @@ export const VARIABLES_SESION = {
 
 /** RF-011 V6: roles que firman por el docente cuando el kiosko no funciona. */
 export const VARIABLE_ROLES_CONTINGENCIA = "sesion.roles_firma_contingencia";
+/** Roles que corrigen el tema de una sesión ya terminada o cerrada (reunión del 2026-12-11). */
+export const VARIABLE_ROLES_EDICION_TEMA = "sesion.roles_edicion_tema_cerrado";
 
 export const MENSAJES_CONTINGENCIA = {
   SIN_PERMISO: "Su rol no está habilitado para firmar por contingencia.",
@@ -133,7 +135,8 @@ export const MENSAJES_SESION = {
   REEMPLAZO_MISMO_DOCENTE: "La sesión ya está asignada a ese docente.",
   DOCENTE_NO_DISPONIBLE: "El docente no existe o no está activo.",
   SESION_NO_ES_SUYA: "Solo el docente de la sesión puede hacer esta acción.",
-  TEMA_CERRADO: "El tema ya no se puede corregir: la salida está firmada.",
+  TEMA_CERRADO:
+    "El tema ya no se puede corregir: la sesión terminó. Solicítelo a un rol autorizado.",
   VARIABLE_FALTANTE: (codigo: string) => `Falta configurar la variable de sistema «${codigo}».`,
   RANGO_INVALIDO: "La fecha de fin debe ser posterior al inicio.",
   FIRMA_WEB_DESHABILITADA:

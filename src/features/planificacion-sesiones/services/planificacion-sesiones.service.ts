@@ -282,7 +282,7 @@ export class PlanificacionSesionesService {
     }
   }
 
-  /** Copia la planificación a otros bloques del mismo grado y área, o a otra fecha; quedan en borrador. */
+  /** Copia la planificación a otros bloques de la misma área (de cualquier grado), o a otra fecha; quedan en borrador. */
   async copiar(id: string, dto: CopiarPlanificacionDto, actor: ActorPlanificacion) {
     if (dto.destinos.length === 0)
       throw new BadRequestException(MENSAJES_PLANIFICACION.COPIA_SIN_DESTINOS);
@@ -295,12 +295,8 @@ export class PlanificacionSesionesService {
     const momentos = await this.repository.momentosDe(id);
     for (const destino of dto.destinos) {
       const bloque = await this.bloqueDelDocente(destino.horarioId, docenteId, destino.fecha);
-      if (
-        bloqueOrigen &&
-        (bloque.areaCurricular !== bloqueOrigen.areaCurricular ||
-          bloque.gradoNumero !== bloqueOrigen.gradoNumero)
-      ) {
-        throw new BadRequestException("Solo se puede copiar a bloques del mismo grado y área.");
+      if (bloqueOrigen && bloque.areaCurricular !== bloqueOrigen.areaCurricular) {
+        throw new BadRequestException(MENSAJES_PLANIFICACION.COPIA_OTRA_AREA);
       }
       await this.exigirBimestreAbierto(destino.fecha);
       const existente = await this.repository.planificacionDeBloque(

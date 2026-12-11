@@ -13,9 +13,9 @@ describe("Variables del seguimiento docente (RF-004 V3)", () => {
 
   const porCodigo = new Map(VARIABLES_SEGUIMIENTO_DOCENTE.map((v) => [v.codigo, v]));
 
-  it("define las 12 variables nuevas sin códigos repetidos", () => {
-    expect(VARIABLES_SEGUIMIENTO_DOCENTE).toHaveLength(12);
-    expect(porCodigo.size).toBe(12);
+  it("define las 13 variables nuevas sin códigos repetidos", () => {
+    expect(VARIABLES_SEGUIMIENTO_DOCENTE).toHaveLength(13);
+    expect(porCodigo.size).toBe(13);
   });
 
   it("CP-RF004-33: trae los valores por defecto del requerimiento", () => {

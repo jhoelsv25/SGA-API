@@ -88,7 +88,7 @@ export class SesionesIaService {
       )?.temas ?? [];
 
     const borrador = dto.borrador?.trim();
-    if (!this.iaService?.estaHabilitada()) {
+    if (!this.iaService?.estaHabilitada() || !(await this.ctx.iaActiva())) {
       return {
         sugerencias: borrador ? [borrador, ...delCurso].slice(0, 3) : delCurso.slice(0, 3),
       };
@@ -137,7 +137,7 @@ export class SesionesIaService {
       titulo: tema.slice(0, 150),
       descripcion: `Sesión de clase del ${sesion.fecha}: ${tema}`,
     };
-    if (!this.iaService?.estaHabilitada()) return respaldo;
+    if (!this.iaService?.estaHabilitada() || !(await this.ctx.iaActiva())) return respaldo;
     try {
       const resultado = await this.iaService.generarEstructurado<{
         titulo: string;

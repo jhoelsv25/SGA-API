@@ -46,6 +46,7 @@ export const MENSAJES_PLANIFICACION = {
   MOMENTOS_REPETIDOS: "Cada momento (inicio, desarrollo, cierre) solo puede aparecer una vez.",
   SECCION_NO_VALIDA: "Solo puede agregar otras secciones suyas del mismo curso y grado.",
   COPIA_SIN_DESTINOS: "Indique al menos un destino para la copia.",
+  COPIA_OTRA_AREA: "Solo se puede copiar a bloques de la misma área curricular.",
   COPIA_HECHA: (n: number) => `Planificación copiada a ${n} ${n === 1 ? "bloque" : "bloques"}.`,
   COMENTARIO_ENVIADO: "Comentario enviado al docente.",
   HORAS_REGISTRADAS: "Horas reales registradas.",

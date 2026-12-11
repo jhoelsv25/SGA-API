@@ -5,12 +5,18 @@ import {
   NotFoundException,
   Optional,
 } from "@nestjs/common";
+import { VARIABLE_IA_SESIONES } from "../../../core/ia/constants";
 import { sinFichaDocente } from "../../../common/utils/ficha-docente.util";
 import { AniosAcademicosService } from "../../anio-escolar/anios.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { ConsolidadoDocenteService } from "../../consolidado-docente/services/consolidado-docente.service";
 import { VariablesSistemaService } from "../../variables-sistema/variables-sistema.service";
-import { MENSAJES_SESION, VARIABLE_ROLES_CONTINGENCIA, VARIABLES_SESION } from "../constants";
+import {
+  MENSAJES_SESION,
+  VARIABLE_ROLES_CONTINGENCIA,
+  VARIABLE_ROLES_EDICION_TEMA,
+  VARIABLES_SESION,
+} from "../constants";
 import type { SesionResponseDto } from "../dto";
 import { SesionesClaseRepository } from "../repositories";
 
@@ -77,9 +83,24 @@ export class SesionesContextoHelper {
     return this.variablesService.isActiva(VARIABLES_SESION.PERMITIR_FIRMA_WEB, false);
   }
 
+  /** Interruptor `sesion.ia_habilitada`: apaga la IA de sesiones sin tocar la configuración del servidor. */
+  async iaActiva(): Promise<boolean> {
+    if (!this.variablesService) return true;
+    return this.variablesService.isActiva(VARIABLE_IA_SESIONES, true);
+  }
+
   async rolesContingencia(): Promise<string[]> {
-    const valores = await this.repository.valoresVariables([VARIABLE_ROLES_CONTINGENCIA]);
-    return (valores.get(VARIABLE_ROLES_CONTINGENCIA) ?? "")
+    return this.rolesDeVariable(VARIABLE_ROLES_CONTINGENCIA);
+  }
+
+  /** Roles que corrigen el tema de una sesión terminada (`sesion.roles_edicion_tema_cerrado`). */
+  async rolesEdicionTema(): Promise<string[]> {
+    return this.rolesDeVariable(VARIABLE_ROLES_EDICION_TEMA);
+  }
+
+  private async rolesDeVariable(codigo: string): Promise<string[]> {
+    const valores = await this.repository.valoresVariables([codigo]);
+    return (valores.get(codigo) ?? "")
       .split(",")
       .map((rol) => rol.trim())
       .filter(Boolean);

@@ -1,5 +1,8 @@
 export const PROVEEDOR_IA = Symbol("PROVEEDOR_IA");
 
+/** Interruptor de sistema del asistente de IA en sesiones (por el costo de uso). Se apaga desde Variables. */
+export const VARIABLE_IA_SESIONES = "sesion.ia_habilitada";
+
 export const IA_DEFAULTS = {
   NOMBRE_PROVEEDOR: "gateway",
   NOMBRE_PROVEEDOR_GEMINI: "gemini",

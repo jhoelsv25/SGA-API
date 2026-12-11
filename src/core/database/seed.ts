@@ -348,6 +348,17 @@ async function seed() {
       valorMaximo: 60,
     },
     {
+      codigo: "sesion.ia_habilitada",
+      descripcion:
+        "Interruptor del asistente de IA en sesiones (planificación y sugerencia de tema). Apágalo para evitar el costo de uso; no reemplaza la configuración del servidor",
+      modulo: "sesiones",
+      tipo: "booleano",
+      valor: "true",
+      unidad: null,
+      valorMinimo: null,
+      valorMaximo: null,
+    },
+    {
       codigo: "sesion.salida_automatica_sin_firma",
       descripcion:
         "Al cierre del día, poner hora de salida automática a sesiones sin firma de salida",

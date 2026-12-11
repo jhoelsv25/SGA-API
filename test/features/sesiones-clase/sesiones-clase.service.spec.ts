@@ -11,6 +11,7 @@ import {
   SesionesClaseRepository,
   SesionesClaseService,
   VARIABLES_ALERTA,
+  MENSAJES_SESION,
   VARIABLES_JUSTIFICACION,
   VARIABLES_SESION,
   type SesionResponseDto,
@@ -95,6 +96,7 @@ describe("RF-011: Registro de sesión de clase", () => {
       cerrarDia: jest.fn().mockResolvedValue({ noCumplidas: 0, parciales: 0 }),
       cerrarVencidas: jest.fn().mockResolvedValue({ noCumplidas: 0, parciales: 0 }),
       reemplazar: jest.fn().mockResolvedValue(true),
+      actualizarTema: jest.fn().mockResolvedValue(undefined),
       docenteActivo: jest.fn().mockResolvedValue(true),
       solicitarJustificacion: jest.fn(),
       resolverJustificacion: jest.fn(),
@@ -1101,6 +1103,40 @@ describe("RF-011: Registro de sesión de clase", () => {
       expect(conIa.sugerencias[0]).toBe("Resolución de ecuaciones cuadráticas");
     });
 
+    it("con el interruptor sesion.ia_habilitada apagado no usa la IA y devuelve el respaldo", async () => {
+      repo.ultimosTemasDocente!.mockResolvedValue([
+        { cursoNombre: "Matemática", seccionNombre: "5.° A", temas: ["Factorización"] },
+      ]);
+      const iaMock = {
+        estaHabilitada: jest.fn().mockReturnValue(true),
+        generarEstructurado: jest.fn(),
+      };
+      const variables = { isActiva: jest.fn().mockResolvedValue(false) };
+      const servicioSinIa = new SesionesClaseService(
+        repo as unknown as SesionesClaseRepository,
+        equipos as unknown as EquiposService,
+        marcaciones as unknown as MarcacionesService,
+        anios as unknown as AniosAcademicosService,
+        calendario as unknown as CalendarioService,
+        audit as unknown as AuditService,
+        catalogosFake(),
+        undefined,
+        undefined,
+        undefined,
+        variables as never,
+        undefined,
+        iaMock as never,
+      );
+      const r = await servicioSinIa.sugerirTema(
+        "ses-1",
+        { borrador: "ec cuadraticas" },
+        docenteUsuario,
+      );
+      expect(r.sugerencias).toEqual(["ec cuadraticas", "Factorización"]);
+      expect(variables.isActiva).toHaveBeenCalledWith("sesion.ia_habilitada", true);
+      expect(iaMock.generarEstructurado).not.toHaveBeenCalled();
+    });
+
     it("bloquea la firma web si el usuario está en vista simulada", async () => {
       const simulado: AuthenticatedUser = {
         ...docenteUsuario,
@@ -1183,6 +1219,69 @@ describe("RF-011: Registro de sesión de clase", () => {
         service.firmarPorContingencia("ses-1", { tipo: "ingreso", tema: "x", motivo }, encargado),
       ).rejects.toThrow();
       expect(repo.firmarIngreso).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Corrección del tema (reunión del 2026-12-11)", () => {
+    const directorUsuario: AuthenticatedUser = {
+      id: "u-dir",
+      username: "dir",
+      roleId: "r2",
+      role: "Director",
+      personaId: "per-dir",
+    };
+    const conRolesEdicion = (roles: string) =>
+      repo.valoresVariables!.mockResolvedValue(
+        new Map([["sesion.roles_edicion_tema_cerrado", roles]]),
+      );
+
+    it("el docente corrige el tema mientras la sesión no ha terminado", async () => {
+      repo.findById!.mockResolvedValue(sesion({ estado: "en_curso" }));
+      await service.corregirTema("ses-1", { tema: " Ecuaciones " }, docenteUsuario);
+      expect(repo.actualizarTema).toHaveBeenCalledWith("ses-1", "Ecuaciones");
+    });
+
+    it("el docente ya no corrige el tema pasada la hora de fin, aunque siga en curso", async () => {
+      reloj("10:30");
+      repo.findById!.mockResolvedValue(sesion({ estado: "en_curso" }));
+      await expect(service.corregirTema("ses-1", { tema: "x" }, docenteUsuario)).rejects.toThrow(
+        MENSAJES_SESION.TEMA_CERRADO,
+      );
+      expect(repo.actualizarTema).not.toHaveBeenCalled();
+    });
+
+    it("un rol autorizado corrige el tema de una sesión cerrada de otro docente y queda en bitácora", async () => {
+      conRolesEdicion("Director, Administrador");
+      repo.findById!.mockResolvedValue(sesion({ estado: "no_cumplida", docenteId: "otro" }));
+      await service.corregirTema("ses-1", { tema: "Nuevo" }, directorUsuario);
+      expect(repo.actualizarTema).toHaveBeenCalledWith("ses-1", "Nuevo");
+      expect(audit.log).toHaveBeenCalledWith(
+        expect.objectContaining({
+          usuarioId: "u-dir",
+          valorNuevo: { tema: "Nuevo", correccion: "rol_autorizado", rol: "Director" },
+        }),
+      );
+    });
+
+    it("informa si el rol activo puede corregir temas de sesiones terminadas", async () => {
+      conRolesEdicion("Director, Administrador");
+      expect(await service.edicionTemaDisponible(directorUsuario)).toEqual({ habilitada: true });
+      expect(await service.edicionTemaDisponible(docenteUsuario)).toEqual({ habilitada: false });
+    });
+
+    it("un rol fuera de la variable no corrige sesiones ajenas", async () => {
+      conRolesEdicion("Administrador");
+      repo.findById!.mockResolvedValue(sesion({ estado: "no_cumplida", docenteId: "otro" }));
+      await expect(service.corregirTema("ses-1", { tema: "x" }, directorUsuario)).rejects.toThrow();
+      expect(repo.actualizarTema).not.toHaveBeenCalled();
+    });
+
+    it("con el bimestre cerrado ni el rol autorizado corrige el tema", async () => {
+      conRolesEdicion("Director");
+      anios.sesionesBloqueadasEn!.mockResolvedValue(true);
+      await expect(service.corregirTema("ses-1", { tema: "x" }, directorUsuario)).rejects.toThrow(
+        "El bimestre está cerrado",
+      );
     });
   });
 });
