@@ -48,7 +48,7 @@
 > **Dado** que cada fila del Excel trae el `Employee ID` del reloj
 > **Entonces** el sistema lo reconoce con el código biométrico de la persona y lo muestra vinculado; el que no reconoce (códigos de texto sin nombre, repetidos o desconocidos) queda **sin vincular**
 > **Cuando** Soporte TI hace clic en él y busca a la persona (DNI o nombre)
-> **Entonces** se vincula y el código **se guarda en la persona**, así que los meses siguientes se reconoce solo; también puede **ignorarlo**. No se puede confirmar con códigos con marcas sin vincular. Un código vinculado a un estudiante o a una persona que no es personal vigente se ignora con ese motivo
+> **Entonces** se vincula y el código **se guarda en la persona**, así que los meses siguientes se reconoce solo; también puede **ignorarlo**. No se puede confirmar con códigos con marcas sin vincular; el botón **«Ignorar los que quedan sin vincular»** (con confirmación) los ignora de una vez. Un código vinculado a un estudiante o a una persona que no es personal vigente se ignora con ese motivo
 
 **Escenario 8 — Corregir las marcas de un día**
 > **Dado** una importación en borrador

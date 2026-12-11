@@ -96,6 +96,17 @@ export class ImportacionAsistenciaController {
     return this.service.vincular(id, dto, usuario, info.ip);
   }
 
+  @Post(":id/ignorar-sin-vincular")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Ignorar de una vez los códigos que siguen sin persona" })
+  ignorarSinVincular(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() info: ClientInfoData,
+  ) {
+    return this.service.ignorarSinVincular(id, usuario, info.ip);
+  }
+
   @Patch(":id/marcas")
   @ApiOperation({ summary: "Corregir las marcas de un día en la vista previa" })
   corregirMarcas(

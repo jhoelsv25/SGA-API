@@ -161,6 +161,12 @@ export class ImportacionAsistenciaService {
         advertencias: lectura.advertencias,
         vinculos: {},
         correcciones: {},
+        reconocidos: await this.reconocerCodigos({
+          empleados: lectura.empleados,
+          advertencias: [],
+          vinculos: {},
+          correcciones: {},
+        }),
       },
       creadaPorId: usuario.id,
     });
@@ -203,6 +209,28 @@ export class ImportacionAsistenciaService {
       fila.datos.vinculos[codigo] = dto.personaId;
     }
     await this.repository.guardarDatos(id, fila.datos);
+    return this.construirDetalle(fila);
+  }
+
+  /** Ignora de una vez todos los códigos que siguen sin persona (los que no se reconocieron ni se vincularon). */
+  async ignorarSinVincular(
+    id: string,
+    usuario: AuthenticatedUser,
+    ip?: string,
+  ): Promise<DetalleImportacion> {
+    const fila = await this.requerirBorrador(id);
+    const { detalle } = await this.analizar(fila);
+    const codigos = detalle.empleados.filter((e) => !e.persona && !e.ignorado).map((e) => e.codigo);
+    for (const codigo of codigos) fila.datos.vinculos[codigo] = null;
+    await this.repository.guardarDatos(id, fila.datos);
+    await this.auditService.log({
+      usuarioId: usuario.id,
+      accion: "actualizar",
+      tabla: "importaciones_asistencia",
+      registroId: id,
+      valorNuevo: { ignorados: codigos },
+      direccionIp: ip,
+    });
     return this.construirDetalle(fila);
   }
 
@@ -392,27 +420,39 @@ export class ImportacionAsistenciaService {
     const turnoDe = (tipo: string): TurnoPersonal | undefined =>
       turnos.find((t) => t.aplicaA === tipo);
 
-    const personaDe = new Map<string, string | null>();
-    for (const e of fila.datos.empleados) {
-      personaDe.set(
+    if (!fila.datos.reconocidos) {
+      fila.datos.reconocidos = await this.reconocerCodigos(fila.datos);
+      await this.repository.guardarDatos(fila.id, fila.datos);
+    }
+    const reconocidos = fila.datos.reconocidos;
+    const personaDe = new Map<string, string | null>(
+      fila.datos.empleados.map((e) => [
         e.codigo,
         e.codigo in fila.datos.vinculos
           ? fila.datos.vinculos[e.codigo]
-          : await this.crudas.buscarPersonaId(e.codigo),
-      );
-    }
-    const infoPersona = new Map<string, PersonaDeImportacion | "no_personal">();
-    for (const personaId of new Set(
-      [...personaDe.values()].filter((p): p is string => Boolean(p)),
-    )) {
-      const p = await this.marcacionesRepository.findPersonaParaMarcar(personaId);
-      infoPersona.set(
-        personaId,
-        p && p.vigente && (p.tipoPersona === "docentes" || p.tipoPersona === "administrativos")
-          ? { id: personaId, nombre: p.nombreCompleto, tipo: p.tipoPersona }
-          : "no_personal",
-      );
-    }
+          : (reconocidos[e.codigo] ?? null),
+      ]),
+    );
+    const idsPersonas = [
+      ...new Set([...personaDe.values()].filter((p): p is string => Boolean(p))),
+    ];
+    const infoPersona = new Map<string, PersonaDeImportacion | "no_personal">(
+      await Promise.all(
+        idsPersonas.map(
+          async (personaId): Promise<[string, PersonaDeImportacion | "no_personal"]> => {
+            const p = await this.marcacionesRepository.findPersonaParaMarcar(personaId);
+            return [
+              personaId,
+              p &&
+              p.vigente &&
+              (p.tipoPersona === "docentes" || p.tipoPersona === "administrativos")
+                ? { id: personaId, nombre: p.nombreCompleto, tipo: p.tipoPersona }
+                : "no_personal",
+            ];
+          },
+        ),
+      ),
+    );
     const docentes = [...infoPersona.values()].filter(
       (p): p is PersonaDeImportacion => p !== "no_personal" && p.tipo === "docentes",
     );
@@ -494,6 +534,17 @@ export class ImportacionAsistenciaService {
       advertencias,
     };
     return { detalle, turnoDe };
+  }
+
+  /** Reconoce cada código del archivo (código biométrico, credencial, docente o documento), en paralelo. */
+  private async reconocerCodigos(datos: DatosImportacion): Promise<Record<string, string | null>> {
+    const pares = await Promise.all(
+      datos.empleados.map(async (e): Promise<[string, string | null]> => [
+        e.codigo,
+        await this.crudas.buscarPersonaId(e.codigo),
+      ]),
+    );
+    return Object.fromEntries(pares);
   }
 
   private referenciaDe(

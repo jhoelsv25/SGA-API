@@ -82,15 +82,17 @@ Se simuló con dos llamadas simultáneas al servicio en un solo proceso, no con 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | CP-RF022-41 | HU7 | Leer .xls y .xlsx | un Excel del reloj en cada formato | lo subo | se lee la hoja configurada con el periodo, los empleados y sus marcas | Back | Probado (unitaria y con el Excel real de octubre) |
 | CP-RF022-42 | HU7 | Hoja inexistente | el archivo no tiene la hoja configurada | lo subo | error con las hojas que sí tiene; no se crea nada | Back | Probado (unitaria) |
-| CP-RF022-43 | HU7 | Periodo de otro mes | el Excel es de octubre y elijo noviembre | lo subo | error de periodo distinto | Back | Pendiente (con base) |
+| CP-RF022-43 | HU7 | Periodo de otro mes | el Excel es de octubre y elijo noviembre | lo subo | error de periodo distinto | Back | Pendiente |
 | CP-RF022-44 | HU7 | Entrada y salida | un día con 4 marcas | veo el día | la entrada es la primera y la salida la última | Back | Probado (unitaria) |
 | CP-RF022-45 | HU7 | Marca única | un día con una marca | veo el día | se clasifica por la hora; si es de salida queda «sin entrada» | Back | Probado (unitaria) |
 | CP-RF022-46 | HU7 | Tardanza desde la primera sesión | primera clase 08:05 | marca 08:05 / 08:06 | puntual / 1 minuto de tardanza | Back | Probado (unitaria) |
 | CP-RF022-47 | HU7 | Descuento del mes | 7 tardanzas | veo los totales | 2 días + minutos de la séptima; con una sola, solo sus minutos | Back | Probado (unitaria) |
-| CP-RF022-48 | HU7 | Vincular un código | un código sin persona | lo vinculo en la vista previa | el código queda en la persona y se reconoce el mes siguiente | Back + Front | Pendiente (Chrome) |
+| CP-RF022-48 | HU7 | Vincular un código | un código sin persona | lo vinculo en la vista previa | el código queda en la persona y se reconoce el mes siguiente | Back + Front | Probado en Chrome 2026-12-11 (códigos 14 y 52; se reconocen solos al re-importar) |
 | CP-RF022-49 | HU7 | Confirmar sin vincular | hay códigos con marcas sin vincular | confirmo | no se permite | Back | Probado (unitaria) |
-| CP-RF022-50 | HU7 | Reemplazo | el mes ya está confirmado | confirmo otra | pide confirmar el reemplazo; se conservan las justificaciones | Back | Probado (unitaria); conservación pendiente (con base) |
+| CP-RF022-50 | HU7 | Reemplazo | el mes ya está confirmado | confirmo otra | pide confirmar el reemplazo; se conservan las justificaciones | Back | Probado (unitaria); en Chrome probado el reemplazo (002 → 003); conservación de justificaciones pendiente |
 | CP-RF022-51 | HU7 | Cerrar el mes | importación confirmada | cierra un rol de la variable / otro rol / vista simulada | solo el primero puede; el mes ya no se puede importar | Back | Probado (unitaria) |
-| CP-RF022-52 | HU7 | Grilla del mes | una importación | la abro | rojo, verde y ámbar por día; al final tardanzas, minutos y descuento | Front | Pendiente (Chrome) |
+| CP-RF022-52 | HU7 | Grilla del mes | una importación | la abro | rojo, verde y ámbar por día; al final tardanzas, minutos y descuento | Front | Probado en Chrome 2026-12-11 (rojo, verde, totales por fila) |
 | CP-RF022-53 | HU7 | Programa del reloj apagado | la variable apagada | el programa llama al agente | responde «deshabilitada» | Back | Probado (unitaria) |
 | CP-RF022-54 | HU7 | Menús del reloj ocultos | migración aplicada | abro el menú | no aparecen Biométrico ni Marcaciones pendientes; sí Importar asistencia | Back + Front | Pendiente (Chrome) |
+| CP-RF022-55 | HU7 | Ignorar los códigos sin vincular | quedan códigos sin persona | pulso «Ignorar los que quedan sin vincular» y confirmo | quedan ignorados y se puede confirmar | Back + Front | Probado en Chrome 2026-12-11 |
+| CP-RF022-56 | HU7 | Mes cerrado | el mes está cerrado | intento importar otra vez | 409 «La asistencia de este mes ya está cerrada» | Back + Front | Probado en Chrome 2026-12-11 |

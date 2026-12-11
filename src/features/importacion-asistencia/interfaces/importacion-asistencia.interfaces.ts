@@ -8,6 +8,8 @@ export interface DatosImportacion {
   advertencias: string[];
   /** Código del reloj → persona elegida en la vista previa; `null` = ignorar a ese empleado. */
   vinculos: Record<string, string | null>;
+  /** Código del reloj → persona reconocida al leer el archivo (se calcula una vez, no en cada consulta). */
+  reconocidos?: Record<string, string | null>;
   /** Código del reloj → fecha → marcas corregidas a mano en la vista previa. */
   correcciones: Record<string, Record<string, string[]>>;
 }

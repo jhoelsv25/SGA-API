@@ -166,9 +166,9 @@ describe("RF-022 V10: confirmar y cerrar", () => {
   it("solo el rol de la variable cierra el mes, y no desde una suplantación", async () => {
     const { servicio, repository } = crear({ roles: "Director" });
     repository.buscar.mockResolvedValue(fila("confirmada"));
-    await expect(
-      servicio.cerrar("imp1", { ...usuario, role: "Docente" }),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(servicio.cerrar("imp1", { ...usuario, role: "Docente" })).rejects.toThrow(
+      ForbiddenException,
+    );
     await expect(
       servicio.cerrar("imp1", {
         ...usuario,
@@ -177,5 +177,17 @@ describe("RF-022 V10: confirmar y cerrar", () => {
     ).rejects.toThrow(ForbiddenException);
     await servicio.cerrar("imp1", usuario);
     expect(repository.cerrar).toHaveBeenCalledWith("imp1", "u1");
+  });
+});
+
+describe("RF-022 V10: ignorar los códigos sin vincular", () => {
+  it("los deja ignorados y permite confirmar", async () => {
+    const { servicio, repository } = crear();
+    const detalle = await servicio.ignorarSinVincular("imp1", usuario);
+    expect(detalle.resumen).toMatchObject({ sinVincular: 0, ignorados: 1, vinculados: 1 });
+    expect(repository.guardarDatos).toHaveBeenCalledWith(
+      "imp1",
+      expect.objectContaining({ vinculos: { SINNOMBRE: null } }),
+    );
   });
 });
