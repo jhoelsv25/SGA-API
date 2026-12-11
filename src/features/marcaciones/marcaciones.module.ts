@@ -7,7 +7,8 @@ import { EquiposModule } from "../equipos/equipos.module";
 import { NotificacionesModule } from "../notificaciones/notificaciones.module";
 import { TurnosModule } from "../turnos/turnos.module";
 import { VariablesSistemaModule } from "../variables-sistema/variables-sistema.module";
-import { MarcacionesBiometricasProcesador } from "./processors/marcaciones-biometricas.procesador";
+// Deshabilitado: ya no se utiliza el listener de sincronización directa del reloj biométrico.
+// import { MarcacionesBiometricasProcesador } from "./processors/marcaciones-biometricas.procesador";
 import { BiometricoAgenteService } from "./services/biometrico-agente.service";
 import { MarcacionesBiometricasService } from "./services/marcaciones-biometricas.service";
 import { ControlDiarioService } from "./control-diario.service";
@@ -42,7 +43,7 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     MarcacionesBiometricasRepository,
     MarcacionesBiometricasService,
     BiometricoAgenteService,
-    MarcacionesBiometricasProcesador,
+    // MarcacionesBiometricasProcesador,
     AuditService,
   ],
   exports: [MarcacionesService, MarcacionesRepository],
