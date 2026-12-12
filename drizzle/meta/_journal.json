@@ -579,26 +579,26 @@
     {
       "idx": 82,
       "version": "7",
-      "when": 1797527600000,
-      "tag": "0079_docentes_colegios_anteriores",
-      "breakpoints": true
-    },
-    {
-      "idx": 83,
-      "version": "7",
-      "when": 1797528200000,
-      "tag": "0080_horarios_observaciones_fecha_clase",
-      "breakpoints": true
-    },
-    {
-      "idx": 82,
-      "version": "7",
       "when": 1797527000000,
       "tag": "0077_planificacion_detalle",
       "breakpoints": true
     },
     {
       "idx": 83,
+      "version": "7",
+      "when": 1797527600000,
+      "tag": "0079_docentes_colegios_anteriores",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797528200000,
+      "tag": "0080_horarios_observaciones_fecha_clase",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
       "version": "7",
       "when": 1797600000000,
       "tag": "0078_feriados_nacionales",
