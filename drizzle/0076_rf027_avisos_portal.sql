@@ -39,5 +39,5 @@ WHERE NOT EXISTS (SELECT 1 FROM "avisos_portal");
 --> statement-breakpoint
 INSERT INTO "variables_sistema" ("codigo", "descripcion", "modulo", "tipo", "valor")
 SELECT 'permiso.institucion.avisos_portal', 'Publicar y editar los avisos del portal público (roles separados por comas)',
-       'permisos', 'lista', 'Administrador,Director'
+       'permisos', 'lista', 'Administrador'
 WHERE NOT EXISTS (SELECT 1 FROM "variables_sistema" WHERE codigo = 'permiso.institucion.avisos_portal');

@@ -159,7 +159,7 @@ export const CATALOGO_PERMISOS = {
   },
   "permiso.institucion.avisos_portal": {
     descripcion: "Publicar y editar los avisos del portal público",
-    roles: ["Administrador", "Director"],
+    roles: ["Administrador"],
   },
   "permiso.matriculas.listar": {
     descripcion: "Listar matrículas",
