@@ -218,26 +218,33 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
     ).rejects.toThrow(MENSAJES_PLANIFICACION.MOMENTOS_REPETIDOS);
   });
 
-  it("no la deja lista si los tiempos no cuadran", async () => {
+  it("2026-12-12: se publica con solo el tema, sin documento completo", async () => {
     const { service, repo } = armar();
-    repo.bloque.mockResolvedValue(bloque);
-    repo.competenciasDe.mockResolvedValue([
-      {
-        orden: 1,
-        competenciaId: "c-1",
-        competenciaTexto: "x",
-        capacidades: [],
-        desempenos: [{ texto: "d" }],
-        campoTematico: null,
-      },
-    ]);
-    repo.momentosDe.mockResolvedValue([
-      { momento: "inicio", actividades: "a", minutos: 15 },
-      { momento: "desarrollo", actividades: "b", minutos: 45 },
-      { momento: "cierre", actividades: "c", minutos: 10 },
-    ]);
+    repo.momentosDe.mockResolvedValue([]);
+    repo.competenciasDe.mockResolvedValue([]);
+    const r = await service.marcarLista("pl-1", actorDocente);
+    expect(r.mensaje).toBe(MENSAJES_PLANIFICACION.LISTA);
+    expect(repo.cambiarEstado).toHaveBeenCalledWith("pl-1", "lista");
+  });
+
+  it("no se publica sin tema", async () => {
+    const { service, repo } = armar();
+    repo.planificacion.mockResolvedValue(fila({ titulo: " " }));
     await expect(service.marcarLista("pl-1", actorDocente)).rejects.toThrow(BadRequestException);
     expect(repo.cambiarEstado).not.toHaveBeenCalled();
+  });
+
+  it("el docente comenta en el hilo de su planificación", async () => {
+    const { service, repo } = armar();
+    repo.agregarComentario.mockResolvedValue("cm-1");
+    repo.comentariosDe.mockResolvedValue([]);
+    const r = await service.comentar("pl-1", "  Gracias, lo ajusto  ", actorDocente);
+    expect(repo.agregarComentario).toHaveBeenCalledWith(
+      "pl-1",
+      actorDocente.id,
+      "Gracias, lo ajusto",
+    );
+    expect(r.mensaje).toBe(MENSAJES_PLANIFICACION.RESPUESTA_ENVIADA);
   });
 
   it("la deja lista cuando está completa", async () => {

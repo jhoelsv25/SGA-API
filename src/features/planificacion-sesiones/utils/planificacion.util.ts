@@ -1,5 +1,4 @@
-import { MOMENTOS, MENSAJES_PLANIFICACION } from "../constants";
-import type { CompetenciaPlanificada, MomentoPlanificado } from "../interfaces";
+import { MENSAJES_PLANIFICACION } from "../constants";
 
 const aMinutos = (hora: string): number => {
   const [h, m] = hora.split(":").map(Number);
@@ -29,39 +28,11 @@ export function lunesDe(fecha: string): string {
 }
 
 /**
- * Lo que falta para marcar la planificación como `lista` (RF-024, HU2). Devuelve los mensajes
- * de error; vacío = completa.
+ * Lo que falta para publicar la planificación (`lista`). Pedido del 2026-12-12: basta el tema; el
+ * documento completo (competencias, momentos y evaluación) es opcional. Vacío = se puede publicar.
  */
-export function faltantesParaLista(
-  datos: {
-    proposito: string | null;
-    evidencia: string | null;
-    criterios: string[];
-    instrumentoCodigo: string | null;
-    competencias: Pick<CompetenciaPlanificada, "desempenos">[];
-    momentos: MomentoPlanificado[];
-  },
-  duracionMin: number,
-): string[] {
-  const faltas: string[] = [];
-  const propositoOk = !!datos.proposito?.trim();
-  const competenciaOk =
-    datos.competencias.length > 0 && datos.competencias.every((c) => c.desempenos.length > 0);
-  const momentosOk = MOMENTOS.every((m) =>
-    datos.momentos.some((x) => x.momento === m && !!x.actividades?.trim() && (x.minutos ?? 0) > 0),
-  );
-  if (!propositoOk || !competenciaOk || !momentosOk || !datos.evidencia?.trim()) {
-    faltas.push(MENSAJES_PLANIFICACION.FALTA_COMPETENCIA);
-  }
-  if (momentosOk) {
-    const suma = datos.momentos.reduce((a, m) => a + (m.minutos ?? 0), 0);
-    if (suma !== duracionMin)
-      faltas.push(MENSAJES_PLANIFICACION.tiemposNoCuadran(suma, duracionMin));
-  }
-  if (!datos.criterios.some((c) => c.trim()) || !datos.instrumentoCodigo) {
-    faltas.push(MENSAJES_PLANIFICACION.FALTA_EVALUACION);
-  }
-  return faltas;
+export function faltantesParaLista(datos: { titulo: string | null }): string[] {
+  return datos.titulo?.trim() ? [] : [MENSAJES_PLANIFICACION.FALTA_TEMA];
 }
 
 export function hayMomentosRepetidos(momentos: { momento: string }[]): boolean {
