@@ -3490,6 +3490,8 @@ export const planificacionesSesion = pgTable(
     numero: smallint(),
     unidad: varchar({ length: 50 }),
     titulo: varchar({ length: 250 }).notNull(),
+    /** Pedido del 2026-12-12: detalle corto debajo del tema, para planificar rápido. */
+    detalle: varchar({ length: 1000 }),
     proposito: text(),
     evidencia: text(),
     criterios: jsonb().default([]).notNull(),

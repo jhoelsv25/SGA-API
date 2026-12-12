@@ -1,5 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { desc, eq, max } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
+import { planificacionesSesion } from "../../../core/database/schema";
 import type { EstadoPlanificacion, TipoOpcionCatalogo } from "../constants";
 import type {
   BloqueDocente,
@@ -19,6 +21,18 @@ import * as documento from "./planificacion/documento";
 @Injectable()
 export class PlanificacionSesionesRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  /** Temas que el docente ya usó, del más reciente al más antiguo, para autocompletar. */
+  async temasDelDocente(docenteId: string, limite = 300): Promise<string[]> {
+    const filas = await this.db
+      .select({ titulo: planificacionesSesion.titulo })
+      .from(planificacionesSesion)
+      .where(eq(planificacionesSesion.docenteId, docenteId))
+      .groupBy(planificacionesSesion.titulo)
+      .orderBy(desc(max(planificacionesSesion.fecha)))
+      .limit(limite);
+    return filas.map((f) => f.titulo);
+  }
 
   private dependencias(): PlanificacionSesionesRepositoryDeps {
     return {

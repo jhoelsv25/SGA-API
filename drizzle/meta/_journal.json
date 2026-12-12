@@ -575,6 +575,13 @@
       "when": 1797440000000,
       "tag": "0075_comentarios_sesion_por_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797527000000,
+      "tag": "0077_planificacion_detalle",
+      "breakpoints": true
     }
   ]
 }

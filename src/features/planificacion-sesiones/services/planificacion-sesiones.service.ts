@@ -47,6 +47,7 @@ const CAMPOS_AUDITADOS = [
   "numero",
   "unidad",
   "titulo",
+  "detalle",
   "proposito",
   "evidencia",
   "criterios",
@@ -344,6 +345,11 @@ export class PlanificacionSesionesService {
     };
   }
 
+  /** Temas que el docente ya escribió, para autocompletar el tema al planificar rápido. */
+  async temasPrevios(actor: ActorPlanificacion): Promise<string[]> {
+    return this.repository.temasDelDocente(await this.docenteDe(actor));
+  }
+
   /** Avisa a Dirección y Subdirección cuando el docente publica su planificación. */
   private async avisarSupervisores(
     plan: PlanificacionCompleta,
@@ -408,6 +414,7 @@ export class PlanificacionSesionesService {
         numero: origen.numero,
         unidad: origen.unidad,
         titulo: origen.titulo,
+        detalle: origen.detalle,
         proposito: origen.proposito,
         evidencia: origen.evidencia,
         criterios: origen.criterios,
@@ -671,6 +678,7 @@ export class PlanificacionSesionesService {
       numero: dto.numero ?? null,
       unidad: dto.unidad?.trim() || null,
       titulo: dto.titulo.trim(),
+      detalle: dto.detalle?.trim() || null,
       proposito: dto.proposito?.trim() || null,
       evidencia: dto.evidencia?.trim() || null,
       ...criteriosConDescripcion(dto.criterios, dto.criteriosDescripcion),

@@ -15,6 +15,7 @@ export const camposPlanificacion = {
   numero: planificacionesSesion.numero,
   unidad: planificacionesSesion.unidad,
   titulo: planificacionesSesion.titulo,
+  detalle: planificacionesSesion.detalle,
   proposito: planificacionesSesion.proposito,
   evidencia: planificacionesSesion.evidencia,
   criterios: planificacionesSesion.criterios,
