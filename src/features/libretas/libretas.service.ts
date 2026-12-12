@@ -1,4 +1,4 @@
-import { Injectable, Optional } from "@nestjs/common";
+import { BadRequestException, Injectable, Optional } from "@nestjs/common";
 import { AnioLectivoCls } from "@/common/anio-lectivo";
 import { AuditService } from "@/common/services/audit.service";
 import { OcrService } from "@/core/ocr/ocr.service";
@@ -14,6 +14,7 @@ import type {
   LibretaSeccionRow,
 } from "./interfaces";
 import { LibretasRepository } from "./repositories";
+import { generarLibreta } from "./utils/generar-libreta";
 import { LibretaArchivoStore, clasificarArchivo } from "./utils";
 import type { LibretasServiceDeps, LibretasServiceCalls } from "./services/libretas/deps";
 import { PublicacionLista } from "./services/libretas/shared";
@@ -34,7 +35,7 @@ export class LibretasService {
     @Optional() private readonly ocrService?: OcrService,
   ) {}
 
-  private dependencias(): LibretasServiceDeps {
+  private dependencias(importarContenido = false): LibretasServiceDeps {
     return {
       repository: this.repository,
       archivos: this.archivos,
@@ -42,6 +43,7 @@ export class LibretasService {
       anioLectivo: this.anioLectivo,
       notificacionesService: this.notificacionesService,
       ocrService: this.ocrService,
+      importarContenido,
     };
   }
 
@@ -98,15 +100,41 @@ export class LibretasService {
     periodoId: string,
     archivos: ArchivoCarga[],
     actor: ActorLibreta,
+    importarContenido = false,
   ) {
     return parte2.vistaPrevia(
-      this.dependencias(),
+      this.dependencias(importarContenido),
       this.llamadas(),
       seccionId,
       periodoId,
       archivos,
       actor,
     );
+  }
+
+  async vistaPreviaPdf(
+    seccionId: string,
+    periodoId: string,
+    archivos: ArchivoCarga[],
+    actor: ActorLibreta,
+  ): Promise<PDFKit.PDFDocument> {
+    const vista = await parte2.vistaPrevia(
+      this.dependencias(true),
+      this.llamadas(),
+      seccionId,
+      periodoId,
+      archivos,
+      actor,
+      true,
+    );
+    const boleta = vista.asignadas[0];
+    if (!boleta || !("contenido" in boleta) || !boleta.contenido) {
+      const mensaje = vista.rechazadas?.[0]?.mensaje ?? vista.otraSeccion[0]?.mensaje;
+      throw new BadRequestException(
+        mensaje ?? "La boleta no está asignada a un estudiante de la sección.",
+      );
+    }
+    return generarLibreta(boleta.contenido);
   }
 
   async publicar(
@@ -116,9 +144,10 @@ export class LibretasService {
     asignaciones: AsignacionManual[],
     actor: ActorLibreta,
     ip?: string,
+    importarContenido = false,
   ) {
     return parte2.publicar(
-      this.dependencias(),
+      this.dependencias(importarContenido),
       this.llamadas(),
       seccionId,
       periodoId,

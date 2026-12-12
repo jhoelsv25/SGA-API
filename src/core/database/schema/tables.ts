@@ -1,3 +1,4 @@
+import type { ContenidoLibreta } from "@/features/libretas/interfaces/contenido-libreta";
 // Generado con drizzle-kit pull desde Supabase (migración 0000_init).
 // Los cambios de esquema se hacen aquí y luego: pnpm db:generate && pnpm db:migrate
 import {
@@ -1054,7 +1055,7 @@ export const libretas = pgTable(
     ),
     check(
       "ck_libretas_subida",
-      sql`(((estado)::text = 'pendiente'::text) AND (archivo_url IS NULL) AND (subido_en IS NULL)) OR (((estado)::text <> 'pendiente'::text) AND (archivo_url IS NOT NULL) AND (subido_en IS NOT NULL) AND (subido_por_id IS NOT NULL))`,
+      sql`(((estado)::text = 'pendiente'::text) AND (archivo_url IS NULL) AND (subido_en IS NULL)) OR (((estado)::text <> 'pendiente'::text) AND (subido_en IS NOT NULL) AND (subido_por_id IS NOT NULL))`,
     ),
     check("ck_libretas_visto", sql`(visto_en IS NULL) OR (subido_en IS NOT NULL)`),
   ],
@@ -1067,7 +1068,8 @@ export const libretaArchivos = pgTable(
     id: uuid().defaultRandom().primaryKey().notNull(),
     libretaId: uuid("libreta_id").notNull(),
     nombreOriginal: varchar("nombre_original", { length: 255 }).notNull(),
-    archivoUrl: varchar("archivo_url", { length: 500 }).notNull(),
+    archivoUrl: varchar("archivo_url", { length: 500 }),
+    contenido: jsonb("contenido").$type<ContenidoLibreta>(),
     tamanoBytes: integer("tamano_bytes").notNull(),
     asignacion: varchar({ length: 20 }).notNull(),
     vigente: boolean().default(true).notNull(),
@@ -1099,6 +1101,7 @@ export const libretaArchivos = pgTable(
       "ck_libreta_archivos_asignacion",
       sql`(asignacion)::text = ANY ((ARRAY['automatica'::character varying, 'manual'::character varying])::text[])`,
     ),
+    check("ck_libreta_archivos_origen", sql`num_nonnulls(archivo_url, contenido) = 1`),
     check("ck_libreta_archivos_tamano", sql`tamano_bytes > 0`),
   ],
 );
