@@ -182,7 +182,32 @@ export class ImportacionAsistenciaService {
   }
 
   async detalle(id: string): Promise<DetalleImportacion> {
-    return this.construirDetalle(await this.requerir(id));
+    const fila = await this.requerir(id);
+    if (fila.estado === "borrador") await this.reconocerLosNuevos(fila);
+    return this.construirDetalle(fila);
+  }
+
+  /**
+   * Un código que se asignó a una persona (en «Accesos y credenciales») después de subir el archivo se
+   * reconoce al volver a abrir el borrador, sin tener que importar de nuevo.
+   */
+  private async reconocerLosNuevos(fila: FilaImportacion): Promise<void> {
+    const reconocidos = fila.datos.reconocidos;
+    if (!reconocidos) return;
+    const pendientes = fila.datos.empleados
+      .map((e) => e.codigo)
+      .filter((codigo) => !reconocidos[codigo] && !(codigo in fila.datos.vinculos));
+    if (pendientes.length === 0) return;
+    const nuevos = await Promise.all(
+      pendientes.map(async (codigo): Promise<[string, string | null]> => [
+        codigo,
+        await this.crudas.buscarPersonaId(codigo),
+      ]),
+    );
+    const hallados = nuevos.filter(([, personaId]) => personaId);
+    if (hallados.length === 0) return;
+    fila.datos.reconocidos = { ...reconocidos, ...Object.fromEntries(hallados) };
+    await this.repository.guardarDatos(fila.id, fila.datos);
   }
 
   async vincular(

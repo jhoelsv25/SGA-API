@@ -93,7 +93,7 @@ function crear(opciones: { delMes?: FilaImportacion[]; roles?: string } = {}) {
     {} as never,
     audit as never,
   );
-  return { servicio, repository, audit, calendario };
+  return { servicio, repository, audit, calendario, crudas };
 }
 
 describe("RF-022 V10: vista previa de la importación", () => {
@@ -112,6 +112,17 @@ describe("RF-022 V10: vista previa de la importación", () => {
       sinVincular: 1,
       conTardanza: 1,
     });
+  });
+
+  it("reconoce al volver a abrir un código que se asignó a una persona después de subir el archivo", async () => {
+    const { servicio, repository, crudas } = crear();
+    expect((await servicio.detalle("imp1")).resumen.sinVincular).toBe(1);
+    crudas.buscarPersonaId.mockImplementation((c: string) =>
+      Promise.resolve(c === "10" || c === "SINNOMBRE" ? "p1" : null),
+    );
+    const detalle = await servicio.detalle("imp1");
+    expect(detalle.resumen.sinVincular).toBe(0);
+    expect(repository.guardarDatos).toHaveBeenCalled();
   });
 
   it("08:06 con clase a las 08:00 es 1 minuto tarde y suma un día de tardanza", async () => {
