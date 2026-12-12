@@ -15,8 +15,9 @@ import { ControlDiarioService } from "./control-diario.service";
 import { ConciliacionService } from "./conciliacion/conciliacion.service";
 import { BiometricoModule } from "../biometrico/biometrico.module";
 import { ControlDiarioRepository } from "./repositories/control-diario.repository";
-import { BiometricoAgenteController } from "./controllers/biometrico-agente.controller";
-import { MarcasRechazadasController } from "./controllers/marcas-rechazadas.controller";
+// Deshabilitados: endpoints del agente ZKTeco y marcas rechazadas del reloj biométrico.
+// import { BiometricoAgenteController } from "./controllers/biometrico-agente.controller";
+// import { MarcasRechazadasController } from "./controllers/marcas-rechazadas.controller";
 import { MarcasRechazadasService } from "./services/marcas-rechazadas.service";
 import { MarcacionesController } from "./controllers/marcaciones.controller";
 import { MarcacionesService } from "./services/marcaciones.service";
@@ -35,7 +36,11 @@ import { CierreBimestreModule } from "../cierre-bimestre/cierre-bimestre.module"
     NotificacionesModule,
     VariablesSistemaModule,
   ],
-  controllers: [MarcacionesController, BiometricoAgenteController, MarcasRechazadasController],
+  controllers: [
+    MarcacionesController,
+    // BiometricoAgenteController,
+    // MarcasRechazadasController,
+  ],
   providers: [
     MarcacionesService,
     ControlDiarioService,
