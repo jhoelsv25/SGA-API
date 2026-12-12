@@ -133,6 +133,15 @@ export class SesionesClaseController {
     return this.service.panelDeHoy();
   }
 
+  @Get("semana")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_SESIONES_HOY)
+  @ApiOperation({ summary: "Seguimiento de las sesiones de todo el colegio en un rango de fechas" })
+  @ApiResponse({ status: 200, type: PanelSesionesResponseDto })
+  async panelDeRango(@Query() query: RangoSesionesQueryDto): Promise<PanelSesionesResponseDto> {
+    return this.service.panelDeRango(query.desde, query.hasta);
+  }
+
   @Get("contingencia")
   @ApiBearerAuth()
   @MenuAccess(MENU_SESIONES_HOY)

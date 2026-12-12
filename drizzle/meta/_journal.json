@@ -512,6 +512,13 @@
       "when": 1797093000000,
       "tag": "0069_importaciones_asistencia",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797093600000,
+      "tag": "0070_renombrar_menu_seguimiento_sesiones",
+      "breakpoints": true
     }
   ]
 }

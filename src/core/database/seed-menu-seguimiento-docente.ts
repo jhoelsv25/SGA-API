@@ -37,7 +37,7 @@ const DIRECCION = ["Director", "Subdirector"] as const;
 
 export const MENUS_SEGUIMIENTO_DOCENTE: readonly MenuSeguimientoDocente[] = [
   {
-    nombre: "Sesiones de hoy",
+    nombre: "Seguimiento de sesiones",
     ruta: MENU_SESIONES_HOY,
     icono: "Clock01Icon",
     orden: 1,

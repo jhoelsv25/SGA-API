@@ -90,6 +90,14 @@ export class SesionesLecturaRepository {
     return filas.map(mapearSesionDto);
   }
 
+  /** Todas las sesiones del colegio entre dos fechas (seguimiento semanal). */
+  async sesionesEnRango(desde: string, hasta: string): Promise<SesionResponseDto[]> {
+    const filas = await consultaBaseSesiones(this.db)
+      .where(and(sql`${sesionesClase.fecha} >= ${desde}`, sql`${sesionesClase.fecha} <= ${hasta}`))
+      .orderBy(...ordenDelDia());
+    return filas.map(mapearSesionDto);
+  }
+
   /** Las del año que quedaron sin firma de salida, de la más reciente a la más antigua. */
   async sesionesSinSalida(anioAcademicoId: string): Promise<SesionResponseDto[]> {
     const filas = await consultaBaseSesiones(this.db)
