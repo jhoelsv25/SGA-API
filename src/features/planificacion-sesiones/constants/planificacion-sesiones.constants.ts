@@ -37,9 +37,7 @@ export const MENSAJES_PLANIFICACION = {
   BIMESTRE_CERRADO: "El bimestre está cerrado. La planificación ya no se puede modificar.",
   FECHA_SIN_BIMESTRE: "La fecha no cae dentro de un bimestre del año lectivo.",
   DIA_NO_COINCIDE: "La fecha no corresponde al día de la semana de ese bloque del horario.",
-  FALTA_EVALUACION: "Para publicarla escriba los criterios y elija el instrumento.",
-  FALTA_COMPETENCIA:
-    "Complete el propósito, al menos una competencia con su desempeño y los tres momentos didácticos.",
+  FALTA_TEMA: "Para publicarla escriba el tema de la sesión.",
   COMPETENCIA_NO_ENCONTRADA: "Una de las competencias elegidas no existe en el catálogo.",
   AREA_NO_ENCONTRADA: "El área curricular no existe.",
   COMPETENCIA_OTRA_AREA: "Una competencia elegida no pertenece al área del curso.",
@@ -50,14 +48,14 @@ export const MENSAJES_PLANIFICACION = {
   COPIA_OTRA_AREA: "Solo se puede copiar a bloques de la misma área curricular.",
   COPIA_HECHA: (n: number) => `Planificación copiada a ${n} ${n === 1 ? "bloque" : "bloques"}.`,
   COMENTARIO_ENVIADO: "Comentario enviado al docente.",
+  RESPUESTA_ENVIADA: "Comentario agregado a la sesión.",
+  FALTA_COMENTARIO: "Escriba el comentario.",
   HORAS_REGISTRADAS: "Horas reales registradas.",
   SUPERVISOR_NO_EDITA: "El supervisor solo puede ver, comentar y registrar las horas reales.",
   SESION_NO_ENCONTRADA: "La sesión no existe.",
   HORAS_INVALIDAS: "La hora de fin debe ser posterior a la de inicio.",
   HORAS_FALTAN: "Indique la hora de inicio y de fin en que estuvo en el aula.",
   DESEMPENO_CATALOGO_NO_ENCONTRADO: "El desempeño del catálogo no existe.",
-  tiemposNoCuadran: (suma: number, bloque: number) =>
-    `Los tiempos de Inicio, Desarrollo y Cierre suman ${suma} min; el bloque dura ${bloque}.`,
 } as const;
 
 /** Tabla de la bitácora de cada elemento del catálogo curricular (RF-026). */

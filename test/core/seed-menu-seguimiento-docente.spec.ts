@@ -16,7 +16,7 @@ describe("RF-021 V2: matriz de accesos de Seguimiento docente", () => {
           "Observaciones de aula",
           "Pendientes de seguimiento",
           "Informe mensual de horas efectivas",
-          "Sesiones de hoy",
+          "Seguimiento de sesiones",
           "Justificaciones de sesiones",
         ]),
       );

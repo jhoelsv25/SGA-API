@@ -304,10 +304,7 @@ export class PlanificacionSesionesService {
     const completa = await this.completar(fila);
     this.exigirSesionNoTerminada(fila.fecha, completa.bloque.horaFin);
     await this.exigirBimestreAbierto(fila.fecha);
-    const faltas = faltantesParaLista(
-      { ...completa },
-      duracionBloqueMin(completa.bloque.horaInicio, completa.bloque.horaFin),
-    );
+    const faltas = faltantesParaLista(completa);
     if (faltas.length > 0) throw new BadRequestException(faltas);
     // Ya firmada (ejecutada) queda como está: la publicación solo sube un borrador.
     if (fila.estado === "borrador") {
@@ -318,6 +315,32 @@ export class PlanificacionSesionesService {
     return {
       mensaje: MENSAJES_PLANIFICACION.LISTA,
       planificacion: await this.completar(await this.cargar(id)),
+    };
+  }
+
+  /**
+   * El docente responde en el hilo de comentarios de su propia planificación, junto a los de
+   * Dirección (que comentan desde la supervisión). Queda como historial.
+   */
+  async comentar(id: string, texto: string, actor: ActorPlanificacion) {
+    const limpio = texto.trim();
+    if (!limpio) throw new BadRequestException(MENSAJES_PLANIFICACION.FALTA_COMENTARIO);
+    const docenteId = await this.docenteDe(actor);
+    const fila = await this.cargar(id);
+    if (fila.docenteId !== docenteId)
+      throw new ForbiddenException(MENSAJES_PLANIFICACION.OTRO_DOCENTE);
+    const comentarioId = await this.repository.agregarComentario(id, actor.id, limpio);
+    await this.auditService.log({
+      usuarioId: actor.id,
+      accion: "crear",
+      tabla: "planificaciones_comentarios",
+      registroId: comentarioId,
+      valorNuevo: { planificacionId: id, autor: "docente" },
+      valorAnterior: null,
+    });
+    return {
+      mensaje: MENSAJES_PLANIFICACION.RESPUESTA_ENVIADA,
+      comentarios: await this.repository.comentariosDe(id),
     };
   }
 

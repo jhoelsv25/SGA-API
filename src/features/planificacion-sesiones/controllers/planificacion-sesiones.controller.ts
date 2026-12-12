@@ -19,6 +19,7 @@ import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interf
 import { ahoraEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import {
   AsistirPlanificacionIaDto,
+  ComentarioPlanificacionDto,
   CopiarPlanificacionDto,
   GuardarPlanificacionDto,
   HistorialQueryDto,
@@ -120,6 +121,16 @@ export class PlanificacionSesionesController {
   @ApiOperation({ summary: "Marcarla lista (valida contenido y tiempos)" })
   marcarLista(@Param("id", ParseUUIDPipe) id: string, @CurrentUser() usuario: AuthenticatedUser) {
     return this.service.marcarLista(id, actorDe(usuario));
+  }
+
+  @Post(":id/comentarios")
+  @ApiOperation({ summary: "El docente comenta en el hilo de su planificación (historial)" })
+  comentar(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: ComentarioPlanificacionDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ) {
+    return this.service.comentar(id, dto.texto, actorDe(usuario));
   }
 
   @Post(":id/copiar")
