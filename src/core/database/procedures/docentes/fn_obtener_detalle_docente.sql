@@ -213,8 +213,8 @@ BEGIN
       AND h.tipo_bloque = 'clase';
   END IF;
 
-  -- Vista: histórico (sesiones, notas de horario y observaciones de aula)
-  IF v_vista IN ('historico', 'todo') THEN
+  -- Vista: sesiones de clase (incluye tema planificado, propósito y observaciones)
+  IF v_vista IN ('sesiones', 'historico', 'todo') THEN
     SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
     INTO v_ultimas_sesiones
     FROM (
@@ -226,7 +226,12 @@ BEGIN
         'cursoNombre', c.nombre,
         'seccionNombre', concat(g.numero, '.° ', s.nombre),
         'estado', sc.estado,
-        'tema', sc.tema,
+        'tema', COALESCE(NULLIF(TRIM(sc.tema), ''), NULLIF(TRIM(ps.titulo), '')),
+        'proposito', ps.proposito,
+        'evidencia', ps.evidencia,
+        'observaciones', sc.observaciones,
+        'justificacion', sc.justificacion,
+        'planificada', (ps.id IS NOT NULL),
         'minutosPerdidos', sc.minutos_perdidos
       ) AS row_json
       FROM sesiones_clase sc
@@ -235,6 +240,14 @@ BEGIN
       INNER JOIN cursos c ON c.id = cs.curso_id
       INNER JOIN secciones s ON s.id = h.seccion_id
       INNER JOIN grados g ON g.id = s.grado_id
+      LEFT JOIN LATERAL (
+        SELECT p.id, p.titulo, p.proposito, p.evidencia
+        FROM planificaciones_sesion p
+        WHERE p.sesion_clase_id = sc.id
+           OR (p.horario_id = sc.horario_id AND p.fecha = sc.fecha AND p.docente_id = sc.docente_id)
+        ORDER BY CASE WHEN p.sesion_clase_id = sc.id THEN 0 ELSE 1 END, p.actualizado_en DESC
+        LIMIT 1
+      ) ps ON TRUE
       WHERE sc.docente_id = p_docente_id
         AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
         AND NOT (
@@ -249,9 +262,12 @@ BEGIN
           )
         )
       ORDER BY sc.fecha DESC, sc.hora_inicio_plan DESC
-      LIMIT 50
+      LIMIT 100
     ) sub;
+  END IF;
 
+  -- Vista: observaciones de aula
+  IF v_vista IN ('observaciones', 'historico', 'todo') THEN
     SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
     INTO v_observaciones
     FROM (
@@ -271,9 +287,12 @@ BEGIN
       INNER JOIN grados g ON g.id = s.grado_id
       WHERE oa.docente_id = p_docente_id
       ORDER BY oa.fecha DESC, oa.hora_inicio_programada DESC
-      LIMIT 20
+      LIMIT 50
     ) sub;
+  END IF;
 
+  -- Vista: notas del horario
+  IF v_vista IN ('notas', 'historico', 'todo') THEN
     SELECT COALESCE(jsonb_agg(row_json), '[]'::jsonb)
     INTO v_obs_horario
     FROM (
@@ -305,7 +324,7 @@ BEGIN
       LEFT JOIN personas p ON p.id = u.persona_id
       WHERE cs.docente_id = p_docente_id
       ORDER BY ho.creado_en DESC
-      LIMIT 30
+      LIMIT 50
     ) sub;
   END IF;
 

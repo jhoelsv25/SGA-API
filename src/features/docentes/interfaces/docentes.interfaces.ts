@@ -62,7 +62,15 @@ export interface IDocentesRepository {
   obtenerDetalle?(docente: DocenteResponseDto): Promise<DocenteDetalleResponse>;
 }
 
-export type VistaDetalleDocente = "resumen" | "secciones" | "horario" | "historico" | "todo";
+export type VistaDetalleDocente =
+  | "resumen"
+  | "secciones"
+  | "horario"
+  | "sesiones"
+  | "notas"
+  | "observaciones"
+  | "historico"
+  | "todo";
 
 export interface DocenteDetalleResponse {
   docente: DocenteResponseDto;
@@ -127,6 +135,11 @@ export interface DocenteDetalleResponse {
     seccionNombre: string;
     estado: string;
     tema: string | null;
+    proposito?: string | null;
+    evidencia?: string | null;
+    observaciones?: string | null;
+    justificacion?: string | null;
+    planificada?: boolean;
     minutosPerdidos: number;
   }>;
   ultimasObservaciones: Array<{

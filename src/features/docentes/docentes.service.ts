@@ -71,7 +71,18 @@ export class DocentesService {
     return docente;
   }
 
-  async obtenerDetalle(id: string, vista?: "resumen" | "secciones" | "horario" | "historico" | "todo") {
+  async obtenerDetalle(
+    id: string,
+    vista?:
+      | "resumen"
+      | "sesiones"
+      | "notas"
+      | "observaciones"
+      | "secciones"
+      | "horario"
+      | "historico"
+      | "todo",
+  ) {
     const docente = await this.findById(id);
     return this.repository.obtenerDetalle(docente, vista);
   }
