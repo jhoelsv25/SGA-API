@@ -87,13 +87,23 @@ export function evaluarDia(d: DiaAEvaluar): DiaEvaluado {
   return tarde > 0 ? dia("T", { minutosTardanza: tarde }) : dia("A");
 }
 
-/** La tardanza número `numero` del mes sale como 3T (RSG 326-2017, 6.3.1.2). 0 lo desactiva. */
+/**
+ * Cada `numero` tardanzas del mes valen un día de inasistencia (RSG 326-2017, 6.3.1.2): la última de cada
+ * grupo sale como 3T y los minutos de las tardanzas del grupo no se descuentan aparte. Las que sobran
+ * (7 tardanzas con grupos de 3: 2 días y la séptima) se descuentan por sus minutos. 0 lo desactiva.
+ */
 export function aplicarTerceraTardanza(dias: DiaEvaluado[], numero: number): DiaEvaluado[] {
+  if (numero <= 0) return dias;
+  const totalGrupos = Math.floor(dias.filter((d) => d.codigo === "T").length / numero);
+  const enGrupos = totalGrupos * numero;
   let cuenta = 0;
   return dias.map((d) => {
     if (d.codigo !== "T") return d;
     cuenta += 1;
-    return cuenta === numero ? { ...d, codigo: "3T" } : d;
+    if (cuenta > enGrupos) return d;
+    return cuenta % numero === 0
+      ? { ...d, codigo: "3T", minutosTardanza: 0 }
+      : { ...d, minutosTardanza: 0 };
   });
 }
 

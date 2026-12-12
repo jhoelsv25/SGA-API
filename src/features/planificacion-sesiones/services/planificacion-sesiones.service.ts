@@ -16,6 +16,7 @@ import {
   MENSAJES_PLANIFICACION,
   CODIGO_LISTA_COTEJO,
   ROLES_SUPERVISION_PLANIFICACION,
+  type EstadoPlanificacion,
 } from "../constants";
 import { ahoraEnColegio } from "../../marcaciones/utils/marcacion-reglas.util";
 import type { CopiarPlanificacionDto, GuardarPlanificacionDto, HistorialQueryDto } from "../dto";
@@ -41,6 +42,31 @@ import {
   type DatosSesion,
 } from "../utils";
 
+/** Campos cuyo cambio se registra al editar una planificación ya publicada. */
+const CAMPOS_AUDITADOS = [
+  "numero",
+  "unidad",
+  "titulo",
+  "proposito",
+  "evidencia",
+  "criterios",
+  "criteriosDescripcion",
+  "finalidad",
+  "instrumentoCodigo",
+  "competenciasTransversales",
+  "enfoques",
+  "materiales",
+  "referencias",
+  "producto",
+  "coordinador",
+  "acuerdos",
+  "mapaVisual",
+  "mapaVisualTitulo",
+  "seccionesAdicionales",
+  "competencias",
+  "momentos",
+] as const satisfies readonly (keyof PlanificacionCompleta)[];
+
 /** Planificación de la sesión de aprendizaje a cargo del docente (RF-024, HU2 a HU5). */
 @Injectable()
 export class PlanificacionSesionesService {
@@ -58,6 +84,43 @@ export class PlanificacionSesionesService {
     const docente = await this.repository.docenteDePersona(actor.personaId);
     if (!docente?.activo) throw new ForbiddenException(MENSAJES_PLANIFICACION.NO_ES_DOCENTE);
     return docente.id;
+  }
+
+  /** La sesión termina a la hora de fin de su bloque; desde ahí el docente ya no la modifica. */
+  private exigirSesionNoTerminada(fecha: string, horaFin: string): void {
+    const ahora = ahoraEnColegio();
+    if (fecha < ahora.fecha || (fecha === ahora.fecha && ahora.hora > horaFin)) {
+      throw new ConflictException(MENSAJES_PLANIFICACION.SESION_TERMINADA);
+    }
+  }
+
+  /**
+   * Edición de una sesión ya publicada o firmada: la bitácora guarda, solo de lo que cambió, el valor anterior
+   * y el nuevo. Sin cambios no se registra nada (así el autoguardado no llena la bitácora).
+   */
+  private async auditarEdicionPublicada(
+    actor: ActorPlanificacion,
+    id: string,
+    antes: PlanificacionCompleta,
+  ): Promise<void> {
+    const despues = await this.completar(await this.cargar(id));
+    const anterior: Record<string, unknown> = {};
+    const nuevo: Record<string, unknown> = {};
+    for (const campo of CAMPOS_AUDITADOS) {
+      if (JSON.stringify(antes[campo]) !== JSON.stringify(despues[campo])) {
+        anterior[campo] = antes[campo];
+        nuevo[campo] = despues[campo];
+      }
+    }
+    if (Object.keys(nuevo).length === 0) return;
+    await this.auditService.log({
+      usuarioId: actor.id,
+      accion: "actualizar",
+      tabla: "planificaciones_sesion",
+      registroId: id,
+      valorAnterior: { ...anterior, estado: antes.estado },
+      valorNuevo: { ...nuevo, estado: despues.estado, edicionDePublicada: true },
+    });
   }
 
   private async auditar(
@@ -197,9 +260,8 @@ export class PlanificacionSesionesService {
     if (existente && existente.docenteId !== docenteId) {
       throw new ForbiddenException(MENSAJES_PLANIFICACION.OTRO_DOCENTE);
     }
-    if (existente?.estado === "ejecutada") {
-      throw new ConflictException(MENSAJES_PLANIFICACION.YA_EJECUTADA);
-    }
+    // Publicada o ya firmada se sigue editando, con rastro, hasta que termina la sesión.
+    this.exigirSesionNoTerminada(dto.fecha, bloque.horaFin);
     if (dto.instrumentoCodigo) {
       await this.catalogos.exigirDisponible(
         "instrumento_evaluacion",
@@ -207,19 +269,27 @@ export class PlanificacionSesionesService {
         existente?.instrumentoCodigo,
       );
     }
+    // Una publicada (o ya firmada) conserva su estado al editarla; no vuelve a borrador.
+    const estado = existente?.estado ?? "borrador";
+    const antes =
+      existente && existente.estado !== "borrador" ? await this.completar(existente) : null;
     const datos = await this.armarDatos(
       dto,
       docenteId,
       bloque,
-      "borrador",
+      estado,
       existente?.copiadaDeId ?? null,
     );
     const id = await this.repository.guardar(datos, existente?.id ?? null);
-    await this.auditar(actor, existente ? "actualizar" : "crear", id, {
-      horarioId: dto.horarioId,
-      fecha: dto.fecha,
-      estado: "borrador",
-    });
+    if (antes) {
+      await this.auditarEdicionPublicada(actor, id, antes);
+    } else {
+      await this.auditar(actor, existente ? "actualizar" : "crear", id, {
+        horarioId: dto.horarioId,
+        fecha: dto.fecha,
+        estado,
+      });
+    }
     return {
       mensaje: MENSAJES_PLANIFICACION.GUARDADA,
       planificacion: await this.completar(await this.cargar(id)),
@@ -231,18 +301,20 @@ export class PlanificacionSesionesService {
     const fila = await this.cargar(id);
     if (fila.docenteId !== docenteId)
       throw new ForbiddenException(MENSAJES_PLANIFICACION.OTRO_DOCENTE);
-    if (fila.estado === "ejecutada")
-      throw new ConflictException(MENSAJES_PLANIFICACION.YA_EJECUTADA);
-    await this.exigirBimestreAbierto(fila.fecha);
     const completa = await this.completar(fila);
+    this.exigirSesionNoTerminada(fila.fecha, completa.bloque.horaFin);
+    await this.exigirBimestreAbierto(fila.fecha);
     const faltas = faltantesParaLista(
       { ...completa },
       duracionBloqueMin(completa.bloque.horaInicio, completa.bloque.horaFin),
     );
     if (faltas.length > 0) throw new BadRequestException(faltas);
-    await this.repository.cambiarEstado(id, "lista");
-    await this.auditar(actor, "actualizar", id, { estado: "lista" });
-    await this.avisarSupervisores(completa, actor.id);
+    // Ya firmada (ejecutada) queda como está: la publicación solo sube un borrador.
+    if (fila.estado === "borrador") {
+      await this.repository.cambiarEstado(id, "lista");
+      await this.auditar(actor, "actualizar", id, { estado: "lista" });
+      await this.avisarSupervisores(completa, actor.id);
+    }
     return {
       mensaje: MENSAJES_PLANIFICACION.LISTA,
       planificacion: await this.completar(await this.cargar(id)),
@@ -521,7 +593,7 @@ export class PlanificacionSesionesService {
     dto: GuardarPlanificacionDto,
     docenteId: string,
     bloque: BloqueDocente,
-    estado: "borrador",
+    estado: EstadoPlanificacion,
     copiadaDeId: string | null,
   ): Promise<DatosGuardarPlanificacion> {
     const momentos = dto.momentos ?? [];

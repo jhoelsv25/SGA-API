@@ -33,6 +33,7 @@ export const MENSAJES_PLANIFICACION = {
   OTRO_DOCENTE: "Esta sesión está asignada a otro docente.",
   NO_ES_DOCENTE: "Su usuario no corresponde a un docente activo.",
   YA_EJECUTADA: "La sesión ya se firmó. La planificación no se puede modificar.",
+  SESION_TERMINADA: "La sesión ya terminó. La planificación ya no se puede modificar.",
   BIMESTRE_CERRADO: "El bimestre está cerrado. La planificación ya no se puede modificar.",
   FECHA_SIN_BIMESTRE: "La fecha no cae dentro de un bimestre del año lectivo.",
   DIA_NO_COINCIDE: "La fecha no corresponde al día de la semana de ese bloque del horario.",

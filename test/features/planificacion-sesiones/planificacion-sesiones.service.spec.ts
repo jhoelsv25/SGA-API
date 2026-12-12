@@ -1,5 +1,5 @@
 import { catalogosFake } from "../../helpers/catalogos.fake";
-import { BadRequestException, ConflictException, ForbiddenException } from "@nestjs/common";
+import { BadRequestException, ForbiddenException } from "@nestjs/common";
 import {
   MENSAJES_PLANIFICACION,
   PlanificacionSesionesService,
@@ -155,10 +155,36 @@ describe("RF-024 V1: planificar la sesión (docente)", () => {
     );
   });
 
-  it("no modifica una planificación ejecutada", async () => {
+  it("edita una publicada, conserva su estado y deja rastro de lo que cambió", async () => {
+    const { service, repo, audit } = armar();
+    const publicada = fila({ estado: "lista" });
+    repo.planificacionDeBloque.mockResolvedValue(publicada);
+    repo.planificacion.mockResolvedValue(fila({ estado: "lista", titulo: "Juegos nuevos" }));
+    await service.guardar(dto({ titulo: "Juegos nuevos" }), actorDocente);
+    const [datos] = repo.guardar.mock.calls[0] as [DatosGuardarPlanificacion];
+    expect(datos.estado).toBe("lista");
+    const [llamada] = audit.log.mock.calls[0] as [{ valorAnterior: unknown; valorNuevo: unknown }];
+    expect(llamada.valorAnterior).toMatchObject({ titulo: "Juegos ancestrales", estado: "lista" });
+    expect(llamada.valorNuevo).toMatchObject({ titulo: "Juegos nuevos", edicionDePublicada: true });
+  });
+
+  it("no registra auditoría si la edición de una publicada no cambia nada", async () => {
+    const { service, repo, audit } = armar();
+    repo.planificacionDeBloque.mockResolvedValue(fila({ estado: "lista" }));
+    repo.planificacion.mockResolvedValue(fila({ estado: "lista" }));
+    await service.guardar(dto(), actorDocente);
+    expect(audit.log).not.toHaveBeenCalled();
+  });
+
+  it("no modifica una vez terminada la sesión", async () => {
     const { service, repo } = armar();
-    repo.planificacionDeBloque.mockResolvedValue(fila({ estado: "ejecutada" }));
-    await expect(service.guardar(dto(), actorDocente)).rejects.toThrow(ConflictException);
+    // 2026-12-10 fue jueves y ya pasó.
+    repo.planificacionDeBloque.mockResolvedValue(
+      fila({ estado: "ejecutada", fecha: "2026-12-10" }),
+    );
+    await expect(service.guardar(dto({ fecha: "2026-12-10" }), actorDocente)).rejects.toThrow(
+      MENSAJES_PLANIFICACION.SESION_TERMINADA,
+    );
   });
 
   it("no modifica con el bimestre cerrado", async () => {

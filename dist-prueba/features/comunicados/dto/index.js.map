@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/comunicados/dto/index.ts"],"sourcesContent":["export * from \"./crear-comunicado.dto\";\nexport * from \"./comunicado-query.dto\";\nexport * from \"./comunicado-response.dto\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA"}

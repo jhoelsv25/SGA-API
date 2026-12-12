@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/institucion/dto/index.ts"],"sourcesContent":["export * from \"./update-institucion.dto\";\nexport * from \"./institucion-response.dto\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA"}

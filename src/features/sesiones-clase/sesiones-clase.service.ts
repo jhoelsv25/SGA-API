@@ -153,6 +153,10 @@ export class SesionesClaseService implements OnModuleInit {
     return this.subs.panelSvc.panelDeHoy();
   }
 
+  panelDeRango(...args: Parameters<SesionesPanelService["panelDeRango"]>) {
+    return this.subs.panelSvc.panelDeRango(...args);
+  }
+
   evaluarAlertas() {
     return this.subs.panelSvc.evaluarAlertas();
   }

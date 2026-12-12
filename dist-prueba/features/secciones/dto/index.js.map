@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/secciones/dto/index.ts"],"sourcesContent":["export * from \"./create-seccion.dto\";\nexport * from \"./update-seccion.dto\";\nexport * from \"./seccion-query.dto\";\nexport * from \"./seccion-response.dto\";\nexport * from \"./clonar-secciones.dto\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA;qBACA;qBACA"}

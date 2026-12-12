@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/carga-academica/dto/index.ts"],"sourcesContent":["export * from \"./asignar-docente.dto\";\nexport * from \"./carga-academica-item.dto\";\nexport * from \"./carga-academica-response.dto\";\nexport * from \"./curso-docente-item.dto\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA;qBACA"}

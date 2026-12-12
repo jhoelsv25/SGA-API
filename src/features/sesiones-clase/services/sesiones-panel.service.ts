@@ -51,6 +51,30 @@ export class SesionesPanelService {
     return panel;
   }
 
+  /**
+   * Seguimiento por semana: las sesiones del rango tal como están. Las alertas de falta de firma
+   * solo aplican al día de hoy, que es cuando todavía se pueden atender.
+   */
+  async panelDeRango(desde: string, hasta: string): Promise<PanelSesionesResponseDto> {
+    const { fecha, hora } = ahoraEnColegio();
+    const { toleranciaIngreso } = await this.ctx.configuracion();
+    const alertas = await this.configuracionAlertas();
+    const minutoActual = minutosDelDia(hora);
+    const sesiones = (await this.repository.sesionesEnRango(desde, hasta)).map((s) => {
+      const esHoy = s.fecha === fecha;
+      return {
+        ...s,
+        alerta:
+          esHoy &&
+          s.estado === "pendiente" &&
+          minutoActual > minutosDelDia(s.horaInicio) + toleranciaIngreso,
+        alertaSalida: esHoy ? this.alertaDeSalida(s, minutoActual, alertas.salidaMinutos) : null,
+      };
+    });
+    const totalAlertas = sesiones.filter((s) => s.alerta || s.alertaSalida).length;
+    return { fecha, sesiones, alertasMinutos: [], totalAlertas };
+  }
+
   /** Tarea periódica: avisa alertas a supervisores y recordatorios de inicio a docentes. */
   async evaluarAlertas(): Promise<void> {
     const panel = await this.calcularPanel();

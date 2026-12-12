@@ -16,12 +16,14 @@ import { VariablesSistemaModule } from "../variables-sistema/variables-sistema.m
 import { SesionesClaseProcessor } from "./processors";
 import {
   SesionesClaseRepository,
+  SesionesComentariosRepository,
   SesionesFirmasRepository,
   SesionesJustificacionesRepository,
   SesionesLecturaRepository,
 } from "./repositories";
 import {
   SesionesCicloService,
+  SesionesComentariosService,
   SesionesContextoHelper,
   SesionesFirmasService,
   SesionesIaService,
@@ -52,6 +54,8 @@ import { SesionesClaseService } from "./sesiones-clase.service";
     SesionesFirmasRepository,
     SesionesJustificacionesRepository,
     SesionesClaseRepository,
+    SesionesComentariosRepository,
+    SesionesComentariosService,
     SesionesContextoHelper,
     SesionesCicloService,
     SesionesIaService,

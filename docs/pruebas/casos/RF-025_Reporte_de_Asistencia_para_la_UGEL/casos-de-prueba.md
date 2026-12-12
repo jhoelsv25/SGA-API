@@ -65,3 +65,11 @@ No se probó: sesión de Director u otro rol, móvil ni tema oscuro con sesión 
 | Director en móvil 390×844, tema oscuro: reporte, formulario y calendario | Sin desborde horizontal; los botones del formulario se alcanzan al desplazar |
 
 No se probó registrar una justificación con un rol distinto de Administrador, ni un teléfono físico.
+
+## Versión 3 — Descuento por cada 3 tardanzas (2026-12-11)
+
+| ID | HU | Caso | Dado | Cuando | Entonces | Capa | Estado |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| CP-RF025-18 | HU1 | Cada tercera tardanza | 4 tardanzas | genero el reporte | la tercera es `3T` y solo se suman los minutos de la cuarta | Back | Probado (unitaria) |
+| CP-RF025-19 | HU1 | Siete tardanzas | 7 tardanzas | genero el reporte | 2 `3T` y solo se suman los minutos de la séptima | Back | Probado (unitaria) |
+| CP-RF025-20 | HU1 | Menos de un grupo | 2 tardanzas | genero el reporte | ninguna `3T`; se suman los minutos de las dos | Back | Probado (unitaria) |

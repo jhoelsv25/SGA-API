@@ -59,6 +59,10 @@ export class SesionesClaseRepository implements ISesionesClaseRepository {
     return this.lecturaRepo.sesionesDelDia(...args);
   }
 
+  sesionesEnRango(...args: Parameters<SesionesLecturaRepository["sesionesEnRango"]>) {
+    return this.lecturaRepo.sesionesEnRango(...args);
+  }
+
   sesionesSinSalida(...args: Parameters<SesionesLecturaRepository["sesionesSinSalida"]>) {
     return this.lecturaRepo.sesionesSinSalida(...args);
   }
