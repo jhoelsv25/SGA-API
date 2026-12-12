@@ -22,14 +22,14 @@ export class CreateBloqueHorarioDto {
   cursoSeccionId?: string | null;
 
   @ApiProperty({
-    description: "Día de la semana (1 = Lunes, ..., 5 = Viernes)",
+    description: "Día de la semana (1 = Lunes, ..., 6 = Sábado)",
     example: 1,
     minimum: 1,
-    maximum: 5,
+    maximum: 6,
   })
   @IsInt({ message: "diaSemana debe ser un número entero" })
   @Min(1, { message: "diaSemana debe ser mínimo 1 (lunes)" })
-  @Max(5, { message: "diaSemana debe ser máximo 5 (viernes)" })
+  @Max(6, { message: "diaSemana debe ser máximo 6 (sábado)" })
   diaSemana!: number;
 
   @ApiProperty({
