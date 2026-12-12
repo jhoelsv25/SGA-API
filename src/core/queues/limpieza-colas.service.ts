@@ -4,15 +4,18 @@ import { getQueueToken, InjectQueue } from "@nestjs/bullmq";
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from "@nestjs/common";
 import { ModuleRef } from "@nestjs/core";
 import { Queue } from "bullmq";
-import { lt, or } from "drizzle-orm";
+import { lt, or, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../database";
-import { sesiones } from "../database/schema";
+import { AuditService } from "../../common/services/audit.service";
+import { comunicadosDestinatariosArchivados, notificaciones, sesiones } from "../database/schema";
 import {
   CRON_LIMPIEZA_COLAS,
+  CRON_LIMPIEZA_NOTIFICACIONES,
   DIRECTORIOS_TEMPORALES_UPLOADS,
   GRACIA_LIMPIEZA_COMPLETADOS_MS,
   GRACIA_LIMPIEZA_FALLIDOS_MS,
   JOB_LIMPIAR_COLAS,
+  JOB_LIMPIAR_NOTIFICACIONES,
   LIMITE_POR_BARRIDO_LIMPIEZA,
   QUEUES,
   RETENCION_ARCHIVOS_TEMP_MS,
@@ -57,6 +60,7 @@ export class LimpiezaColasService implements OnModuleInit {
     @Optional()
     @Inject(DRIZZLE)
     private readonly db?: Database,
+    @Optional() private readonly auditService?: AuditService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -70,6 +74,21 @@ export class LimpiezaColasService implements OnModuleInit {
     } catch (error) {
       this.logger.warn(
         `No se pudo programar la limpieza diaria de colas: ${(error as Error).message}`,
+      );
+    }
+    try {
+      await this.colaMantenimiento.upsertJobScheduler(
+        JOB_LIMPIAR_NOTIFICACIONES,
+        { pattern: CRON_LIMPIEZA_NOTIFICACIONES, tz: ZONA_HORARIA_LIMPIEZA },
+        {
+          name: JOB_LIMPIAR_NOTIFICACIONES,
+          data: {},
+          opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 } },
+        },
+      );
+    } catch (error) {
+      this.logger.warn(
+        `No se pudo programar la limpieza semanal de notificaciones: ${(error as Error).message}`,
       );
     }
   }
@@ -200,6 +219,41 @@ export class LimpiezaColasService implements OnModuleInit {
       );
       return 0;
     }
+  }
+
+  async limpiarNotificacionesAntiguas(): Promise<number> {
+    if (!this.db) throw new Error("PostgreSQL no está disponible para limpiar notificaciones.");
+
+    const resultado = await this.db.execute<{ total: number }>(sql`
+      WITH eliminadas AS (
+        DELETE FROM ${notificaciones}
+        WHERE ${notificaciones.creadoEn} < LOCALTIMESTAMP - INTERVAL '1 month'
+        RETURNING comunicado_id, usuario_id, leida, leida_en
+      ), destinatarios_archivados AS (
+        INSERT INTO ${comunicadosDestinatariosArchivados} AS archivadas
+          (comunicado_id, usuario_id, leida_en)
+        SELECT comunicado_id, usuario_id, MAX(leida_en) FILTER (WHERE leida)
+        FROM eliminadas
+        WHERE comunicado_id IS NOT NULL
+        GROUP BY comunicado_id, usuario_id
+        ON CONFLICT (comunicado_id, usuario_id) DO UPDATE
+        SET leida_en = COALESCE(archivadas.leida_en, EXCLUDED.leida_en)
+      )
+      SELECT COUNT(*)::int AS total FROM eliminadas
+    `);
+    const eliminadas = resultado.rows[0]?.total ?? 0;
+
+    if (eliminadas > 0) {
+      await this.auditService?.log({
+        accion: "eliminar",
+        tabla: "notificaciones",
+        valorAnterior: { cantidad: eliminadas },
+        valorNuevo: { proceso: JOB_LIMPIAR_NOTIFICACIONES, retencionMeses: 1 },
+      });
+    }
+
+    this.logger.log(`Limpieza semanal de notificaciones finalizada: ${eliminadas} eliminadas.`);
+    return eliminadas;
   }
 
   private obtenerCola(nombreCola: string): Queue | null {

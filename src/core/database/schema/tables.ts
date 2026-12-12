@@ -3,6 +3,7 @@ import type { ContenidoLibreta } from "@/features/libretas/interfaces/contenido-
 // Los cambios de esquema se hacen aquí y luego: pnpm db:generate && pnpm db:migrate
 import {
   pgTable,
+  pgView,
   unique,
   uuid,
   varchar,
@@ -1341,7 +1342,10 @@ export const usuariosBiometrico = pgTable(
     enReloj: boolean("en_reloj").default(true).notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.relojSerie, table.codigoUsuario], name: "pk_usuarios_biometrico" }),
+    primaryKey({
+      columns: [table.relojSerie, table.codigoUsuario],
+      name: "pk_usuarios_biometrico",
+    }),
   ],
 );
 
@@ -2020,6 +2024,30 @@ export const comunicados = pgTable(
     ),
   ],
 );
+
+export const comunicadosDestinatariosArchivados = pgTable(
+  "comunicados_destinatarios_archivados",
+  {
+    comunicadoId: uuid("comunicado_id")
+      .notNull()
+      .references(() => comunicados.id, { onDelete: "cascade" }),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    leidaEn: timestamp("leida_en", { precision: 0, mode: "string" }),
+  },
+  (tabla) => [
+    primaryKey({ columns: [tabla.comunicadoId, tabla.usuarioId] }),
+    index("ix_comunicados_destinatarios_archivados_usuario").on(tabla.usuarioId),
+  ],
+);
+
+export const vistaComunicadosDestinatarios = pgView("vista_comunicados_destinatarios", {
+  comunicadoId: uuid("comunicado_id").notNull(),
+  usuarioId: uuid("usuario_id").notNull(),
+  leida: boolean("leida").notNull(),
+  leidaEn: timestamp("leida_en", { precision: 0, mode: "string" }),
+}).existing();
 
 export const notificaciones = pgTable(
   "notificaciones",

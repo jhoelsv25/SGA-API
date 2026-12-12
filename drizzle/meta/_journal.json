@@ -509,8 +509,8 @@
     {
       "idx": 72,
       "version": "7",
-      "when": 1797007800000,
-      "tag": "0069_rf014_contenido_libretas",
+      "when": 1797009000000,
+      "tag": "0070_rf019_retencion_notificaciones",
       "breakpoints": true
     }
   ]
