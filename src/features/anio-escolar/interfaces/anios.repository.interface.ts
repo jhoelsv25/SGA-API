@@ -1,4 +1,4 @@
-import { EstadoAnio, EstadoBimestre } from "../constants";
+import { EstadoAnio, EstadoBimestre, TipoPeriodo } from "../constants";
 import { AnioAcademicoResponseDto, BimestreResponseDto } from "../dto";
 
 export interface BimestrePersistido extends BimestreResponseDto {
@@ -12,6 +12,7 @@ export interface AnioPersistido extends AnioAcademicoResponseDto {
 export interface CrearAnioData {
   anio: number;
   nombre: string | null;
+  tipoPeriodo?: TipoPeriodo;
   fechaInicio: string;
   fechaFin: string;
   bimestres: { numero: number; nombre: string; fechaInicio: string; fechaFin: string }[];
@@ -40,6 +41,7 @@ export interface IAniosAcademicosRepository {
   guardarBimestres(
     anioId: string,
     bimestres: { numero: number; nombre: string; fechaInicio: string; fechaFin: string }[],
+    tipoPeriodo?: TipoPeriodo,
   ): Promise<AnioPersistido>;
   cambiarEstadoAnio(
     id: string,

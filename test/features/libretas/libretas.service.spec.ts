@@ -6,6 +6,7 @@ import { NotificacionesService } from "@/features/notificaciones/notificaciones.
 import {
   MENSAJES_LIBRETAS,
   mensajeNoDisponible,
+  mensajeOtraSeccion,
   mensajeProgramadas,
   mensajePublicadas,
   mensajeVistaPrevia,
@@ -14,6 +15,8 @@ import type { ActorLibreta, LibretaSeccionRow } from "@/features/libretas/interf
 import { LibretasService } from "@/features/libretas/libretas.service";
 import { LibretasRepository } from "@/features/libretas/repositories";
 import { LibretaArchivoStore } from "@/features/libretas/utils";
+
+import * as lector from "@/features/libretas/utils/leer-libreta";
 
 const ANIO = "anio-2027";
 const PERIODO = "periodo-2";
@@ -130,7 +133,209 @@ describe("LibretasService (RF-014)", () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     jest.useRealTimers();
+  });
+
+  describe("importación de contenido SIAGIE", () => {
+    const contenido = {
+      codigoEstudiante: "0001001",
+      paginas: [
+        {
+          ancho: 842,
+          alto: 595,
+          palabras: [{ texto: "Competencias", x: 24, y: 44, ancho: 64, alto: 11 }],
+        },
+      ],
+    };
+
+    it("CP-RF014-23 usa el código interno sin publicar", async () => {
+      jest.spyOn(lector, "leerLibreta").mockResolvedValue(contenido);
+      repository.listarDeSeccion.mockResolvedValue([fila("1002"), fila("0001001")]);
+
+      const resultado = await service.vistaPrevia(
+        SECCION,
+        PERIODO,
+        [pdf("1002.pdf")],
+        docente,
+        true,
+      );
+
+      expect(resultado.asignadas).toEqual([
+        expect.objectContaining({
+          matriculaId: "mat-0001001",
+          metodoReconocimiento: "contenido",
+        }),
+      ]);
+      expect(repository.publicar).not.toHaveBeenCalled();
+    });
+
+    it("CP-RF014-23 genera el mismo documento para revisar antes de publicar", async () => {
+      jest.useRealTimers();
+      const leer = jest.spyOn(lector, "leerLibreta").mockResolvedValue(contenido);
+      repository.listarDeSeccion.mockResolvedValue([fila("0001001")]);
+      const archivo = pdf("boleta.pdf");
+
+      const documento = await service.vistaPreviaPdf(SECCION, PERIODO, [archivo], docente);
+      const partes: Buffer[] = [];
+      for await (const parte of documento as AsyncIterable<Buffer>) partes.push(parte);
+
+      expect(Buffer.concat(partes).subarray(0, 5).toString()).toBe("%PDF-");
+      expect(leer).toHaveBeenCalledWith(archivo.buffer, true);
+      expect(repository.publicar).not.toHaveBeenCalled();
+      expect(archivos.guardar).not.toHaveBeenCalled();
+    });
+
+    it("CP-RF014-24 descarta duplicados, códigos desconocidos y archivos sin texto", async () => {
+      jest
+        .spyOn(lector, "leerLibreta")
+        .mockResolvedValueOnce(contenido)
+        .mockResolvedValueOnce(contenido)
+        .mockResolvedValueOnce({ ...contenido, codigoEstudiante: "9999" })
+        .mockResolvedValueOnce(null);
+      repository.listarDeSeccion.mockResolvedValue([fila("0001001")]);
+
+      const resultado = await service.vistaPrevia(
+        SECCION,
+        PERIODO,
+        [pdf("a.pdf"), pdf("b.pdf"), pdf("c.pdf"), pdf("d.pdf")],
+        docente,
+        true,
+      );
+
+      expect(resultado.asignadas).toHaveLength(0);
+      expect(resultado.rechazadas).toHaveLength(4);
+    });
+
+    it("CP-RF014-25 guarda contenido por versión sin escribir el PDF", async () => {
+      jest.spyOn(lector, "leerLibreta").mockResolvedValue(contenido);
+      repository.listarDeSeccion.mockResolvedValue([fila("0001001")]);
+
+      await service.publicar(SECCION, PERIODO, [pdf("boleta.pdf")], [], docente, undefined, true);
+
+      expect(archivos.guardar).not.toHaveBeenCalled();
+      expect(repository.publicar).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({
+            libretaId: "lib-0001001",
+            archivoUrl: null,
+            contenido,
+          }),
+        ],
+        docente.id,
+      );
+    });
+
+    it("CP-RF014-14 y CP-RF014-15 exigen motivo y conservan el estado del reemplazo", async () => {
+      jest.spyOn(lector, "leerLibreta").mockResolvedValue(contenido);
+      repository.listarDeSeccion.mockResolvedValue([fila("0001001", "fuera_de_plazo")]);
+      const lote = [pdf("corregida.pdf")];
+
+      await expect(
+        service.publicar(SECCION, PERIODO, lote, [], docente, undefined, true),
+      ).rejects.toThrow(MENSAJES_LIBRETAS.REEMPLAZO_SIN_MOTIVO);
+      expect(repository.publicar).not.toHaveBeenCalled();
+
+      await service.publicar(
+        SECCION,
+        PERIODO,
+        lote,
+        [
+          {
+            nombreArchivo: "corregida.pdf",
+            matriculaId: "mat-0001001",
+            motivo: "Corrección SIAGIE",
+          },
+        ],
+        docente,
+        undefined,
+        true,
+      );
+
+      expect(repository.publicar).toHaveBeenCalledWith(
+        [
+          expect.objectContaining({
+            libretaId: "lib-0001001",
+            contenido,
+            esReemplazo: true,
+            motivo: "Corrección SIAGIE",
+            estado: "fuera_de_plazo",
+          }),
+        ],
+        docente.id,
+      );
+      expect(archivos.guardar).not.toHaveBeenCalled();
+    });
+
+    it("CP-RF014-07 identifica una boleta de otra sección sin mostrar sus notas", async () => {
+      jest.spyOn(lector, "leerLibreta").mockResolvedValue(contenido);
+      repository.listarCodigosOtrasSecciones.mockResolvedValue([
+        {
+          matriculaId: "otras-0001001",
+          nombreCompleto: "Otro estudiante",
+          codigo: "0001001",
+        },
+      ]);
+
+      const resultado = await service.vistaPrevia(
+        SECCION,
+        PERIODO,
+        [pdf("otra.pdf")],
+        docente,
+        true,
+      );
+
+      expect(resultado.asignadas).toHaveLength(0);
+      expect(resultado.otraSeccion).toEqual([
+        {
+          nombreArchivo: "otra.pdf",
+          nombreEstudiante: "Otro estudiante",
+          mensaje: mensajeOtraSeccion("Otro estudiante"),
+        },
+      ]);
+      expect(repository.publicar).not.toHaveBeenCalled();
+    });
+
+    it("CP-RF014-08 rechaza cambiar la matrícula identificada por el código impreso", async () => {
+      jest.spyOn(lector, "leerLibreta").mockResolvedValue(contenido);
+      repository.listarDeSeccion.mockResolvedValue([fila("0001001"), fila("1002")]);
+
+      await expect(
+        service.publicar(
+          SECCION,
+          PERIODO,
+          [pdf("boleta.pdf")],
+          [{ nombreArchivo: "boleta.pdf", matriculaId: "mat-1002" }],
+          docente,
+          undefined,
+          true,
+        ),
+      ).rejects.toThrow(BadRequestException);
+      expect(repository.publicar).not.toHaveBeenCalled();
+    });
+
+    it("CP-RF014-26 descarga un PDF generado para la familia autorizada", async () => {
+      jest.useRealTimers();
+      repository.obtenerParaApertura.mockResolvedValue({
+        id: "lib-0001001",
+        estado: "a_tiempo",
+        bimestre: "II Bimestre",
+        archivoUrl: null,
+        nombreArchivo: "boleta.pdf",
+        seccionId: SECCION,
+        estudiantePersonaId: "per-est",
+        apoderadoPersonaIds: [apoderado.personaId],
+        vistoEn: null,
+        contenido,
+      });
+
+      const salida = await service.abrir("lib-0001001", apoderado);
+      if (!salida.documento) throw new Error("Se esperaba un PDF generado");
+      const partes: Buffer[] = [];
+      for await (const parte of salida.documento as AsyncIterable<Buffer>) partes.push(parte);
+      expect(Buffer.concat(partes).subarray(0, 5).toString()).toBe("%PDF-");
+      expect(archivos.rutaAbsoluta).not.toHaveBeenCalled();
+    });
   });
 
   it("CP-RF014-01 programa las libretas pendientes del bimestre", async () => {

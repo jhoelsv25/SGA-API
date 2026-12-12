@@ -218,6 +218,13 @@ export async function listarDeSeccion(
     .where(
       and(
         eq(matriculas.seccionId, seccionId),
+        eq(
+          matriculas.anioAcademicoId,
+          deps.db
+            .select({ id: periodosAcademicos.anioAcademicoId })
+            .from(periodosAcademicos)
+            .where(eq(periodosAcademicos.id, periodoId)),
+        ),
         inArray(matriculas.estado, ["matriculado", "culminado"]),
       ),
     );
