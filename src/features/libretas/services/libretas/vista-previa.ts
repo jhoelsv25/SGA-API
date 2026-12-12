@@ -18,6 +18,10 @@ import { resumirClasificacion } from "../../utils";
 import type { LibretasServiceDeps, LibretasServiceCalls } from "./deps";
 import { exigirAnioAbierto, periodoDelAnio } from "./periodo-del-anio";
 import { clasificar } from "./clasificar";
+import { revisarLote } from "./importar-contenido";
+import { generarLibreta } from "../../utils/generar-libreta";
+import { estaATiempo } from "../../utils";
+import type { PublicacionLista } from "./shared";
 
 interface PublicacionNotificable extends PublicacionPersistida {
   usuarioEstudianteId: string | null;
@@ -31,11 +35,61 @@ export async function vistaPrevia(
   periodoId: string,
   archivos: ArchivoCarga[],
   actor: ActorLibreta,
+  incluirGrafica = false,
 ) {
   calls.validarArchivos(archivos);
   const periodo = await periodoDelAnio(deps, periodoId);
   await calls.exigirProgramacion(periodoId);
   await calls.exigirAlcance(actor, seccionId);
+  const estudiantes = await deps.repository.listarDeSeccion(seccionId, periodoId);
+  if (deps.importarContenido) {
+    const otras = await deps.repository.listarCodigosOtrasSecciones(
+      periodo.anioAcademicoId,
+      seccionId,
+    );
+    const revisiones = await revisarLote(
+      archivos,
+      calls.candidatos(estudiantes, otras),
+      incluirGrafica,
+    );
+    const asignadas = revisiones.flatMap(({ clasificacion, contenido }) =>
+      clasificacion?.tipo === "asignada" && contenido
+        ? [
+            {
+              nombreArchivo: clasificacion.nombreArchivo,
+              matriculaId: clasificacion.matriculaId,
+              nombreCompleto: clasificacion.nombreCompleto,
+              asignacion: clasificacion.asignacion,
+              metodoReconocimiento: "contenido" as const,
+              estado: clasificacion.estado,
+              ...(incluirGrafica ? { contenido } : {}),
+            },
+          ]
+        : [],
+    );
+    const rechazadas = revisiones.flatMap(({ archivo, error }) =>
+      error ? [{ nombreArchivo: archivo.nombre, mensaje: error }] : [],
+    );
+    const otraSeccion = revisiones.flatMap(({ clasificacion }) =>
+      clasificacion?.tipo === "otra_seccion"
+        ? [
+            {
+              nombreArchivo: clasificacion.nombreArchivo,
+              nombreEstudiante: clasificacion.nombreEstudiante,
+              mensaje: clasificacion.mensaje,
+            },
+          ]
+        : [],
+    );
+    return {
+      mensaje: `${asignadas.length} listas para importar, ${rechazadas.length} para revisar y ${otraSeccion.length} de otra sección.`,
+      asignadas,
+      rechazadas,
+      sinReconocer: [],
+      otraSeccion,
+      estudiantes: [],
+    };
+  }
   const clasificados = await clasificar(
     deps,
     calls,
@@ -61,7 +115,7 @@ export async function vistaPrevia(
     })),
     sinReconocer: resumen.sinReconocer,
     otraSeccion: resumen.otraSeccion,
-    estudiantes: (await deps.repository.listarDeSeccion(seccionId, periodoId)).map((item) => ({
+    estudiantes: estudiantes.map((item) => ({
       matriculaId: item.matriculaId,
       nombreCompleto: item.nombreCompleto,
       estado: item.estado,
@@ -93,13 +147,43 @@ export async function publicar(
   const candidatos = calls.candidatos(deSeccion, otras);
   const porMatricula = new Map(deSeccion.map((item) => [item.matriculaId, item]));
   const manualPorNombre = new Map(asignaciones.map((item) => [item.nombreArchivo, item]));
-  const lista = await calls.armarPublicacion(
-    archivos,
-    candidatos,
-    porMatricula,
-    otras,
-    manualPorNombre,
-  );
+  const lista: PublicacionLista[] = deps.importarContenido
+    ? (await revisarLote(archivos, candidatos, true)).map(
+        ({ archivo, clasificacion, contenido, error }) => {
+          const fila =
+            clasificacion?.tipo === "asignada"
+              ? porMatricula.get(clasificacion.matriculaId)
+              : undefined;
+          if (clasificacion?.tipo !== "asignada" || !fila?.fechaLimite || !contenido) {
+            throw new BadRequestException(
+              `${archivo.nombre}: ${error ?? (clasificacion?.tipo === "otra_seccion" ? clasificacion.mensaje : MENSAJES_LIBRETAS.ASIGNACION_INVALIDA)}`,
+            );
+          }
+          const ajuste = manualPorNombre.get(archivo.nombre);
+          if (ajuste && ajuste.matriculaId !== fila.matriculaId) {
+            throw new BadRequestException(MENSAJES_LIBRETAS.ASIGNACION_INVALIDA);
+          }
+          const esReemplazo = clasificacion.estado !== "pendiente";
+          const motivo = ajuste?.motivo?.trim() || null;
+          if (esReemplazo && !motivo) {
+            throw new BadRequestException(MENSAJES_LIBRETAS.REEMPLAZO_SIN_MOTIVO);
+          }
+          return {
+            item: clasificacion,
+            contenido,
+            buffer: archivo.buffer,
+            tamanoBytes: archivo.tamanoBytes,
+            motivo: esReemplazo ? motivo : null,
+            esReemplazo,
+            estado: esReemplazo
+              ? clasificacion.estado
+              : estaATiempo(fila.fechaLimite)
+                ? "a_tiempo"
+                : "fuera_de_plazo",
+          };
+        },
+      )
+    : await calls.armarPublicacion(archivos, candidatos, porMatricula, otras, manualPorNombre);
 
   if (lista.length === 0) {
     throw new BadRequestException(MENSAJES_LIBRETAS.SIN_ASIGNADAS);
@@ -107,11 +191,12 @@ export async function publicar(
 
   const persistidos: PublicacionNotificable[] = [];
   for (const entrada of lista) {
-    const archivoUrl = await deps.archivos.guardar(entrada.buffer);
+    const archivoUrl = entrada.contenido ? null : await deps.archivos.guardar(entrada.buffer);
     persistidos.push({
       libretaId: entrada.item.libretaId,
       nombreOriginal: entrada.item.nombreArchivo,
       archivoUrl,
+      ...(entrada.contenido ? { contenido: entrada.contenido } : {}),
       tamanoBytes: entrada.tamanoBytes,
       asignacion: entrada.item.asignacion,
       codigoLeido: entrada.item.codigoLeido,
@@ -263,7 +348,7 @@ export async function abrir(
     }
   }
 
-  if (libreta.estado === "pendiente" || !libreta.archivoUrl) {
+  if (libreta.estado === "pendiente" || (!libreta.archivoUrl && !libreta.contenido)) {
     throw new BadRequestException(mensajeNoDisponible(libreta.bimestre));
   }
 
@@ -279,8 +364,12 @@ export async function abrir(
     });
   }
 
+  if (libreta.contenido) {
+    return { documento: generarLibreta(libreta.contenido), nombre: "libreta-sga.pdf" };
+  }
+
   return {
-    ruta: deps.archivos.rutaAbsoluta(libreta.archivoUrl),
+    ruta: libreta.archivoUrl ? deps.archivos.rutaAbsoluta(libreta.archivoUrl) : null,
     nombre: libreta.nombreArchivo ?? "libreta.pdf",
   };
 }

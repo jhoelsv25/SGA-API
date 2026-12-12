@@ -4,6 +4,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsInt,
+  IsIn,
   IsOptional,
   IsString,
   Matches,
@@ -12,6 +13,8 @@ import {
   Min,
   ValidateNested,
 } from "class-validator";
+
+import { TIPOS_PERIODO, TipoPeriodo } from "../constants";
 
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const FECHA_INVALIDA = "Indique una fecha válida (AAAA-MM-DD).";
@@ -60,6 +63,11 @@ export class CreateAnioAcademicoDto {
   @ApiProperty({ example: "2027-12-19" })
   @Matches(FECHA, { message: FECHA_INVALIDA })
   fechaFin!: string;
+
+  @ApiPropertyOptional({ enum: TIPOS_PERIODO, default: "bimestre" })
+  @IsOptional()
+  @IsIn(TIPOS_PERIODO)
+  tipoPeriodo?: TipoPeriodo;
 
   @ApiPropertyOptional({ type: [BimestreFechaDto] })
   @IsOptional()

@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   NotFoundException,
   Param,
   ParseUUIDPipe,
@@ -20,7 +21,7 @@ import { HEADER_ANIO_ACADEMICO } from "@/common/anio-lectivo";
 import { MENU_LIBRETAS, MENU_MIS_LIBRETAS } from "@/common/constants";
 import { ClientInfo, type ClientInfoData, CurrentUser, MenuAccess } from "@/common/decorators";
 import type { AuthenticatedUser } from "@/features/auth/interfaces/jwt-payload.interface";
-import { MENSAJES_LIBRETAS } from "./constants";
+import { MAX_ARCHIVOS_POR_CARGA, MAX_BYTES_PDF, MENSAJES_LIBRETAS } from "./constants";
 import {
   CambiarAlcanceLibretasDto,
   CambiarFechaLibretasDto,
@@ -30,6 +31,7 @@ import {
 } from "./dto";
 import type { ActorLibreta, ArchivoCarga, AsignacionManual } from "./interfaces";
 import { LibretasService } from "./libretas.service";
+import { cargaLibretasEnMemoria } from "./utils/carga-libretas-en-memoria";
 
 interface ArchivoMulter {
   originalname: string;
@@ -119,7 +121,12 @@ export class LibretasController {
   @Post("vista-previa")
   @MenuAccess(MENU_LIBRETAS)
   @ApiConsumes("multipart/form-data")
-  @UseInterceptors(FilesInterceptor("archivos", 60, { limits: { fileSize: 10 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FilesInterceptor("archivos", MAX_ARCHIVOS_POR_CARGA, {
+      storage: cargaLibretasEnMemoria,
+      limits: { fileSize: MAX_BYTES_PDF },
+    }),
+  )
   vistaPrevia(
     @UploadedFiles() archivos: ArchivoMulter[],
     @Body() dto: VistaPreviaLibretasDto,
@@ -130,13 +137,46 @@ export class LibretasController {
       dto.periodoId,
       aCarga(archivos),
       actorDe(usuario),
+      true,
     );
+  }
+
+  @Post("vista-previa/pdf")
+  @MenuAccess(MENU_LIBRETAS)
+  @Header("Cache-Control", "private, no-store")
+  @ApiConsumes("multipart/form-data")
+  @UseInterceptors(
+    FilesInterceptor("archivos", 1, {
+      storage: cargaLibretasEnMemoria,
+      limits: { fileSize: MAX_BYTES_PDF },
+    }),
+  )
+  async vistaPreviaPdf(
+    @UploadedFiles() archivos: ArchivoMulter[],
+    @Body() dto: VistaPreviaLibretasDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ): Promise<StreamableFile> {
+    const documento = await this.service.vistaPreviaPdf(
+      dto.seccionId,
+      dto.periodoId,
+      aCarga(archivos),
+      actorDe(usuario),
+    );
+    return new StreamableFile(documento, {
+      type: "application/pdf",
+      disposition: 'inline; filename="libreta-sga.pdf"',
+    });
   }
 
   @Post("publicar")
   @MenuAccess(MENU_LIBRETAS)
   @ApiConsumes("multipart/form-data")
-  @UseInterceptors(FilesInterceptor("archivos", 60, { limits: { fileSize: 10 * 1024 * 1024 } }))
+  @UseInterceptors(
+    FilesInterceptor("archivos", MAX_ARCHIVOS_POR_CARGA, {
+      storage: cargaLibretasEnMemoria,
+      limits: { fileSize: MAX_BYTES_PDF },
+    }),
+  )
   publicar(
     @UploadedFiles() archivos: ArchivoMulter[],
     @Body() dto: PublicarLibretasDto,
@@ -150,6 +190,7 @@ export class LibretasController {
       leerAsignaciones(dto.asignaciones),
       actorDe(usuario),
       clientInfo.ip,
+      true,
     );
   }
 
@@ -201,13 +242,20 @@ export class LibretasController {
   }
 
   @Get(":id/archivo")
+  @Header("Cache-Control", "private, no-store")
   async archivo(
     @Param("id", ParseUUIDPipe) id: string,
     @CurrentUser() usuario: AuthenticatedUser,
     @ClientInfo() clientInfo: ClientInfoData,
   ): Promise<StreamableFile> {
     const archivo = await this.service.abrir(id, actorDe(usuario), clientInfo.ip);
-    if (!existsSync(archivo.ruta)) {
+    if ("documento" in archivo && archivo.documento) {
+      return new StreamableFile(archivo.documento, {
+        type: "application/pdf",
+        disposition: 'inline; filename="libreta-sga.pdf"',
+      });
+    }
+    if (!archivo.ruta || !existsSync(archivo.ruta)) {
       throw new NotFoundException("El archivo PDF de la libreta no se encuentra en el servidor.");
     }
     return new StreamableFile(createReadStream(archivo.ruta), {

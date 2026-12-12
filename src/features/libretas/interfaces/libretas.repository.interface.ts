@@ -1,3 +1,4 @@
+import type { ContenidoLibreta } from "./contenido-libreta";
 import type { AlcanceLibreta, EstadoLibreta } from "./libretas.types";
 
 export interface PeriodoLibretaRow {
@@ -30,9 +31,10 @@ export interface CodigoOtraSeccionRow {
 }
 
 export interface PublicacionPersistida {
+  contenido?: ContenidoLibreta;
   libretaId: string;
   nombreOriginal: string;
-  archivoUrl: string;
+  archivoUrl: string | null;
   tamanoBytes: number;
   asignacion: "automatica" | "manual";
   codigoLeido: string | null;
@@ -73,6 +75,7 @@ export interface MiLibretaRow {
 }
 
 export interface LibretaAperturaRow {
+  contenido?: ContenidoLibreta | null;
   id: string;
   estado: EstadoLibreta;
   bimestre: string;

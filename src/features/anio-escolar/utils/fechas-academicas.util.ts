@@ -1,7 +1,13 @@
 import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
 import utc from "dayjs/plugin/utc";
-import { MENSAJES, NOMBRES_BIMESTRE, ZONA_HORARIA_COLEGIO } from "../constants";
+import {
+  cantidadPeriodos,
+  MENSAJES,
+  NOMBRES_BIMESTRE,
+  TipoPeriodo,
+  ZONA_HORARIA_COLEGIO,
+} from "../constants";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -67,14 +73,16 @@ export function mensajeSiRangoInvalido(
   return invalido ? MENSAJES.fechasInvertidas : null;
 }
 
-export function validarBimestres(anio: RangoFecha, bimestres: BimestreFecha[]): string | null {
-  if (bimestres.length !== 4) {
+export function validarBimestres(
+  anio: RangoFecha & { tipoPeriodo?: TipoPeriodo },
+  bimestres: BimestreFecha[],
+): string | null {
+  if (bimestres.length !== cantidadPeriodos(anio.tipoPeriodo)) {
     return MENSAJES.bimestresIncompletos;
   }
 
   const ordenados = [...bimestres].sort((a, b) => a.numero - b.numero);
-  const numeros = new Set(ordenados.map((b) => b.numero));
-  if (numeros.size !== 4 || ordenados.some((b, indice) => b.numero !== indice + 1)) {
+  if (ordenados.some((b, indice) => b.numero !== indice + 1)) {
     return MENSAJES.bimestresIncompletos;
   }
 

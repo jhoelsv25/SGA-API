@@ -20,7 +20,7 @@ export type AniosAcademicosServiceCalls = {
   assertPlanificado: (anio: AnioPersistido) => void;
   assertRangoAnio: (inicio: string, fin: string) => void;
   assertBimestres: (
-    anio: { fechaInicio: string; fechaFin: string },
+    anio: Pick<AnioPersistido, "fechaInicio" | "fechaFin" | "tipoPeriodo">,
     bimestres: { numero: number; fechaInicio: string; fechaFin: string }[],
   ) => void;
   resumen: (anio: AnioPersistido) => Record<string, unknown>;
