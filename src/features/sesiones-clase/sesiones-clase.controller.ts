@@ -375,7 +375,7 @@ export class SesionesClaseController {
   @MenuAccess(MENU_MIS_SESIONES, MENU_SESIONES_HOY)
   @ApiOperation({
     summary:
-      "Dejar un comentario en la sesión: los roles de sesion.roles_comentar_seguimiento y el docente de la sesión",
+      "Dejar un comentario en la sesión: los roles con el menú Seguimiento de sesiones y el docente de la sesión",
   })
   @ApiResponse({ status: 201, type: ComentariosSesionResponseDto })
   async comentarSesion(

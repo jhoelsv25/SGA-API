@@ -547,6 +547,13 @@
       "when": 1797354900000,
       "tag": "0074_quitar_mi_seguimiento_subdirector",
       "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797440000000,
+      "tag": "0075_comentarios_sesion_por_menu",
+      "breakpoints": true
     }
   ]
 }
