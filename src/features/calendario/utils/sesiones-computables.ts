@@ -15,6 +15,7 @@ export const sesionComputable = sql`NOT (
       ON horario_evento.seccion_id = seccion_evento.id
     WHERE horario_evento.id = ${sesionesClase.horarioId}
       AND evento.suspende_clases
+      AND evento.dado_de_baja_en IS NULL
       AND ${sesionesClase.fecha} BETWEEN evento.fecha_inicio AND evento.fecha_fin
   )
 )`;

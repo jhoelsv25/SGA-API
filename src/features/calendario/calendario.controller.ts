@@ -88,7 +88,7 @@ export class CalendarioController {
   @BimestreAbierto({ entidad: "evento", param: "id" })
   @Delete(":id")
   @MenuAccess(MENU_CALENDARIO)
-  @ApiOperation({ summary: "Eliminar un evento del calendario" })
+  @ApiOperation({ summary: "Dar de baja un evento del calendario (baja lógica, no se borra)" })
   @ApiResponse({ status: 200 })
   remove(
     @Param("id", ParseUUIDPipe) id: string,

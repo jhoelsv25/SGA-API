@@ -104,6 +104,7 @@ export async function guardar(
       numero: datos.numero,
       unidad: datos.unidad,
       titulo: datos.titulo,
+      detalle: datos.detalle,
       proposito: datos.proposito,
       evidencia: datos.evidencia,
       criterios: datos.criterios,

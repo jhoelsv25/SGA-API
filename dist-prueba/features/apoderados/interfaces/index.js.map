@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/apoderados/interfaces/index.ts"],"sourcesContent":["export * from \"./apoderado-cursor.interface\";\nexport * from \"./apoderados-repository.interface\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA"}

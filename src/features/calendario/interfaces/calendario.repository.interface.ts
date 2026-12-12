@@ -30,7 +30,7 @@ export interface ICalendarioRepository {
     id: string,
     data: Partial<Omit<GuardarEventoData, "creadoPorId" | "anioAcademicoId">>,
   ): Promise<EventoPersistido>;
-  remove(id: string): Promise<void>;
+  remove(id: string, actorId: string | null, motivo: string | null): Promise<void>;
   eliminarSesionesPendientes(
     anioId: string,
     desde: string,

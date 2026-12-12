@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/biometrico/interfaces/index.ts"],"sourcesContent":["export * from \"./biometrico.repository.interface\";\nexport * from \"./usuarios-reloj.interface\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA"}

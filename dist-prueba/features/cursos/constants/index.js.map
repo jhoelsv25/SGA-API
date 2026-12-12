@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/cursos/constants/index.ts"],"sourcesContent":["export * from \"./areas-curriculares.constant\";\n"],"names":[],"mappings":";;;;qBAAc"}

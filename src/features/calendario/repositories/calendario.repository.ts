@@ -34,6 +34,7 @@ export class CalendarioRepository implements ICalendarioRepository {
       .where(
         and(
           eq(calendarioEventos.anioAcademicoId, anioAcademicoId),
+          isNull(calendarioEventos.dadoDeBajaEn),
           lte(calendarioEventos.fechaInicio, hasta),
           gte(calendarioEventos.fechaFin, desde),
         ),
@@ -47,7 +48,7 @@ export class CalendarioRepository implements ICalendarioRepository {
     const [row] = await this.db
       .select()
       .from(calendarioEventos)
-      .where(eq(calendarioEventos.id, id))
+      .where(and(eq(calendarioEventos.id, id), isNull(calendarioEventos.dadoDeBajaEn)))
       .limit(1);
     return row ? this.map(row) : null;
   }
@@ -91,8 +92,17 @@ export class CalendarioRepository implements ICalendarioRepository {
     return this.map(row);
   }
 
-  async remove(id: string): Promise<void> {
-    await this.db.delete(calendarioEventos).where(eq(calendarioEventos.id, id));
+  /** Baja lógica: el evento deja de contar, pero queda en la base. */
+  async remove(id: string, actorId: string | null, motivo: string | null): Promise<void> {
+    await this.db
+      .update(calendarioEventos)
+      .set({
+        dadoDeBajaEn: sql`CURRENT_TIMESTAMP`,
+        dadoDeBajaPorId: actorId,
+        motivoBaja: motivo,
+        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+      })
+      .where(and(eq(calendarioEventos.id, id), isNull(calendarioEventos.dadoDeBajaEn)));
   }
 
   async eliminarSesionesPendientes(
@@ -168,6 +178,7 @@ export class CalendarioRepository implements ICalendarioRepository {
       .where(
         and(
           eq(calendarioEventos.suspendeClases, true),
+          isNull(calendarioEventos.dadoDeBajaEn),
           lte(calendarioEventos.fechaInicio, hasta),
           gte(calendarioEventos.fechaFin, desde),
         ),
@@ -185,6 +196,7 @@ export class CalendarioRepository implements ICalendarioRepository {
       .where(
         and(
           eq(calendarioEventos.suspendeClases, true),
+          isNull(calendarioEventos.dadoDeBajaEn),
           or(eq(calendarioEventos.personalLabora, false), eq(calendarioEventos.tipo, "feriado")),
           lte(calendarioEventos.fechaInicio, hasta),
           gte(calendarioEventos.fechaFin, desde),
@@ -199,6 +211,7 @@ export class CalendarioRepository implements ICalendarioRepository {
       .where(
         and(
           eq(calendarioEventos.suspendeClases, true),
+          isNull(calendarioEventos.dadoDeBajaEn),
           lte(calendarioEventos.fechaInicio, fecha),
           gte(calendarioEventos.fechaFin, fecha),
         ),

@@ -120,6 +120,11 @@ export class GuardarPlanificacionDto {
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(200) numero?: number;
   @ApiPropertyOptional({ example: "U7" }) @IsOptional() @IsString() @MaxLength(50) unidad?: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(250) titulo!: string;
+  @ApiPropertyOptional({ description: "Detalle corto debajo del tema" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  detalle?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(2000) proposito?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(4000) evidencia?: string;
   @ApiPropertyOptional({ type: [String] })

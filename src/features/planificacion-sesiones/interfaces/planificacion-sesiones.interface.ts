@@ -67,6 +67,7 @@ export interface PlanificacionFila {
   numero: number | null;
   unidad: string | null;
   titulo: string;
+  detalle: string | null;
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];
@@ -105,6 +106,7 @@ export interface DatosGuardarPlanificacion {
   numero: number | null;
   unidad: string | null;
   titulo: string;
+  detalle: string | null;
   proposito: string | null;
   evidencia: string | null;
   criterios: string[];

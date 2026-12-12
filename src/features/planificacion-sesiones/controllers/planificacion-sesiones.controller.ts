@@ -103,6 +103,12 @@ export class PlanificacionSesionesController {
     return this.service.cabecera(actorDe(usuario), query.fecha ?? ahoraEnColegio().fecha);
   }
 
+  @Get("temas")
+  @ApiOperation({ summary: "Temas que el docente ya usó, para autocompletar" })
+  temas(@CurrentUser() usuario: AuthenticatedUser) {
+    return this.service.temasPrevios(actorDe(usuario));
+  }
+
   @Get(":id")
   @ApiOperation({
     summary: "Una planificación propia con sus competencias, momentos y comentarios",

@@ -73,6 +73,7 @@ BEGIN
           SELECT 1 FROM calendario_eventos evento
           WHERE evento.anio_academico_id = s.anio_academico_id
             AND evento.suspende_clases
+            AND evento.dado_de_baja_en IS NULL
             AND sc.fecha BETWEEN evento.fecha_inicio AND evento.fecha_fin
         )
       );
@@ -258,6 +259,7 @@ BEGIN
             SELECT 1 FROM calendario_eventos evento
             WHERE evento.anio_academico_id = s.anio_academico_id
               AND evento.suspende_clases
+              AND evento.dado_de_baja_en IS NULL
               AND sc.fecha BETWEEN evento.fecha_inicio AND evento.fecha_fin
           )
         )
