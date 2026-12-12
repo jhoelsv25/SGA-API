@@ -8,12 +8,12 @@ export const VARIABLES_PERFIL = {
 
 export type SeccionPerfil = keyof typeof VARIABLES_PERFIL;
 
-/** Valores iniciales de las variables; la reunión definió que el apoderado solo edita sus datos de persona. */
+/** Valores iniciales de las variables: todo lo no crítico queda editable; nombre, documento, sexo y fecha de nacimiento se corrigen con sustento. */
 export const CAMPOS_EDITABLES_INICIALES: Record<SeccionPerfil, string> = {
   persona: "direccion,distrito,telefono,celular,correo",
   docente: "especialidad,tituloProfesional",
   estudiante: "lenguaMaterna,religion,grupoSanguineo,alergias,condicionesMedicas,seguroSalud",
-  apoderado: "",
+  apoderado: "ocupacion,centroLaboral,telefonoLaboral,gradoInstruccion",
 };
 
 /** Largo máximo de cada campo que alguna vez puede abrirse a edición (el de la columna). */

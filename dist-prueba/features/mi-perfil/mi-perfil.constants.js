@@ -32,7 +32,7 @@ const CAMPOS_EDITABLES_INICIALES = {
     persona: "direccion,distrito,telefono,celular,correo",
     docente: "especialidad,tituloProfesional",
     estudiante: "lenguaMaterna,religion,grupoSanguineo,alergias,condicionesMedicas,seguroSalud",
-    apoderado: ""
+    apoderado: "ocupacion,centroLaboral,telefonoLaboral,gradoInstruccion"
 };
 const LARGO_CAMPOS = {
     persona: {

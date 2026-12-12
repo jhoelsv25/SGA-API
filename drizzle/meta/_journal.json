@@ -533,6 +533,13 @@
       "when": 1797180600000,
       "tag": "0072_variables_mi_perfil",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797267000000,
+      "tag": "0073_perfil_apoderado_editable",
+      "breakpoints": true
     }
   ]
 }
