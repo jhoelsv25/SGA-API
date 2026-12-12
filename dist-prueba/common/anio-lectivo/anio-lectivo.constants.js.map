@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../src/common/anio-lectivo/anio-lectivo.constants.ts"],"sourcesContent":["export const HEADER_ANIO_ACADEMICO = \"x-anio-academico-id\";\n\nexport const CLS_ANIO_ACADEMICO_ID = \"anioAcademicoId\";\n"],"names":["CLS_ANIO_ACADEMICO_ID","HEADER_ANIO_ACADEMICO"],"mappings":";;;;;;;;;;;QAEaA;eAAAA;;QAFAC;eAAAA;;;AAAN,MAAMA,wBAAwB;AAE9B,MAAMD,wBAAwB"}

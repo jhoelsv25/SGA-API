@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/secciones/interfaces/index.ts"],"sourcesContent":["export * from \"./secciones.repository.interface\";\n"],"names":[],"mappings":";;;;qBAAc"}

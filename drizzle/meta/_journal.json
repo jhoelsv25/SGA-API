@@ -526,6 +526,13 @@
       "when": 1797094200000,
       "tag": "0071_sesiones_comentarios",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797180600000,
+      "tag": "0072_variables_mi_perfil",
+      "breakpoints": true
     }
   ]
 }

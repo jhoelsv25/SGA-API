@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/core/ocr/interfaces/index.ts"],"sourcesContent":["export * from \"./estrategia-ocr.interface\";\n"],"names":[],"mappings":";;;;qBAAc"}

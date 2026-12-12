@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/asistencia-clase/dto/index.ts"],"sourcesContent":["export * from \"./asistencia-response.dto\";\nexport * from \"./consulta-asistencia-query.dto\";\nexport * from \"./guardar-asistencia.dto\";\nexport * from \"./justificar-falta.dto\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA;qBACA"}

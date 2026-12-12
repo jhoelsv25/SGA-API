@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/carga-academica/interfaces/index.ts"],"sourcesContent":["export * from \"./carga-academica.interface\";\nexport * from \"./carga-academica.repository.interface\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA"}

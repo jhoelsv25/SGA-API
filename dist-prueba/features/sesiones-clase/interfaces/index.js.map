@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../src/features/sesiones-clase/interfaces/index.ts"],"sourcesContent":["export * from \"./sesiones-clase.repository.interface\";\n"],"names":[],"mappings":";;;;qBAAc"}

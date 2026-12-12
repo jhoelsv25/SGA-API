@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../src/common/permisos/index.ts"],"sourcesContent":["export * from \"./permiso.decorator\";\nexport * from \"./permisos.catalogo\";\nexport * from \"./permisos.registro\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA"}

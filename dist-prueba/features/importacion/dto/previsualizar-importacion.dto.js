@@ -1,0 +1,70 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", {
+    value: true
+});
+Object.defineProperty(exports, "PrevisualizarImportacionDto", {
+    enumerable: true,
+    get: function() {
+        return PrevisualizarImportacionDto;
+    }
+});
+const _swagger = require("@nestjs/swagger");
+const _classtransformer = require("class-transformer");
+const _classvalidator = require("class-validator");
+const _constants = require("../constants");
+function _ts_decorate(decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") {
+        r = Reflect.decorate(decorators, target, key, desc);
+    } else {
+        for(var i = decorators.length - 1; i >= 0; i--){
+            if (d = decorators[i]) {
+                r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+            }
+        }
+    }
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+}
+function _ts_metadata(metadataKey, metadataValue) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") {
+        return Reflect.metadata(metadataKey, metadataValue);
+    }
+}
+let PrevisualizarImportacionDto = class PrevisualizarImportacionDto {
+};
+_ts_decorate([
+    (0, _swagger.ApiProperty)({
+        description: "Tipo de plantilla / entidad a importar",
+        enum: Object.values(_constants.TIPO_IMPORTACION),
+        example: "estudiantes"
+    }),
+    (0, _classvalidator.IsIn)(Object.values(_constants.TIPO_IMPORTACION), {
+        message: "Tipo de importación no válido. Debe ser personas, estudiantes, docentes, apoderados, matriculas, carga_academica o horarios."
+    }),
+    (0, _classvalidator.IsNotEmpty)({
+        message: "El tipo de importación es obligatorio"
+    }),
+    _ts_metadata("design:type", typeof TipoImportacion === "undefined" ? Object : TipoImportacion)
+], PrevisualizarImportacionDto.prototype, "tipo", void 0);
+_ts_decorate([
+    (0, _swagger.ApiPropertyOptional)({
+        description: "Filas extraídas de la plantilla Excel (opcional si se envía el archivo .xlsx)",
+        type: [
+            Object
+        ]
+    }),
+    (0, _classvalidator.IsOptional)(),
+    (0, _classvalidator.IsArray)({
+        message: "Las filas deben ser un arreglo"
+    }),
+    (0, _classvalidator.ArrayMinSize)(1, {
+        message: "El archivo no contiene filas de datos para procesar."
+    }),
+    (0, _classvalidator.ArrayMaxSize)(_constants.IMPORTACION_MAX_FILAS, {
+        message: `El archivo supera las ${_constants.IMPORTACION_MAX_FILAS} filas. Divídalo en varios archivos.`
+    }),
+    (0, _classtransformer.Type)(()=>Object),
+    _ts_metadata("design:type", Array)
+], PrevisualizarImportacionDto.prototype, "filas", void 0);
+
+//# sourceMappingURL=previsualizar-importacion.dto.js.map
