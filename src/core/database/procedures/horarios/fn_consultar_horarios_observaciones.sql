@@ -27,7 +27,7 @@ DECLARE
   v_limit       INT := LEAST(50, GREATEST(1, COALESCE(p_limit, 8)));
   v_offset      INT := (v_page - 1) * v_limit;
   v_search      TEXT := NULLIF(TRIM(COALESCE(p_search, '')), '');
-  v_patron      TEXT := CASE WHEN v_search IS NOT NULL THEN '%' || v_search || '%' ELSE NULL END;
+  v_patron      TEXT := CASE WHEN v_search IS NOT NULL THEN '%' || fn_normalizar_busqueda(v_search) || '%' ELSE NULL END;
   v_total       INT := 0;
   v_total_pages INT := 1;
   v_data        JSONB := '[]'::jsonb;
@@ -114,12 +114,12 @@ BEGIN
       )
       AND (
         v_patron IS NULL
-        OR ho.contenido ILIKE v_patron
-        OR ho.curso_nombre ILIKE v_patron
-        OR u.nombre_usuario ILIKE v_patron
-        OR concat_ws(' ', p.apellido_paterno, p.apellido_materno, p.nombres) ILIKE v_patron
-        OR to_char(ho.fecha_clase, 'DD/MM/YYYY') ILIKE v_patron
-        OR to_char(ho.fecha_clase, 'YYYY-MM-DD') ILIKE v_patron
+        OR fn_normalizar_busqueda(ho.contenido) LIKE v_patron
+        OR fn_normalizar_busqueda(ho.curso_nombre) LIKE v_patron
+        OR fn_normalizar_busqueda(u.nombre_usuario) LIKE v_patron
+        OR fn_nombre_coincide(p.apellido_paterno, p.apellido_materno, p.nombres, v_search)
+        OR to_char(ho.fecha_clase, 'DD/MM/YYYY') LIKE v_patron
+        OR to_char(ho.fecha_clase, 'YYYY-MM-DD') LIKE v_patron
       )
     ORDER BY ho.creado_en DESC
     LIMIT v_limit
@@ -174,12 +174,12 @@ BEGIN
       )
       AND (
         v_patron IS NULL
-        OR ho.contenido ILIKE v_patron
-        OR ho.curso_nombre ILIKE v_patron
-        OR u.nombre_usuario ILIKE v_patron
-        OR concat_ws(' ', p.apellido_paterno, p.apellido_materno, p.nombres) ILIKE v_patron
-        OR to_char(ho.fecha_clase, 'DD/MM/YYYY') ILIKE v_patron
-        OR to_char(ho.fecha_clase, 'YYYY-MM-DD') ILIKE v_patron
+        OR fn_normalizar_busqueda(ho.contenido) LIKE v_patron
+        OR fn_normalizar_busqueda(ho.curso_nombre) LIKE v_patron
+        OR fn_normalizar_busqueda(u.nombre_usuario) LIKE v_patron
+        OR fn_nombre_coincide(p.apellido_paterno, p.apellido_materno, p.nombres, v_search)
+        OR to_char(ho.fecha_clase, 'DD/MM/YYYY') LIKE v_patron
+        OR to_char(ho.fecha_clase, 'YYYY-MM-DD') LIKE v_patron
       );
   END IF;
 

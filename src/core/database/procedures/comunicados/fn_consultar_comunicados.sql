@@ -126,8 +126,8 @@ BEGIN
         )
         AND (
             v_search IS NULL
-            OR c.titulo ILIKE ('%' || v_search || '%')
-            OR c.contenido ILIKE ('%' || v_search || '%')
+            OR fn_normalizar_busqueda(c.titulo) LIKE ('%' || fn_normalizar_busqueda(v_search) || '%')
+            OR fn_normalizar_busqueda(c.contenido) LIKE ('%' || fn_normalizar_busqueda(v_search) || '%')
         )
     ),
     filtradas AS (

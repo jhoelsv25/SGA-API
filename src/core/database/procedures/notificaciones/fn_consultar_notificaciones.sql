@@ -82,8 +82,8 @@ BEGIN
           AND (v_tipo IS NULL OR v_tipo = 'all' OR n.tipo = v_tipo)
           AND (
               v_search IS NULL
-              OR n.titulo ILIKE ('%' || v_search || '%')
-              OR n.mensaje ILIKE ('%' || v_search || '%')
+              OR fn_normalizar_busqueda(n.titulo) LIKE ('%' || fn_normalizar_busqueda(v_search) || '%')
+              OR fn_normalizar_busqueda(n.mensaje) LIKE ('%' || fn_normalizar_busqueda(v_search) || '%')
           )
     ),
     filtradas AS (
