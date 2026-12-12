@@ -114,7 +114,7 @@ export class ComunicadosRepository {
         SELECT 
           COUNT(*)::INT AS total_destinatarios,
           COUNT(*) FILTER (WHERE n.leida)::INT AS total_leidos
-        FROM notificaciones n
+        FROM vista_comunicados_destinatarios n
         WHERE n.comunicado_id = c.id
       ) stats ON TRUE
       WHERE c.id = ${id}
@@ -298,16 +298,23 @@ export class ComunicadosRepository {
   }
 
   async marcarLectura(comunicadoId: string, usuarioId: string): Promise<boolean> {
-    const result = (await this.db.execute(sql`
-      UPDATE notificaciones
-      SET leida = TRUE,
-          leida_en = CURRENT_TIMESTAMP
-      WHERE comunicado_id = ${comunicadoId}
-        AND usuario_id = ${usuarioId}
-        AND NOT leida;
-    `)) as unknown as { rowCount?: number };
-
-    return (result.rowCount ?? 0) > 0;
+    return this.db.transaction(async (tx) => {
+      const activas = await tx.execute(sql`
+        UPDATE notificaciones
+        SET leida = TRUE, leida_en = CURRENT_TIMESTAMP
+        WHERE comunicado_id = ${comunicadoId}
+          AND usuario_id = ${usuarioId}
+          AND NOT leida;
+      `);
+      const archivadas = await tx.execute(sql`
+        UPDATE comunicados_destinatarios_archivados
+        SET leida_en = CURRENT_TIMESTAMP
+        WHERE comunicado_id = ${comunicadoId}
+          AND usuario_id = ${usuarioId}
+          AND leida_en IS NULL;
+      `);
+      return (activas.rowCount ?? 0) + (archivadas.rowCount ?? 0) > 0;
+    });
   }
 
   async obtenerAvanceLectura(comunicadoId: string): Promise<AvanceLecturaResponse | null> {
@@ -325,7 +332,7 @@ export class ComunicadosRepository {
         END AS "tipoDestinatario",
         n.leida AS leido,
         n.leida_en::TEXT AS "leidoEn"
-      FROM notificaciones n
+      FROM vista_comunicados_destinatarios n
       JOIN usuarios u ON u.id = n.usuario_id
       JOIN personas p ON p.id = u.persona_id
       WHERE n.comunicado_id = ${comunicadoId}

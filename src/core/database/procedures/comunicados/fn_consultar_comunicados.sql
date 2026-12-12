@@ -75,7 +75,7 @@ BEGIN
             c.publicado_en::TEXT AS publicado_en,
             c.vence_en::TEXT AS vence_en,
             c.creado_en,
-            -- Métricas agregadas de lectura desde notificaciones enlazadas
+            -- Métricas de destinatarios activos y archivados
             COALESCE(stats.total_destinatarios, 0) AS total_destinatarios,
             COALESCE(stats.total_leidos, 0) AS total_leidos,
             CASE 
@@ -94,12 +94,12 @@ BEGIN
             SELECT 
                 COUNT(*)::INT AS total_destinatarios,
                 COUNT(*) FILTER (WHERE n.leida)::INT AS total_leidos
-            FROM notificaciones n
+            FROM vista_comunicados_destinatarios n
             WHERE n.comunicado_id = c.id
         ) stats ON TRUE
         LEFT JOIN LATERAL (
             SELECT n.leida
-            FROM notificaciones n
+            FROM vista_comunicados_destinatarios n
             WHERE n.comunicado_id = c.id AND n.usuario_id = v_usuario_id
             LIMIT 1
         ) mi_lectura ON TRUE
