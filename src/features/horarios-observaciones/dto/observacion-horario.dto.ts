@@ -1,13 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Type } from "class-transformer";
 import {
   IsDateString,
   IsIn,
+  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUrl,
   IsUUID,
+  Matches,
+  Max,
   MaxLength,
+  Min,
 } from "class-validator";
 
 export const TIPOS_OBSERVACION_HORARIO = ["nota", "observacion", "cambio"] as const;
@@ -87,6 +92,9 @@ export class ObservacionHorarioResponseDto {
   @ApiPropertyOptional({ nullable: true })
   cursoNombre!: string | null;
 
+  @ApiPropertyOptional({ nullable: true })
+  seccionNombre?: string | null;
+
   @ApiProperty({ enum: TIPOS_OBSERVACION_HORARIO })
   tipo!: TipoObservacionHorario;
 
@@ -107,4 +115,68 @@ export class ObservacionHorarioResponseDto {
 
   @ApiProperty()
   creadoEn!: string;
+}
+
+export class ObservacionesHorarioQueryDto {
+  @ApiPropertyOptional({ default: 1, minimum: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number = 1;
+
+  @ApiPropertyOptional({ default: 8, minimum: 1, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number = 8;
+
+  @ApiPropertyOptional({ enum: TIPOS_OBSERVACION_HORARIO })
+  @IsOptional()
+  @IsIn(TIPOS_OBSERVACION_HORARIO)
+  tipo?: TipoObservacionHorario;
+
+  @ApiPropertyOptional({ description: "Nombre exacto del curso" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(150)
+  curso?: string;
+
+  @ApiPropertyOptional({ description: "UUID de la sección (útil al consultar por docente)" })
+  @IsOptional()
+  @IsUUID("4")
+  seccionId?: string;
+
+  @ApiPropertyOptional({ description: "UUID de un bloque horario específico" })
+  @IsOptional()
+  @IsUUID("4")
+  horarioId?: string;
+
+  @ApiPropertyOptional({ description: "Mes en formato YYYY-MM", example: "2026-12" })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}$/, { message: "El mes debe tener formato YYYY-MM." })
+  mes?: string;
+
+  @ApiPropertyOptional({ description: "Búsqueda libre en contenido, autor, curso o fecha" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+}
+
+export interface PaginatedObservacionesHorarioResponse {
+  data: ObservacionHorarioResponseDto[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+  filtros: {
+    cursos: string[];
+    secciones: Array<{ id: string; nombre: string }>;
+    meses: string[];
+  };
 }
