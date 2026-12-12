@@ -1396,7 +1396,10 @@ export const usuariosBiometrico = pgTable(
     enReloj: boolean("en_reloj").default(true).notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.relojSerie, table.codigoUsuario], name: "pk_usuarios_biometrico" }),
+    primaryKey({
+      columns: [table.relojSerie, table.codigoUsuario],
+      name: "pk_usuarios_biometrico",
+    }),
   ],
 );
 
@@ -3552,6 +3555,27 @@ export const planificacionesComentarios = pgTable(
       .notNull(),
   },
   (table) => [index("ix_planificaciones_comentarios_plan").on(table.planificacionId)],
+);
+
+/** Comentarios del seguimiento de una sesión de clase: dirección y docente, en orden, como historial. */
+export const sesionesComentarios = pgTable(
+  "sesiones_comentarios",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    sesionClaseId: uuid("sesion_clase_id")
+      .notNull()
+      .references(() => sesionesClase.id, { onDelete: "cascade" }),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id),
+    /** Rol con el que comentó; queda aunque después cambie de cargo. */
+    rol: varchar({ length: 60 }).notNull(),
+    texto: varchar({ length: 2000 }).notNull(),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [index("ix_sesiones_comentarios_sesion").on(table.sesionClaseId, table.creadoEn)],
 );
 
 export const sesionesVerificacionAula = pgTable(

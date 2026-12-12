@@ -519,6 +519,13 @@
       "when": 1797093600000,
       "tag": "0070_renombrar_menu_seguimiento_sesiones",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1797094200000,
+      "tag": "0071_sesiones_comentarios",
+      "breakpoints": true
     }
   ]
 }

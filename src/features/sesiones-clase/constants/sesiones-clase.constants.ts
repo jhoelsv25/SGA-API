@@ -40,6 +40,15 @@ export const VARIABLE_ROLES_CONTINGENCIA = "sesion.roles_firma_contingencia";
 /** Roles que corrigen el tema de una sesión ya terminada o cerrada (reunión del 2026-12-11). */
 export const VARIABLE_ROLES_EDICION_TEMA = "sesion.roles_edicion_tema_cerrado";
 
+/** Roles que dejan comentarios en el seguimiento de una sesión; el docente de la sesión siempre puede. */
+export const VARIABLE_ROLES_COMENTAR_SEGUIMIENTO = "sesion.roles_comentar_seguimiento";
+
+export const MENSAJES_COMENTARIOS_SESION = {
+  SIN_PERMISO: "Su perfil no puede comentar el seguimiento de esta sesión.",
+  FALTA_TEXTO: "Escriba el comentario.",
+  SIMULACION: "No se puede comentar mientras se simula otro usuario.",
+} as const;
+
 export const MENSAJES_CONTINGENCIA = {
   SIN_PERMISO: "Su rol no está habilitado para firmar por contingencia.",
   FALTA_MOTIVO: "Indique el motivo de la firma por contingencia.",

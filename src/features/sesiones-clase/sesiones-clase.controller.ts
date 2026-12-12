@@ -59,12 +59,15 @@ import {
   SugerirTemaDto,
   SugerirTemaResponseDto,
   TemaSesionDto,
+  ComentarSesionDto,
+  ComentariosSesionResponseDto,
   FiltrosHistorialJustificacionesDto,
   ResolucionJustificacionDto,
 } from "./dto";
 import { JUSTIFICACION_ARCHIVO_MAX_BYTES, ROLES_REGISTRAN_SALIDA_REAL } from "./constants";
 import { FirmadoPorKiosko, LlaveKiosko } from "../equipos/decorators/llave-kiosko.decorator";
 import { SesionesClaseService } from "./sesiones-clase.service";
+import { SesionesComentariosService } from "./services/sesiones-comentarios.service";
 
 /** El Director consulta la bandeja pero no aprueba ni rechaza (P-49). */
 const ROLES_RESUELVEN_JUSTIFICACION = ["Subdirector", "Administrador"] as const;
@@ -72,7 +75,10 @@ const ROLES_RESUELVEN_JUSTIFICACION = ["Subdirector", "Administrador"] as const;
 @ApiTags("Sesiones de clase")
 @Controller("sesiones-clase")
 export class SesionesClaseController {
-  constructor(private readonly service: SesionesClaseService) {}
+  constructor(
+    private readonly service: SesionesClaseService,
+    private readonly comentarios: SesionesComentariosService,
+  ) {}
 
   // --- Kiosko de Sesiones (sin sesión de usuario; el equipo firma cada pedido)
 
@@ -350,6 +356,35 @@ export class SesionesClaseController {
     @CurrentUser() usuario: AuthenticatedUser,
   ): Promise<MisSesionesResponseDto> {
     return this.service.misSesiones(usuario, query);
+  }
+
+  @Get(":id/comentarios")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_MIS_SESIONES, MENU_SESIONES_HOY)
+  @ApiOperation({ summary: "Historial de comentarios del seguimiento de una sesión" })
+  @ApiResponse({ status: 200, type: ComentariosSesionResponseDto })
+  async comentariosDeSesion(
+    @Param("id", ParseUUIDPipe) id: string,
+    @CurrentUser() usuario: AuthenticatedUser,
+  ): Promise<ComentariosSesionResponseDto> {
+    return this.comentarios.listar(id, usuario);
+  }
+
+  @Post(":id/comentarios")
+  @ApiBearerAuth()
+  @MenuAccess(MENU_MIS_SESIONES, MENU_SESIONES_HOY)
+  @ApiOperation({
+    summary:
+      "Dejar un comentario en la sesión: los roles de sesion.roles_comentar_seguimiento y el docente de la sesión",
+  })
+  @ApiResponse({ status: 201, type: ComentariosSesionResponseDto })
+  async comentarSesion(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() dto: ComentarSesionDto,
+    @CurrentUser() usuario: AuthenticatedUser,
+    @ClientInfo() clientInfo: ClientInfoData,
+  ): Promise<ComentariosSesionResponseDto> {
+    return this.comentarios.comentar(id, dto.texto, usuario, clientInfo.ip);
   }
 
   @Patch(":id/tema")
