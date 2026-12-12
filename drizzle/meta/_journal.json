@@ -593,8 +593,8 @@
     {
       "idx": 84,
       "version": "7",
-      "when": 1797527600000,
-      "tag": "0079_docentes_colegios_anteriores",
+      "when": 1797528200000,
+      "tag": "0080_horarios_observaciones_fecha_clase",
       "breakpoints": true
     },
     {
