@@ -509,8 +509,8 @@
     {
       "idx": 72,
       "version": "7",
-      "when": 1797009000000,
-      "tag": "0070_rf019_retencion_notificaciones",
+      "when": 1797010200000,
+      "tag": "0071_rf027_avisos_portal",
       "breakpoints": true
     }
   ]

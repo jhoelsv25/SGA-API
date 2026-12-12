@@ -3838,3 +3838,39 @@ export const horariosObservaciones = pgTable(
     check("ck_horarios_observaciones_contenido", sql`length(trim(contenido)) > 0`),
   ],
 );
+
+export const avisosPortal = pgTable(
+  "avisos_portal",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    etiqueta: varchar({ length: 80 }).notNull(),
+    titulo: varchar({ length: 160 }).notNull(),
+    mensaje: varchar({ length: 1800 }).notNull(),
+    subtitulo: varchar({ length: 120 }),
+    puntos: jsonb().$type<string[]>().default([]).notNull(),
+    nota: varchar({ length: 500 }),
+    mostrarContacto: boolean("mostrar_contacto").default(false).notNull(),
+    imagen: varchar({ length: 180 }),
+    accionTexto: varchar("accion_texto", { length: 80 }),
+    accionUrl: varchar("accion_url", { length: 500 }),
+    desde: date().notNull(),
+    hasta: date(),
+    activo: boolean().default(false).notNull(),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    actualizadoEn: timestamp("actualizado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (tabla) => [
+    check(
+      "ck_avisos_portal_rango",
+      sql`${tabla.hasta} IS NULL OR ${tabla.hasta} >= ${tabla.desde}`,
+    ),
+    check(
+      "ck_avisos_portal_accion",
+      sql`num_nonnulls(${tabla.accionTexto}, ${tabla.accionUrl}) IN (0, 2)`,
+    ),
+  ],
+);
