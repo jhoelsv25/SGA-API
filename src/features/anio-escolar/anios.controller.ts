@@ -44,7 +44,7 @@ export class AniosAcademicosController {
 
   @Post()
   @Permiso("permiso.anio_escolar.administrar")
-  @ApiOperation({ summary: "Crear el año escolar, con sus 4 bimestres si se envían las fechas" })
+  @ApiOperation({ summary: "Crear el año escolar, con sus periodos si se envían las fechas" })
   @ApiResponse({ status: 201, type: AnioAcademicoResponseDto })
   create(
     @Body() dto: CreateAnioAcademicoDto,
@@ -69,7 +69,7 @@ export class AniosAcademicosController {
 
   @Put(":id/bimestres")
   @Permiso("permiso.anio_escolar.administrar")
-  @ApiOperation({ summary: "Completar o corregir las fechas de los 4 bimestres" })
+  @ApiOperation({ summary: "Completar o corregir las fechas de los periodos del año" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   guardarBimestres(
     @Param("id", ParseUUIDPipe) id: string,
@@ -94,7 +94,7 @@ export class AniosAcademicosController {
 
   @Post(":id/cerrar")
   @Permiso("permiso.anio_escolar.administrar")
-  @ApiOperation({ summary: "Cerrar el año escolar cuando sus 4 bimestres están cerrados" })
+  @ApiOperation({ summary: "Cerrar el año escolar cuando todos sus periodos están cerrados" })
   @ApiResponse({ status: 200, type: AnioAcademicoResponseDto })
   cerrar(
     @Param("id", ParseUUIDPipe) id: string,

@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { EstadoAnio, EstadoBimestre } from "../constants";
+import { EstadoAnio, EstadoBimestre, TIPOS_PERIODO, TipoPeriodo } from "../constants";
 
 export class BimestreResponseDto {
   @ApiProperty()
@@ -45,6 +45,9 @@ export class AnioAcademicoResponseDto {
 
   @ApiPropertyOptional({ nullable: true })
   motivoReapertura!: string | null;
+
+  @ApiPropertyOptional({ enum: TIPOS_PERIODO })
+  tipoPeriodo?: TipoPeriodo;
 
   @ApiProperty({ type: [BimestreResponseDto] })
   bimestres!: BimestreResponseDto[];

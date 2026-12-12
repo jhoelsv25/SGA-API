@@ -303,7 +303,8 @@ export async function listarPeriodos(
   const periodos = await deps.db
     .select({
       id: periodosAcademicos.id,
-      nombre: periodosAcademicos.nombre,
+      nombre: sql<string>`CASE WHEN ${periodosAcademicos.tipo} = 'trimestre'
+        THEN 'Trimestre ' || ${periodosAcademicos.nombre} ELSE ${periodosAcademicos.nombre} END`,
       anioAcademicoId: periodosAcademicos.anioAcademicoId,
       fechaInicio: periodosAcademicos.fechaInicio,
       fechaFin: periodosAcademicos.fechaFin,
