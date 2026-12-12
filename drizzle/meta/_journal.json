@@ -554,6 +554,27 @@
       "when": 1797440000000,
       "tag": "0075_comentarios_sesion_por_menu",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797440600000,
+      "tag": "0076_rf014_contenido_libretas",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797441200000,
+      "tag": "0077_rf019_retencion_notificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797441800000,
+      "tag": "0078_rf027_avisos_portal",
+      "breakpoints": true
     }
   ]
 }
