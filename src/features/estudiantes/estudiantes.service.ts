@@ -34,6 +34,7 @@ import type {
   PaginatedEstudiantesResponseDto,
   UpdateEstudianteDto,
 } from "./dto";
+import type { EstudianteDetalleResponse, VistaDetalleEstudiante } from "./interfaces";
 import { INSTRUCCION_OCR_DOCUMENTO_ESTUDIANTE } from "./prompts";
 import { EstudiantesRepository } from "./repositories/estudiantes.repository";
 import {
@@ -187,6 +188,17 @@ export class EstudiantesService {
       throw new NotFoundException(ESTUDIANTE_MESSAGES.NOT_FOUND);
     }
     return estudiante;
+  }
+
+  async getDetalle(
+    id: string,
+    vista?: VistaDetalleEstudiante,
+  ): Promise<EstudianteDetalleResponse> {
+    const detalle = await this.repository.getDetalle(id, vista ?? "resumen");
+    if (!detalle) {
+      throw new NotFoundException(ESTUDIANTE_MESSAGES.NOT_FOUND);
+    }
+    return detalle;
   }
 
   async create(

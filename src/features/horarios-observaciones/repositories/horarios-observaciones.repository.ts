@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   cursos,
@@ -10,7 +10,12 @@ import {
   secciones,
   usuarios,
 } from "../../../core/database/schema";
-import type { ObservacionHorarioResponseDto, TipoObservacionHorario } from "../dto";
+import type {
+  ObservacionesHorarioQueryDto,
+  ObservacionHorarioResponseDto,
+  PaginatedObservacionesHorarioResponse,
+  TipoObservacionHorario,
+} from "../dto";
 
 @Injectable()
 export class HorariosObservacionesRepository {
@@ -60,60 +65,48 @@ export class HorariosObservacionesRepository {
     };
   }
 
-  async listarPorSeccion(seccionId: string): Promise<ObservacionHorarioResponseDto[]> {
-    const filas = await this.db
-      .select({
-        id: horariosObservaciones.id,
-        seccionId: horariosObservaciones.seccionId,
-        horarioId: horariosObservaciones.horarioId,
-        diaSemana: horariosObservaciones.diaSemana,
-        horaInicio: horariosObservaciones.horaInicio,
-        horaFin: horariosObservaciones.horaFin,
-        cursoNombre: horariosObservaciones.cursoNombre,
-        tipo: horariosObservaciones.tipo,
-        contenido: horariosObservaciones.contenido,
-        documentoUrl: horariosObservaciones.documentoUrl,
-        autorId: horariosObservaciones.usuarioId,
-        autorRol: horariosObservaciones.rolAutor,
-        creadoEn: horariosObservaciones.creadoEn,
-        username: usuarios.nombreUsuario,
-        apellidoPaterno: personas.apellidoPaterno,
-        apellidoMaterno: personas.apellidoMaterno,
-        nombres: personas.nombres,
-      })
-      .from(horariosObservaciones)
-      .innerJoin(usuarios, eq(horariosObservaciones.usuarioId, usuarios.id))
-      .leftJoin(personas, eq(usuarios.personaId, personas.id))
-      .where(eq(horariosObservaciones.seccionId, seccionId))
-      .orderBy(desc(horariosObservaciones.creadoEn));
+  async listarPaginado(
+    alcance: { seccionId?: string; docenteId?: string },
+    query: ObservacionesHorarioQueryDto = {},
+  ): Promise<PaginatedObservacionesHorarioResponse> {
+    const seccionId = alcance.seccionId ?? query.seccionId ?? null;
+    const docenteId = alcance.docenteId ?? null;
+    const horarioId = query.horarioId ?? null;
+    const tipo = query.tipo ?? null;
+    const curso = query.curso ?? null;
+    const mes = query.mes ?? null;
+    const search = query.search?.trim() || null;
+    const page = Math.max(1, Number(query.page ?? 1));
+    const limit = Math.min(50, Math.max(1, Number(query.limit ?? 8)));
 
-    return filas.map((f) => {
-      const nombreCompleto = [f.apellidoPaterno, f.apellidoMaterno, f.nombres]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
-      return {
-        id: f.id,
-        seccionId: f.seccionId,
-        horarioId: f.horarioId ?? null,
-        diaSemana: f.diaSemana ?? null,
-        horaInicio: f.horaInicio ?? null,
-        horaFin: f.horaFin ?? null,
-        cursoNombre: f.cursoNombre ?? null,
-        tipo: f.tipo as TipoObservacionHorario,
-        contenido: f.contenido,
-        documentoUrl: f.documentoUrl ?? null,
-        autorId: f.autorId,
-        autorNombre: nombreCompleto || f.username,
-        autorRol: f.autorRol ?? null,
-        creadoEn: f.creadoEn,
-      };
-    });
+    const result = await this.db.execute<{
+      resultado: PaginatedObservacionesHorarioResponse;
+    }>(sql`
+      SELECT fn_consultar_horarios_observaciones(
+        ${seccionId}::uuid,
+        ${docenteId}::uuid,
+        ${horarioId}::uuid,
+        ${tipo}::text,
+        ${curso}::text,
+        ${mes}::text,
+        ${search}::text,
+        ${page}::int,
+        ${limit}::int
+      ) AS resultado
+    `);
+
+    const payload = result.rows[0]?.resultado;
+    return {
+      data: payload?.data ?? [],
+      meta: payload?.meta ?? { page, limit, total: 0, totalPages: 1 },
+      filtros: payload?.filtros ?? { cursos: [], secciones: [], meses: [] },
+    };
   }
 
   async crear(datos: {
     seccionId: string;
     horarioId?: string | null;
+    fechaClase?: string | null;
     diaSemana?: number | null;
     horaInicio?: string | null;
     horaFin?: string | null;
@@ -129,6 +122,7 @@ export class HorariosObservacionesRepository {
       .values({
         seccionId: datos.seccionId,
         horarioId: datos.horarioId ?? null,
+        fechaClase: datos.fechaClase ?? null,
         diaSemana: datos.diaSemana ?? null,
         horaInicio: datos.horaInicio ?? null,
         horaFin: datos.horaFin ?? null,
@@ -143,6 +137,7 @@ export class HorariosObservacionesRepository {
         id: horariosObservaciones.id,
         seccionId: horariosObservaciones.seccionId,
         horarioId: horariosObservaciones.horarioId,
+        fechaClase: horariosObservaciones.fechaClase,
         diaSemana: horariosObservaciones.diaSemana,
         horaInicio: horariosObservaciones.horaInicio,
         horaFin: horariosObservaciones.horaFin,
@@ -176,6 +171,7 @@ export class HorariosObservacionesRepository {
       id: creada.id,
       seccionId: creada.seccionId,
       horarioId: creada.horarioId ?? null,
+      fechaClase: creada.fechaClase ?? null,
       diaSemana: creada.diaSemana ?? null,
       horaInicio: creada.horaInicio ?? null,
       horaFin: creada.horaFin ?? null,

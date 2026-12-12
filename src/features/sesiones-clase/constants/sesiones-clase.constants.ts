@@ -86,12 +86,12 @@ export const VARIABLES_ALERTA = {
 export const ROLES_ALERTA_SESION = ["Subdirector", "Director"] as const;
 
 export const JOB_EVALUAR_ALERTAS = "evaluar-alertas-de-sesiones";
-/** Cada minuto, de lunes a viernes en horario escolar (hora de Lima), para alertas y recordatorios exactos de inicio. */
-export const CRON_EVALUAR_ALERTAS = "* 6-22 * * 1-5";
+/** Cada minuto, de lunes a sábado en horario escolar (hora de Lima), para alertas y recordatorios exactos de inicio. */
+export const CRON_EVALUAR_ALERTAS = "* 6-22 * * 1-6";
 
 /** Revisión diaria de justificaciones sin respuesta (RF-011 V3, RF-019 V2). */
 export const JOB_AVISAR_JUSTIFICACIONES_VENCIDAS = "avisar-justificaciones-vencidas";
-export const CRON_AVISAR_JUSTIFICACIONES_VENCIDAS = "30 6 * * 1-5";
+export const CRON_AVISAR_JUSTIFICACIONES_VENCIDAS = "30 6 * * 1-6";
 /** Quién resuelve las justificaciones; el Director las consulta pero no las resuelve (P-49). */
 /** RF-011 V7: archivo de la justificación (menos de 10 MB). */
 export const JUSTIFICACION_ARCHIVO_MAX_BYTES = 10 * 1024 * 1024;

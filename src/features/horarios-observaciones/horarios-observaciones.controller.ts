@@ -1,8 +1,13 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
-import { CrearObservacionHorarioDto, ObservacionHorarioResponseDto } from "./dto";
+import {
+  CrearObservacionHorarioDto,
+  ObservacionesHorarioQueryDto,
+  ObservacionHorarioResponseDto,
+  type PaginatedObservacionesHorarioResponse,
+} from "./dto";
 import { HorariosObservacionesService } from "./horarios-observaciones.service";
 
 @ApiTags("Horarios - Observaciones")
@@ -12,17 +17,35 @@ export class HorariosObservacionesController {
   constructor(private readonly service: HorariosObservacionesService) {}
 
   @Get("seccion/:seccionId/observaciones")
-  @ApiOperation({ summary: "Listar histórico de notas y observaciones del horario de una sección" })
+  @ApiOperation({
+    summary: "Listar histórico paginado y filtrable de notas y observaciones de una sección",
+  })
   @ApiParam({ name: "seccionId", description: "UUID de la sección escolar" })
   @ApiResponse({
     status: 200,
-    description: "Histórico de observaciones del horario",
-    type: [ObservacionHorarioResponseDto],
+    description: "Histórico paginado de observaciones del horario",
   })
   async listar(
     @Param("seccionId", ParseUUIDPipe) seccionId: string,
-  ): Promise<ObservacionHorarioResponseDto[]> {
-    return this.service.listarPorSeccion(seccionId);
+    @Query() query: ObservacionesHorarioQueryDto,
+  ): Promise<PaginatedObservacionesHorarioResponse> {
+    return this.service.listarPorSeccion(seccionId, query);
+  }
+
+  @Get("docente/:docenteId/observaciones")
+  @ApiOperation({
+    summary: "Listar histórico paginado y filtrable de notas y observaciones de un docente",
+  })
+  @ApiParam({ name: "docenteId", description: "UUID del docente" })
+  @ApiResponse({
+    status: 200,
+    description: "Histórico paginado de observaciones del horario del docente",
+  })
+  async listarPorDocente(
+    @Param("docenteId", ParseUUIDPipe) docenteId: string,
+    @Query() query: ObservacionesHorarioQueryDto,
+  ): Promise<PaginatedObservacionesHorarioResponse> {
+    return this.service.listarPorDocente(docenteId, query);
   }
 
   @Post("seccion/:seccionId/observaciones")

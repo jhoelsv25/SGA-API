@@ -21,8 +21,11 @@ import type {
 import type {
   DbEstudiantesProcedureExecutionResult,
   EstudianteCursorPayload,
+  EstudianteDetallePayloadSql,
+  EstudianteDetalleResponse,
   IEstudiantesRepository,
   RegistrarEstudianteTransactionData,
+  VistaDetalleEstudiante,
 } from "../interfaces";
 
 @Injectable()
@@ -362,6 +365,64 @@ export class EstudiantesRepository implements IEstudiantesRepository {
       trasladados: Number(row?.trasladados ?? 0),
       retirados: Number(row?.retirados ?? 0),
       egresados: Number(row?.egresados ?? 0),
+    };
+  }
+
+  async getDetalle(
+    id: string,
+    vista: VistaDetalleEstudiante = "resumen",
+  ): Promise<EstudianteDetalleResponse | null> {
+    const estudiante = await this.findById(id);
+    if (!estudiante) return null;
+
+    const result = await this.db.execute<{ fn_obtener_detalle_estudiante: EstudianteDetallePayloadSql }>(
+      sql`SELECT fn_obtener_detalle_estudiante(${id}::uuid, ${vista}::text) AS fn_obtener_detalle_estudiante`,
+    );
+    const payload = result.rows[0]?.fn_obtener_detalle_estudiante;
+
+    return {
+      estudiante,
+      anioAcademico: payload?.anioAcademico ?? null,
+      matriculaActual: payload?.matriculaActual ?? null,
+      resumenAsistencia: payload?.resumenAsistencia ?? {
+        total: 0,
+        presentes: 0,
+        tardanzas: 0,
+        faltas: 0,
+        justificadas: 0,
+        porcentajeAsistencia: 0,
+      },
+      resumenTareas: payload?.resumenTareas ?? {
+        total: 0,
+        entregadas: 0,
+        calificadas: 0,
+        pendientes: 0,
+        tardias: 0,
+        promedioNota: null,
+      },
+      resumenConducta: payload?.resumenConducta ?? {
+        totalIncidencias: 0,
+        meritos: 0,
+        faltas: 0,
+        observaciones: 0,
+      },
+      conteos: payload?.conteos ?? {
+        asistencias: 0,
+        libretas: 0,
+        tareas: 0,
+        incidencias: 0,
+        observaciones: 0,
+        matriculas: 0,
+        bloquesHorario: 0,
+        cursos: 0,
+      },
+      asistencias: payload?.asistencias ?? [],
+      matriculas: payload?.matriculas ?? [],
+      libretas: payload?.libretas ?? [],
+      tareas: payload?.tareas ?? [],
+      incidencias: payload?.incidencias ?? [],
+      observaciones: payload?.observaciones ?? [],
+      horario: payload?.horario ?? [],
     };
   }
 }

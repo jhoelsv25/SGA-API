@@ -23,6 +23,7 @@ import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decor
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { DarBajaFichaActualDto } from "../personas/dto/baja-ficha.dto";
 import { EstudiantesService } from "./estudiantes.service";
+import type { EstudianteDetalleResponse, VistaDetalleEstudiante } from "./interfaces";
 import {
   CreateEstudianteDto,
   CreateEstudianteResponseDto,
@@ -57,6 +58,21 @@ export class EstudiantesController {
   })
   async obtenerResumen(@Query() query: EstudianteQueryDto) {
     return this.estudiantesService.obtenerResumen(query);
+  }
+
+  @Get(":id/detalle")
+  @Permiso("permiso.estudiantes.consultar")
+  @ApiOperation({
+    summary:
+      "Obtener perfil enriquecido del estudiante por vista (resumen, asistencia, academico, conducta, horario, todo)",
+  })
+  @ApiResponse({ status: 200, description: "Detalle modular del estudiante" })
+  @ApiResponse({ status: 404, description: "Estudiante no encontrado" })
+  async getDetalle(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Query("vista") vista?: VistaDetalleEstudiante,
+  ): Promise<EstudianteDetalleResponse> {
+    return this.estudiantesService.getDetalle(id, vista);
   }
 
   @Get(":id")

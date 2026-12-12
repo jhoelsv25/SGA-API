@@ -1,7 +1,12 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AuditService } from "../../common/services/audit.service";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
-import type { CrearObservacionHorarioDto, ObservacionHorarioResponseDto } from "./dto";
+import type {
+  CrearObservacionHorarioDto,
+  ObservacionesHorarioQueryDto,
+  ObservacionHorarioResponseDto,
+  PaginatedObservacionesHorarioResponse,
+} from "./dto";
 import { HorariosObservacionesRepository } from "./repositories";
 
 @Injectable()
@@ -11,8 +16,18 @@ export class HorariosObservacionesService {
     private readonly auditService: AuditService,
   ) {}
 
-  async listarPorSeccion(seccionId: string): Promise<ObservacionHorarioResponseDto[]> {
-    return this.repository.listarPorSeccion(seccionId);
+  async listarPorSeccion(
+    seccionId: string,
+    query: ObservacionesHorarioQueryDto = {},
+  ): Promise<PaginatedObservacionesHorarioResponse> {
+    return this.repository.listarPaginado({ seccionId }, query);
+  }
+
+  async listarPorDocente(
+    docenteId: string,
+    query: ObservacionesHorarioQueryDto = {},
+  ): Promise<PaginatedObservacionesHorarioResponse> {
+    return this.repository.listarPaginado({ docenteId }, query);
   }
 
   async crear(
@@ -38,6 +53,7 @@ export class HorariosObservacionesService {
     const creada = await this.repository.crear({
       seccionId,
       horarioId: bloqueInfo?.horarioId ?? null,
+      fechaClase: dto.fechaClase?.slice(0, 10) ?? null,
       diaSemana: bloqueInfo?.diaSemana ?? null,
       horaInicio: bloqueInfo?.horaInicio ?? null,
       horaFin: bloqueInfo?.horaFin ?? null,
