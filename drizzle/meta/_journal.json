@@ -26,36 +26,36 @@
     {
       "idx": 3,
       "version": "7",
-      "when": 1791500000000,
-      "tag": "0003_periodo_en_curso",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
       "when": 1791492145164,
       "tag": "0004_usuario_roles",
       "breakpoints": true
     },
     {
-      "idx": 5,
+      "idx": 4,
       "version": "7",
       "when": 1791493068528,
       "tag": "0005_perfiles_alcance_cargos",
       "breakpoints": true
     },
     {
-      "idx": 6,
+      "idx": 5,
       "version": "7",
       "when": 1791495217706,
       "tag": "0006_rol_menus",
       "breakpoints": true
     },
     {
-      "idx": 7,
+      "idx": 6,
       "version": "7",
       "when": 1791498219787,
       "tag": "0007_un_cargo_vigente",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791500000000,
+      "tag": "0003_periodo_en_curso",
       "breakpoints": true
     },
     {
@@ -544,12 +544,33 @@
     {
       "idx": 77,
       "version": "7",
+      "when": 1797353400000,
+      "tag": "0074_rf014_contenido_libretas",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797354000000,
+      "tag": "0075_rf019_retencion_notificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797354600000,
+      "tag": "0076_rf027_avisos_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
       "when": 1797354900000,
       "tag": "0074_quitar_mi_seguimiento_subdirector",
       "breakpoints": true
     },
     {
-      "idx": 78,
+      "idx": 81,
       "version": "7",
       "when": 1797440000000,
       "tag": "0075_comentarios_sesion_por_menu",
