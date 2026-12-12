@@ -582,6 +582,13 @@
       "when": 1797527000000,
       "tag": "0077_planificacion_detalle",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797600000000,
+      "tag": "0078_feriados_nacionales",
+      "breakpoints": true
     }
   ]
 }

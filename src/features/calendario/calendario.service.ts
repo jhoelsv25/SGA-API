@@ -136,13 +136,14 @@ export class CalendarioService {
 
   async remove(id: string, actorId: string, ip?: string): Promise<void> {
     const actual = await this.requireEvento(id);
-    await this.calendarioRepository.remove(id);
+    await this.calendarioRepository.remove(id, actorId, null);
     await this.auditService.log({
       usuarioId: actorId,
-      accion: "eliminar",
+      accion: "actualizar",
       tabla: "calendario_eventos",
       registroId: id,
       valorAnterior: this.resumen(actual),
+      valorNuevo: { ...this.resumen(actual), dadoDeBaja: true },
       direccionIp: ip,
     });
   }

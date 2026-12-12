@@ -554,6 +554,12 @@ export const calendarioEventos = pgTable(
     /** Aunque no haya clases, docentes y auxiliares trabajan (semanas de gestión). */
     personalLabora: boolean("personal_labora").default(false).notNull(),
     creadoPorId: uuid("creado_por_id"),
+    /** Copia de un feriado del catálogo `feriados`; nula en los eventos que registra el colegio. */
+    feriadoId: uuid("feriado_id"),
+    /** Baja lógica: el evento deja de contar, pero no se borra (pedido del 2026-12-12). */
+    dadoDeBajaEn: timestamp("dado_de_baja_en", { precision: 0, mode: "string" }),
+    dadoDeBajaPorId: uuid("dado_de_baja_por_id"),
+    motivoBaja: varchar("motivo_baja", { length: 500 }),
     creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -562,6 +568,9 @@ export const calendarioEventos = pgTable(
       .notNull(),
   },
   (table) => [
+    uniqueIndex("ux_calendario_eventos_anio_feriado")
+      .on(table.anioAcademicoId, table.feriadoId)
+      .where(sql`feriado_id IS NOT NULL`),
     index("ix_calendario_eventos_fechas").using(
       "btree",
       table.fechaInicio.asc().nullsLast().op("date_ops"),
@@ -579,6 +588,33 @@ export const calendarioEventos = pgTable(
     }),
     check("ck_calendario_eventos_fechas", sql`fecha_fin >= fecha_inicio`),
   ],
+);
+
+/**
+ * Catálogo de feriados nacionales (D. Leg. 713 y leyes que lo modifican), cargado por migración
+ * de 2026 a 2035. No se borran: se dan de baja (`vigente = false`). Cada año escolar recibe una
+ * copia en `calendario_eventos` con `fn_sincronizar_feriados()`.
+ */
+export const feriados = pgTable(
+  "feriados",
+  {
+    id: uuid().defaultRandom().primaryKey().notNull(),
+    fecha: date().notNull(),
+    nombre: varchar({ length: 150 }).notNull(),
+    ambito: varchar({ length: 20 }).default("nacional").notNull(),
+    norma: varchar({ length: 100 }),
+    vigente: boolean().default(true).notNull(),
+    motivoBaja: varchar("motivo_baja", { length: 500 }),
+    dadoDeBajaEn: timestamp("dado_de_baja_en", { precision: 0, mode: "string" }),
+    dadoDeBajaPorId: uuid("dado_de_baja_por_id"),
+    creadoEn: timestamp("creado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    actualizadoEn: timestamp("actualizado_en", { precision: 0, mode: "string" })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [uniqueIndex("ux_feriados_fecha_nombre").on(table.fecha, table.nombre)],
 );
 
 export const grados = pgTable(

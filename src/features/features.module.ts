@@ -38,6 +38,7 @@ import { VariablesSistemaModule } from "./variables-sistema";
 import { MarcacionesModule } from "./marcaciones";
 import { ImportacionAsistenciaModule } from "./importacion-asistencia/importacion-asistencia.module";
 import { MiPerfilModule } from "./mi-perfil/mi-perfil.module";
+import { FeriadosModule } from "./feriados/feriados.module";
 import { AsistenciaClaseModule } from "./asistencia-clase";
 import { SesionesClaseModule } from "./sesiones-clase";
 import { AusenciasDocenteModule } from "./ausencias-docente";
@@ -91,6 +92,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     MarcacionesModule,
     ImportacionAsistenciaModule,
     MiPerfilModule,
+    FeriadosModule,
     AsistenciaUgelModule,
     AsistenciaClaseModule,
     SesionesClaseModule,
@@ -142,6 +144,7 @@ import { AsistenciaUgelModule } from "./asistencia-ugel/asistencia-ugel.module";
     MarcacionesModule,
     ImportacionAsistenciaModule,
     MiPerfilModule,
+    FeriadosModule,
     AsistenciaUgelModule,
     AsistenciaClaseModule,
     SesionesClaseModule,

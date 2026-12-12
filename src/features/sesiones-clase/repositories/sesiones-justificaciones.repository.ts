@@ -1,6 +1,6 @@
 import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
-import { and, desc, eq, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
@@ -220,6 +220,7 @@ export class SesionesJustificacionesRepository {
       .where(
         and(
           eq(calendarioEventos.suspendeClases, true),
+          isNull(calendarioEventos.dadoDeBajaEn),
           lte(calendarioEventos.fechaInicio, hasta),
           gte(calendarioEventos.fechaFin, desde),
         ),
