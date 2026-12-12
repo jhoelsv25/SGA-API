@@ -51,6 +51,7 @@ export class HorariosConsultaRepository {
     const filas = await this.db
       .select({
         id: horarios.id,
+        seccionId: horarios.seccionId,
         diaSemana: horarios.diaSemana,
         horaInicio: horarios.horaInicio,
         horaFin: horarios.horaFin,
@@ -70,6 +71,7 @@ export class HorariosConsultaRepository {
 
     return filas.map((f) => ({
       id: f.id,
+      seccionId: f.seccionId,
       diaSemana: f.diaSemana,
       horaInicio: normalizarHora(f.horaInicio),
       horaFin: normalizarHora(f.horaFin),
