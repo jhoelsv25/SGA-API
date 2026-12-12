@@ -40,9 +40,16 @@ interface ArchivoMulter {
   buffer: Buffer;
 }
 
+function decodificarNombreArchivo(nombre: string): string {
+  // Multer/Busboy decodifica originalname como latin1; restauramos UTF-8 y normalizamos a NFC (macOS usa NFD).
+  const decodificado = Buffer.from(nombre, "latin1").toString("utf8");
+  const limpio = decodificado.includes("\uFFFD") ? nombre : decodificado;
+  return limpio.normalize("NFC");
+}
+
 function aCarga(archivos: ArchivoMulter[] | undefined): ArchivoCarga[] {
   return (archivos ?? []).map((archivo) => ({
-    nombre: archivo.originalname,
+    nombre: decodificarNombreArchivo(archivo.originalname),
     mime: archivo.mimetype,
     tamanoBytes: archivo.size,
     buffer: archivo.buffer,
