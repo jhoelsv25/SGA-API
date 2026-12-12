@@ -8,10 +8,10 @@
 **Prioridad:** Alta | **Complejidad:** Media | **Esfuerzo estimado:** 8 hh (IA Agéntica)
 **Prerrequisitos:** `RF-002` (permisos de Administrador y Director).
 
-> **Cambios de la versión 5.0 sobre la 4.0**
+> **Cambios de la versión 5.0 sobre la 4.0 (2026-12-11)**
 >
-> - Si el feriado se registra después del cierre de sesiones, las sesiones sin firma quedan fuera del cómputo en las consultas y reportes vigentes.
-> - Al seleccionar «Feriado», se desactiva «El personal trabaja». La opción sigue disponible para los otros tipos de suspensión.
+> - Al crear cada año académico se elige entre cuatro bimestres y tres trimestres. Los años bimestrales existentes conservan sus periodos.
+> - El año se inicia con todas las fechas y se cierra cuando se completan todos los periodos del esquema seleccionado.
 
 > **Cambios de la versión 4.0 sobre la 3.0 (decisiones del responsable, 2026-11-28):**
 >
@@ -28,21 +28,21 @@
 
 ## Consideraciones y supuestos de negocio
 
-- **Propósito.** Definir el año escolar, sus cuatro bimestres y los días sin clases. Todo lo demás depende de esto: las sesiones de clase (`RF-011`), las libretas (`RF-014`), el consolidado docente (`RF-013`) y los indicadores (`RF-020`) se calculan por bimestre.
+- **Propósito.** Definir el año escolar, sus periodos académicos y los días sin clases. Todo lo demás depende de esto: las sesiones de clase (`RF-011`), las libretas (`RF-014`), el consolidado docente (`RF-013`) y los indicadores (`RF-020`) usan los periodos del año.
 - **Año escolar.** Se identifica por su año (por ejemplo, 2027), con fecha de inicio, fecha de fin (posterior al inicio) y, opcionalmente, su denominación oficial ("Año del…"). No puede haber dos años escolares con el mismo número.
 - **Cuatro bimestres.** Al crear el año, el sistema propone los bimestres **I, II, III y IV** para completar sus fechas. Reglas:
   - Cada bimestre tiene fecha de inicio y de fin, con el fin posterior al inicio.
   - Todos quedan dentro de las fechas del año escolar.
   - Son consecutivos y no se superponen: el II empieza después de que termina el I, y así sucesivamente. Entre bimestres puede haber días de vacaciones.
-  - Un año escolar no se puede iniciar sin sus 4 bimestres con fechas.
+  - Un año escolar no se puede iniciar sin todos sus periodos con fechas.
 - **Estados del año.**
 
-  | Acción              | Desde                    | Hacia       | Condición                                          |
-  | ------------------- | ------------------------ | ----------- | -------------------------------------------------- |
-  | Iniciar             | `planificado`            | `en_curso`  | Tiene sus 4 bimestres y no hay otro año `en_curso` |
-  | Cerrar              | `en_curso` / `reabierto` | `cerrado`   | Sus 4 bimestres están cerrados                     |
-  | Reabrir             | `cerrado`                | `reabierto` | Motivo y fecha límite obligatorios                 |
-  | Vence la reapertura | `reabierto`              | `cerrado`   | Automático al pasar la fecha límite                |
+  | Acción              | Desde                    | Hacia       | Condición                                                      |
+  | ------------------- | ------------------------ | ----------- | -------------------------------------------------------------- |
+  | Iniciar             | `planificado`            | `en_curso`  | Tiene todos sus periodos fechados y no hay otro año `en_curso` |
+  | Cerrar              | `en_curso` / `reabierto` | `cerrado`   | Todos sus periodos están cerrados                              |
+  | Reabrir             | `cerrado`                | `reabierto` | Motivo y fecha límite obligatorios                             |
+  | Vence la reapertura | `reabierto`              | `cerrado`   | Automático al pasar la fecha límite                            |
 
 - **Un solo año en curso.** Solo un año puede estar `en_curso` a la vez. Es el que usa el sistema por defecto en todas las pantallas.
 - **Estados del bimestre.** `planificado` → `en_curso` → `cerrado`. Solo un bimestre puede estar `en_curso`, y se inician en orden: no se puede iniciar el III sin haber cerrado el II.
@@ -50,7 +50,7 @@
 - **Reapertura.** Solo el Administrador puede reabrir un año cerrado, indicando el motivo y hasta qué fecha queda abierto. Al vencer esa fecha, el año vuelve a `cerrado` solo.
 - **Calendario de eventos.** Feriados, suspensiones, jornadas pedagógicas, reuniones, actividades y exámenes, cada uno con título, tipo, fecha de inicio y fin (fin ≥ inicio) y descripción opcional.
 - **Días sin clases.** Un evento marcado como **"Suspende clases"** (por defecto en feriados, suspensiones y jornadas pedagógicas) hace que ese día no se generen sesiones de clase (`RF-011`) y no cuente como sesión planificada en el CSP (`RF-020`).
-- **Evento registrado después.** Si se registra una suspensión para una fecha que ya tiene sesiones generadas, el sistema elimina las sesiones **pendientes** de esa fecha. Las que ya tienen firma se conservan. Si una sesión sin firma ya quedó cerrada, se conserva en el historial y se excluye de las consultas y reportes vigentes del año del evento.
+- **Evento registrado después.** Si se registra una suspensión para una fecha que ya tiene sesiones generadas, el sistema elimina las sesiones **pendientes** de esa fecha. Las que ya tienen firma se conservan.
 - **Quién gestiona.** Año y bimestres: el Administrador. Calendario de eventos: la decisión de suspender clases es del Director, pero la registra **cualquier perfil que tenga el permiso** `calendario.registrar` (por defecto, Administrador y Director; el Administrador puede dárselo a otro perfil, como Secretaria o Subdirector, en `RF-002`). Todos los usuarios pueden ver el calendario.
 - **Operación 100% en línea.**
 - **Auditoría inmutable.** Crear o editar años, bimestres y eventos, y cada cambio de estado, queda en la bitácora (`RF-003`).
@@ -70,12 +70,12 @@
 | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Año repetido                     | "Ya existe el año escolar 2027."                                                               |
 | Fechas invertidas                | "La fecha de fin debe ser posterior a la fecha de inicio."                                     |
-| Bimestre fuera del año           | "Las fechas del bimestre deben estar dentro del año escolar."                                  |
-| Bimestres superpuestos           | "El bimestre no puede empezar antes de que termine el anterior."                               |
-| Año sin bimestres completos      | "Complete las fechas de los 4 bimestres antes de iniciar el año."                              |
+| Bimestre fuera del año           | "Las fechas del periodo deben estar dentro del año escolar."                                   |
+| Bimestres superpuestos           | "El periodo no puede empezar antes de que termine el anterior."                                |
+| Año sin bimestres completos      | "Complete las fechas de todos los periodos según la organización del año."                     |
 | Otro año en curso                | "Ya hay un año escolar en curso. Ciérrelo antes de iniciar otro."                              |
-| Bimestre fuera de orden          | "Debe cerrar el bimestre anterior antes de iniciar este."                                      |
-| Año con bimestres abiertos       | "No se puede cerrar el año: hay bimestres sin cerrar."                                         |
+| Bimestre fuera de orden          | "Debe cerrar el periodo anterior antes de iniciar este."                                       |
+| Año con bimestres abiertos       | "No se puede cerrar el año: hay periodos sin cerrar."                                          |
 | Reapertura incompleta            | "Indique el motivo y la fecha límite de la reapertura."                                        |
 | Suspensión con sesiones firmadas | "Se eliminaron las sesiones pendientes de esas fechas. Las sesiones ya firmadas se conservan." |
 
@@ -83,20 +83,20 @@
 
 - **Generación de las sesiones de clase.** Corresponde a `RF-011`; este RF solo indica qué días no tienen clase.
 - **Cálculo del CSP.** Corresponde a `RF-020`.
-- **Trimestres o semestres.** El colegio trabaja con 4 bimestres.
+- **Semestres.** El formulario admite organización bimestral y trimestral.
 - **Recuperación de clases suspendidas.** No se contempla en esta versión.
 - **Sincronización con calendarios externos** (Google Calendar, Outlook). No se contempla.
 
 ## Acuerdos y puntos abiertos
 
-- **Periodos (acordado).** 4 bimestres por año.
+- **Periodos (acordado).** El Administrador elige cuatro bimestres o tres trimestres para cada año nuevo.
 - **Cierre de bimestre (acordado).** Bloquea las sesiones y ausencias de sus fechas.
 - **Registro de eventos (acordado).** El Director ordena; lo registra cualquier perfil con el permiso `calendario.registrar`.
 
 ## Historia de Usuario 1: Año escolar y bimestres
 
 **Como** Administrador
-**Quiero** crear el año escolar con sus cuatro bimestres y controlar su estado
+**Quiero** crear el año escolar con los periodos elegidos y controlar su estado
 **Para** que todo el sistema trabaje sobre las fechas correctas.
 
 ### Escenario: Crear el año escolar
@@ -121,13 +121,13 @@
 
 **Dado** que el año va del 01/03/2027 al 19/12/2027
 **Cuando** el bimestre IV termina el 22/12/2027
-**Entonces** el sistema impide guardar y muestra "Las fechas del bimestre deben estar dentro del año escolar."
+**Entonces** el sistema impide guardar y muestra "Las fechas del periodo deben estar dentro del año escolar."
 
 ### Escenario: Bimestres superpuestos
 
 **Dado** que el bimestre I termina el 09/05/2027
 **Cuando** el bimestre II empieza el 05/05/2027
-**Entonces** el sistema impide guardar y muestra "El bimestre no puede empezar antes de que termine el anterior."
+**Entonces** el sistema impide guardar y muestra "El periodo no puede empezar antes de que termine el anterior."
 
 ### Escenario: Iniciar el año
 
@@ -140,7 +140,7 @@
 
 **Dado** que al año le falta la fecha de un bimestre
 **Cuando** presiono "Iniciar año"
-**Entonces** el sistema bloquea la acción y muestra "Complete las fechas de los 4 bimestres antes de iniciar el año."
+**Entonces** el sistema bloquea la acción y muestra "Complete las fechas de todos los periodos según la organización del año."
 
 ### Escenario: Otro año en curso
 
@@ -158,7 +158,7 @@
 
 **Dado** que el bimestre II sigue `en_curso`
 **Cuando** intento iniciar el bimestre III
-**Entonces** el sistema bloquea la acción y muestra "Debe cerrar el bimestre anterior antes de iniciar este."
+**Entonces** el sistema bloquea la acción y muestra "Debe cerrar el periodo anterior antes de iniciar este."
 
 ### Escenario: Cerrar un bimestre
 
@@ -171,7 +171,7 @@
 
 **Dado** que el bimestre IV sigue `en_curso`
 **Cuando** intento cerrar el año
-**Entonces** el sistema bloquea la acción y muestra "No se puede cerrar el año: hay bimestres sin cerrar."
+**Entonces** el sistema bloquea la acción y muestra "No se puede cerrar el año: hay periodos sin cerrar."
 
 ### Escenario: Reabrir un año cerrado
 
@@ -301,10 +301,28 @@
 **Cuando** se sincroniza
 **Entonces** queda pendiente, y se convierte en la siguiente sincronización con autorización vigente.
 
+### Escenario: Crear un año académico trimestral (v5.0)
+
+**Dado** que soy Administrador y el año académico aún no existe
+**Cuando** elijo «3 trimestres», completo las fechas de I a III y guardo
+**Entonces** el año queda planificado con tres trimestres y el portal conserva esa organización al consultarlo.
+
+### Escenario: Rechazar periodos que no corresponden al esquema (v5.0)
+
+**Dado** un año nuevo configurado con tres trimestres
+**Cuando** se envían dos periodos, cuatro periodos o números repetidos
+**Entonces** el sistema rechaza el guardado.
+
+### Escenario: Iniciar y cerrar un año trimestral (v5.0)
+
+**Dado** un año planificado con tres trimestres válidos y ningún otro año en curso
+**Cuando** inicio el año y después cierro sus tres trimestres en orden
+**Entonces** el sistema permite iniciar y cerrar el año trimestral.
+
 ## Reglas de validación y negocio (resumen)
 
-- **Año:** número único; fin posterior al inicio; un solo año `en_curso`; para iniciarlo necesita sus 4 bimestres con fechas.
-- **Bimestres:** exactamente 4 (I a IV); dentro del año; consecutivos y sin superponerse; se inician en orden; solo uno `en_curso`.
+- **Año:** número único; fin posterior al inicio; un solo año `en_curso`; para iniciarlo necesita todos sus periodos con fechas.
+- **Periodos:** cuatro bimestres (I a IV) o tres trimestres (I a III). Deben quedar dentro del año, en orden y sin solaparse. Solo uno puede estar `en_curso`.
 - **Estados del año:** `planificado` → `en_curso` → `cerrado` ↔ `reabierto` (con motivo y fecha límite; vuelve solo a `cerrado` al vencer).
 - **Cierre de bimestre:** bloquea sesiones y ausencias de sus fechas; libretas y consolidado siguen abiertos hasta el cierre del año.
 - **Eventos:** fin ≥ inicio; "Suspende clases" activo por defecto en feriados, suspensiones y jornadas pedagógicas.
@@ -314,21 +332,4 @@
 
 ## Anexos y Prototipo Interactivo
 
-- 👉 **Prototipo interactivo:** Portal web. Pantallas: Años escolares (listado y formulario con los 4 bimestres) · Calendario (vista mensual y formulario de evento). Escenarios: Año planificado · En curso · Cierre de bimestre · Reapertura · Feriado · Suspensión con sesiones firmadas.
-
-
-## Correcciones de feriados (v5.0)
-
-### Escenario: Feriado registrado después de cerrar las sesiones
-
-**Dado** que una fecha tiene una sesión «No cumplida» sin firmas y otra ya firmada
-**Cuando** se registra un feriado que suspende clases en el año académico de esas sesiones
-**Entonces** el CSP y los reportes vigentes excluyen del cómputo la sesión sin firmas
-**Y** el sistema conserva sus registros históricos y las firmas existentes
-**Y** las sesiones de otro año conservan su tratamiento.
-
-### Escenario: Cambiar una suspensión laboral a feriado
-
-**Dado** que un evento que suspende clases tiene marcada la opción «El personal trabaja»
-**Cuando** se cambia su tipo a «Feriado»
-**Entonces** el formulario desactiva «El personal trabaja» y el backend guarda el feriado como día sin trabajo del personal.
+- 👉 **Prototipo interactivo:** Portal web. Pantallas: Años escolares (listado y formulario con la organización del año) · Calendario (vista mensual y formulario de evento). Escenarios: Año planificado · En curso · Cierre de bimestre · Reapertura · Feriado · Suspensión con sesiones firmadas.
