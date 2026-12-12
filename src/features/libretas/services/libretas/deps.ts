@@ -24,6 +24,7 @@ export type LibretasServiceDeps = {
   anioLectivo: AnioLectivoCls;
   notificacionesService: NotificacionesService;
   ocrService?: OcrService;
+  importarContenido?: boolean;
 };
 
 export type LibretasServiceCalls = {

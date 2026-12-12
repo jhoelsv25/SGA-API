@@ -197,7 +197,7 @@ export class AniosAcademicosService implements OnModuleInit {
   }
 
   private assertBimestres(
-    anio: { fechaInicio: string; fechaFin: string },
+    anio: Pick<AnioPersistido, "fechaInicio" | "fechaFin" | "tipoPeriodo">,
     bimestres: { numero: number; fechaInicio: string; fechaFin: string }[],
   ): void {
     return parte2.assertBimestres(anio, bimestres);

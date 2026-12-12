@@ -56,7 +56,7 @@ export function clasificarArchivo(
   return construirClasificacionDesdeCandidato(nombreArchivo, match, match.codigo, "nombre");
 }
 
-function construirClasificacionDesdeCandidato(
+export function construirClasificacionDesdeCandidato(
   nombreArchivo: string,
   match: CandidatoLibreta,
   codigoLeido: string,

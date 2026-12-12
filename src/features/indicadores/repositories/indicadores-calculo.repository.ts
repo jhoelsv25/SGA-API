@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, between, eq, isNull, sql, type SQL } from "drizzle-orm";
 import { Database, DRIZZLE } from "@/core/database";
@@ -130,7 +131,7 @@ export class IndicadoresCalculoRepository implements IIndicadoresCalculoReposito
       .innerJoin(horarios, eq(horarios.id, sesionesClase.horarioId))
       .innerJoin(secciones, eq(secciones.id, horarios.seccionId))
       .leftJoin(cursosSeccion, eq(cursosSeccion.id, horarios.cursoSeccionId))
-      .where(and(...condiciones));
+      .where(and(sesionComputable, ...condiciones));
 
     return {
       planificadas: Number(resultado?.planificadas ?? 0),
