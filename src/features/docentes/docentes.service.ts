@@ -2,6 +2,7 @@ import { CatalogosService } from "../catalogos/catalogos.service";
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -276,25 +277,47 @@ export class DocentesService {
     dto: UpdateDocenteDto,
     actorId: string,
     ip?: string,
+    actor?: { role?: string; personaId?: string | null },
   ): Promise<DocenteResponseDto> {
     const existing = await this.findById(id);
 
-    if (dto.fechaIngreso || dto.fechaCese) {
+    const ROLES_EDITAR_DOCENTE = new Set(["administrador", "director", "subdirector"]);
+    const rolNormalizado = (actor?.role ?? "").trim().toLowerCase();
+    const esDirectivoOAdmin = !actor || ROLES_EDITAR_DOCENTE.has(rolNormalizado);
+    const esPropioDocente = Boolean(actor?.personaId && actor.personaId === existing.personaId);
+
+    if (!esDirectivoOAdmin && !esPropioDocente) {
+      throw new ForbiddenException("No tiene permiso para editar esta ficha docente.");
+    }
+
+    // Si es el propio docente (sin rol directivo/admin), no puede cambiar campos laborales administrativos.
+    const dtoEfectivo: UpdateDocenteDto = esDirectivoOAdmin
+      ? dto
+      : {
+          ...dto,
+          tipoContrato: undefined,
+          jornadaHoras: undefined,
+          fechaIngreso: undefined,
+          fechaCese: undefined,
+          estado: undefined,
+        };
+
+    if (dtoEfectivo.fechaIngreso || dtoEfectivo.fechaCese) {
       validarFechasDocente(
-        dto.fechaIngreso ?? existing.fechaIngreso,
-        dto.fechaCese ?? existing.fechaCese,
+        dtoEfectivo.fechaIngreso ?? existing.fechaIngreso,
+        dtoEfectivo.fechaCese ?? existing.fechaCese,
       );
     }
 
-    if (dto.tipoContrato) {
+    if (dtoEfectivo.tipoContrato) {
       await this.catalogos.exigirDisponible(
         "condicion_docente",
-        dto.tipoContrato,
+        dtoEfectivo.tipoContrato,
         existing.tipoContrato,
       );
     }
 
-    const updated = await this.repository.update(id, dto);
+    const updated = await this.repository.update(id, dtoEfectivo);
     if (!updated) {
       throw new NotFoundException(DOCENTE_MESSAGES.NOT_FOUND);
     }

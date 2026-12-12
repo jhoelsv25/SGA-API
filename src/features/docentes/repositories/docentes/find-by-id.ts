@@ -316,6 +316,8 @@ export async function update(
   if (dto.especialidad !== undefined) values.especialidad = dto.especialidad?.trim() || null;
   if (dto.tituloProfesional !== undefined)
     values.tituloProfesional = dto.tituloProfesional?.trim() || null;
+  if (dto.colegiosAnteriores !== undefined)
+    values.colegiosAnteriores = dto.colegiosAnteriores?.trim() || null;
   if (dto.tipoContrato !== undefined) values.tipoContrato = dto.tipoContrato;
   if (dto.jornadaHoras !== undefined) values.jornadaHoras = dto.jornadaHoras;
   if (dto.fechaIngreso !== undefined) values.fechaIngreso = dto.fechaIngreso;
@@ -325,7 +327,28 @@ export async function update(
 
   values.actualizadoEn = sql`CURRENT_TIMESTAMP`;
 
-  await deps.db.update(docentes).set(values).where(eq(docentes.id, id));
+  const [actualizado] = await deps.db
+    .update(docentes)
+    .set(values)
+    .where(eq(docentes.id, id))
+    .returning({ personaId: docentes.personaId });
+
+  if (!actualizado) return null;
+
+  const personaValues: Record<string, unknown> = {};
+  if (dto.celular !== undefined) personaValues.celular = dto.celular?.trim() || null;
+  if (dto.telefono !== undefined) personaValues.telefono = dto.telefono?.trim() || null;
+  if (dto.correo !== undefined) personaValues.correo = dto.correo?.trim() || null;
+  if (dto.fechaNacimiento !== undefined)
+    personaValues.fechaNacimiento = dto.fechaNacimiento?.trim() || null;
+  if (dto.direccion !== undefined) personaValues.direccion = dto.direccion?.trim() || null;
+  if (dto.distrito !== undefined) personaValues.distrito = dto.distrito?.trim() || null;
+  if (dto.fotoUrl !== undefined) personaValues.fotoUrl = dto.fotoUrl?.trim() || null;
+
+  if (Object.keys(personaValues).length > 0) {
+    personaValues.actualizadoEn = sql`CURRENT_TIMESTAMP`;
+    await deps.db.update(personas).set(personaValues).where(eq(personas.id, actualizado.personaId));
+  }
 
   return calls.findById(id);
 }

@@ -665,6 +665,7 @@ export const docentes = pgTable(
     codigo: varchar({ length: 20 }).notNull(),
     especialidad: varchar({ length: 100 }),
     tituloProfesional: varchar("titulo_profesional", { length: 150 }),
+    colegiosAnteriores: text("colegios_anteriores"),
     tipoContrato: varchar("tipo_contrato", { length: 20 }).notNull(),
     jornadaHoras: smallint("jornada_horas").default(30).notNull(),
     fechaIngreso: date("fecha_ingreso").notNull(),

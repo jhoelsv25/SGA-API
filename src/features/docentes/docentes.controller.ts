@@ -103,10 +103,13 @@ export class DocentesController {
   }
 
   @Patch(":id")
-  @Permiso("permiso.docentes.administrar")
-  @ApiOperation({ summary: "Actualizar datos de la ficha docente" })
+  @ApiOperation({
+    summary:
+      "Actualizar datos de la ficha docente (Administrador, Director, Subdirector o el propio docente)",
+  })
   @ApiResponse({ status: 200, type: DocenteResponseDto })
   @ApiResponse({ status: 400, description: "Fechas inválidas" })
+  @ApiResponse({ status: 403, description: "Sin permiso para editar esta ficha docente" })
   @ApiResponse({ status: 404, description: "Docente no encontrado" })
   async update(
     @Param("id", ParseUUIDPipe) id: string,
@@ -114,7 +117,7 @@ export class DocentesController {
     @CurrentUser() user: AuthenticatedUser,
     @ClientInfo() client: ClientInfoData,
   ): Promise<DocenteResponseDto> {
-    return this.docentesService.update(id, dto, user.id, client.ip);
+    return this.docentesService.update(id, dto, user.id, client.ip, user);
   }
 
   @Post(":id/cesar")

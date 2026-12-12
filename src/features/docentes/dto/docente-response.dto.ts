@@ -43,6 +43,12 @@ export class DocenteResponseDto {
   @ApiPropertyOptional({ example: "Licenciado en Educación Secundaria" })
   tituloProfesional?: string | null;
 
+  @ApiPropertyOptional({
+    description: "Colegios o instituciones educativas donde enseñó anteriormente",
+    example: "I.E. San Ramón (2020–2023), I.E. Santa Isabel (2024–2025)",
+  })
+  colegiosAnteriores?: string | null;
+
   @ApiProperty({ example: "nombrado" })
   tipoContrato: TipoContrato;
 

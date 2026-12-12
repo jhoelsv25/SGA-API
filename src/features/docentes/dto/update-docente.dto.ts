@@ -29,6 +29,61 @@ export class UpdateDocenteDto {
   tituloProfesional?: string;
 
   @ApiPropertyOptional({
+    description: "Colegios o instituciones donde enseñó antes de este colegio",
+    example: "I.E. San Ramón (2020–2023), I.E. Santa Isabel (2024–2025)",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  colegiosAnteriores?: string;
+
+  @ApiPropertyOptional({ description: "Celular de contacto", example: "987654321" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  celular?: string;
+
+  @ApiPropertyOptional({ description: "Teléfono fijo o alterno", example: "067-451234" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  telefono?: string;
+
+  @ApiPropertyOptional({ description: "Correo electrónico", example: "docente@colegio.edu.pe" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  correo?: string;
+
+  @ApiPropertyOptional({ description: "Fecha de nacimiento (YYYY-MM-DD)", example: "1988-05-14" })
+  @IsOptional()
+  @Matches(/^(\d{4}-\d{2}-\d{2})?$/, {
+    message: "La fecha de nacimiento debe tener formato YYYY-MM-DD.",
+  })
+  fechaNacimiento?: string;
+
+  @ApiPropertyOptional({ description: "Dirección domiciliaria", example: "Jr. Bolognesi 245" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  direccion?: string;
+
+  @ApiPropertyOptional({ description: "Distrito de residencia", example: "Lircay" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  distrito?: string;
+
+  @ApiPropertyOptional({
+    description: "URL de la foto de perfil del docente",
+    example: "https://ejemplo.com/fotos/docente.jpg",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  fotoUrl?: string;
+
+  @ApiPropertyOptional({
     description: "Régimen laboral",
     example: "nombrado",
   })

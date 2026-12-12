@@ -596,6 +596,13 @@
       "when": 1797441800000,
       "tag": "0078_rf027_avisos_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797442400000,
+      "tag": "0079_docentes_colegios_anteriores",
+      "breakpoints": true
     }
   ]
 }
