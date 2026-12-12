@@ -300,6 +300,7 @@ BEGIN
         'id', ho.id,
         'seccionId', ho.seccion_id,
         'horarioId', ho.horario_id,
+        'fechaClase', CASE WHEN ho.fecha_clase IS NOT NULL THEN to_char(ho.fecha_clase, 'YYYY-MM-DD') ELSE NULL END,
         'diaSemana', ho.dia_semana,
         'horaInicio', ho.hora_inicio,
         'horaFin', ho.hora_fin,

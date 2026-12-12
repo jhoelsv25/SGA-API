@@ -3876,6 +3876,7 @@ export const horariosObservaciones = pgTable(
     id: uuid().defaultRandom().primaryKey().notNull(),
     seccionId: uuid("seccion_id").notNull(),
     horarioId: uuid("horario_id"),
+    fechaClase: date("fecha_clase"),
     diaSemana: smallint("dia_semana"),
     horaInicio: varchar("hora_inicio", { length: 5 }),
     horaFin: varchar("hora_fin", { length: 5 }),

@@ -66,6 +66,7 @@ export class HorariosObservacionesRepository {
         id: horariosObservaciones.id,
         seccionId: horariosObservaciones.seccionId,
         horarioId: horariosObservaciones.horarioId,
+        fechaClase: horariosObservaciones.fechaClase,
         diaSemana: horariosObservaciones.diaSemana,
         horaInicio: horariosObservaciones.horaInicio,
         horaFin: horariosObservaciones.horaFin,
@@ -96,6 +97,7 @@ export class HorariosObservacionesRepository {
         id: f.id,
         seccionId: f.seccionId,
         horarioId: f.horarioId ?? null,
+        fechaClase: f.fechaClase ?? null,
         diaSemana: f.diaSemana ?? null,
         horaInicio: f.horaInicio ?? null,
         horaFin: f.horaFin ?? null,
@@ -114,6 +116,7 @@ export class HorariosObservacionesRepository {
   async crear(datos: {
     seccionId: string;
     horarioId?: string | null;
+    fechaClase?: string | null;
     diaSemana?: number | null;
     horaInicio?: string | null;
     horaFin?: string | null;
@@ -129,6 +132,7 @@ export class HorariosObservacionesRepository {
       .values({
         seccionId: datos.seccionId,
         horarioId: datos.horarioId ?? null,
+        fechaClase: datos.fechaClase ?? null,
         diaSemana: datos.diaSemana ?? null,
         horaInicio: datos.horaInicio ?? null,
         horaFin: datos.horaFin ?? null,
@@ -143,6 +147,7 @@ export class HorariosObservacionesRepository {
         id: horariosObservaciones.id,
         seccionId: horariosObservaciones.seccionId,
         horarioId: horariosObservaciones.horarioId,
+        fechaClase: horariosObservaciones.fechaClase,
         diaSemana: horariosObservaciones.diaSemana,
         horaInicio: horariosObservaciones.horaInicio,
         horaFin: horariosObservaciones.horaFin,
@@ -176,6 +181,7 @@ export class HorariosObservacionesRepository {
       id: creada.id,
       seccionId: creada.seccionId,
       horarioId: creada.horarioId ?? null,
+      fechaClase: creada.fechaClase ?? null,
       diaSemana: creada.diaSemana ?? null,
       horaInicio: creada.horaInicio ?? null,
       horaFin: creada.horaFin ?? null,

@@ -38,6 +38,7 @@ export class HorariosObservacionesService {
     const creada = await this.repository.crear({
       seccionId,
       horarioId: bloqueInfo?.horarioId ?? null,
+      fechaClase: dto.fechaClase?.slice(0, 10) ?? null,
       diaSemana: bloqueInfo?.diaSemana ?? null,
       horaInicio: bloqueInfo?.horaInicio ?? null,
       horaFin: bloqueInfo?.horaFin ?? null,

@@ -603,6 +603,13 @@
       "when": 1797442400000,
       "tag": "0079_docentes_colegios_anteriores",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797443000000,
+      "tag": "0080_horarios_observaciones_fecha_clase",
+      "breakpoints": true
     }
   ]
 }

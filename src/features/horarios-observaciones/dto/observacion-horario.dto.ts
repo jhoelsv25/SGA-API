@@ -1,5 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsIn, IsNotEmpty, IsOptional, IsString, IsUrl, IsUUID, MaxLength } from "class-validator";
+import {
+  IsDateString,
+  IsIn,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  MaxLength,
+} from "class-validator";
 
 export const TIPOS_OBSERVACION_HORARIO = ["nota", "observacion", "cambio"] as const;
 export type TipoObservacionHorario = (typeof TIPOS_OBSERVACION_HORARIO)[number];
@@ -11,6 +20,14 @@ export class CrearObservacionHorarioDto {
   @IsOptional()
   @IsUUID("4", { message: "El bloque de horario no es válido." })
   horarioId?: string;
+
+  @ApiPropertyOptional({
+    description: "Fecha calendario exacta de la clase asociada (YYYY-MM-DD)",
+    example: "2026-12-07",
+  })
+  @IsOptional()
+  @IsDateString({}, { message: "La fecha de la clase debe tener formato YYYY-MM-DD." })
+  fechaClase?: string;
 
   @ApiPropertyOptional({
     enum: TIPOS_OBSERVACION_HORARIO,
@@ -54,6 +71,9 @@ export class ObservacionHorarioResponseDto {
 
   @ApiPropertyOptional({ nullable: true })
   horarioId!: string | null;
+
+  @ApiPropertyOptional({ nullable: true })
+  fechaClase!: string | null;
 
   @ApiPropertyOptional({ nullable: true })
   diaSemana!: number | null;
