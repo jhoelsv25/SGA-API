@@ -14,7 +14,7 @@
 ## 1. Alcance del sistema
 
 - **Solo secundaria.** No se modelan Inicial ni Primaria.
-- **Notas.** La única nota que genera el sistema es la del **aula virtual** (reforzamiento). Las notas del aula real no se registran; la libreta oficial se descarga del **SIAGIE** en PDF y el docente la sube.
+- **Notas.** La única nota que genera el sistema es la del **aula virtual** (reforzamiento). El docente importa la libreta de **SIAGIE** en PDF y SGA conserva el contenido de las nuevas publicaciones.
 - **Seguimiento docente.** El docente firma ingreso y salida de su sesión en el **kiosko de sesiones de la subdirección** (código + PIN); el subdirector lo sigue en vivo; el director registra de vez en cuando los tramos en que el docente no estaba en clase, con fotos, y al cierre del bimestre genera un consolidado.
 - **Marcación.** Solo en **equipos autorizados** dentro del colegio (kiosko de estudiantes, kiosko del personal). Sin geolocalización. Preparado para biométrico (ZKTeco).
 

@@ -1,3 +1,4 @@
+export const MAX_BYTES_CARGA = 32 * 1024 * 1024;
 export const MAX_ARCHIVOS_POR_CARGA = 50;
 export const MAX_BYTES_PDF = 5 * 1024 * 1024;
 export const CARPETA_LIBRETAS = "libretas";

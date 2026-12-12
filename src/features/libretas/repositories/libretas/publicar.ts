@@ -65,6 +65,7 @@ export async function publicar(
         libretaId: item.libretaId,
         nombreOriginal: item.nombreOriginal,
         archivoUrl: item.archivoUrl,
+        contenido: item.contenido,
         tamanoBytes: item.tamanoBytes,
         asignacion: item.asignacion,
         vigente: true,
@@ -227,13 +228,14 @@ export async function obtenerParaApertura(
     .innerJoin(apoderados, eq(estudianteApoderados.apoderadoId, apoderados.id))
     .where(eq(estudianteApoderados.estudianteId, row.estudianteId));
 
-  const vigente = row.archivoUrl
-    ? await deps.db
-        .select({ nombre: libretaArchivos.nombreOriginal })
-        .from(libretaArchivos)
-        .where(and(eq(libretaArchivos.libretaId, libretaId), eq(libretaArchivos.vigente, true)))
-        .limit(1)
-    : [];
+  const vigente =
+    row.estado !== "pendiente"
+      ? await deps.db
+          .select({ nombre: libretaArchivos.nombreOriginal, contenido: libretaArchivos.contenido })
+          .from(libretaArchivos)
+          .where(and(eq(libretaArchivos.libretaId, libretaId), eq(libretaArchivos.vigente, true)))
+          .limit(1)
+      : [];
 
   return {
     id: row.id,
@@ -241,6 +243,7 @@ export async function obtenerParaApertura(
     bimestre: row.bimestre,
     archivoUrl: row.archivoUrl,
     nombreArchivo: vigente[0]?.nombre ?? null,
+    contenido: vigente[0]?.contenido ?? null,
     vistoEn: row.vistoEn,
     seccionId: row.seccionId,
     estudiantePersonaId: row.estudiantePersonaId,

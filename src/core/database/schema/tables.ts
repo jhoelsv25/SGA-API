@@ -1,7 +1,9 @@
+import type { ContenidoLibreta } from "@/features/libretas/interfaces/contenido-libreta";
 // Generado con drizzle-kit pull desde Supabase (migración 0000_init).
 // Los cambios de esquema se hacen aquí y luego: pnpm db:generate && pnpm db:migrate
 import {
   pgTable,
+  pgView,
   unique,
   uuid,
   varchar,
@@ -1054,7 +1056,7 @@ export const libretas = pgTable(
     ),
     check(
       "ck_libretas_subida",
-      sql`(((estado)::text = 'pendiente'::text) AND (archivo_url IS NULL) AND (subido_en IS NULL)) OR (((estado)::text <> 'pendiente'::text) AND (archivo_url IS NOT NULL) AND (subido_en IS NOT NULL) AND (subido_por_id IS NOT NULL))`,
+      sql`(((estado)::text = 'pendiente'::text) AND (archivo_url IS NULL) AND (subido_en IS NULL)) OR (((estado)::text <> 'pendiente'::text) AND (subido_en IS NOT NULL) AND (subido_por_id IS NOT NULL))`,
     ),
     check("ck_libretas_visto", sql`(visto_en IS NULL) OR (subido_en IS NOT NULL)`),
   ],
@@ -1067,7 +1069,8 @@ export const libretaArchivos = pgTable(
     id: uuid().defaultRandom().primaryKey().notNull(),
     libretaId: uuid("libreta_id").notNull(),
     nombreOriginal: varchar("nombre_original", { length: 255 }).notNull(),
-    archivoUrl: varchar("archivo_url", { length: 500 }).notNull(),
+    archivoUrl: varchar("archivo_url", { length: 500 }),
+    contenido: jsonb("contenido").$type<ContenidoLibreta>(),
     tamanoBytes: integer("tamano_bytes").notNull(),
     asignacion: varchar({ length: 20 }).notNull(),
     vigente: boolean().default(true).notNull(),
@@ -1099,6 +1102,7 @@ export const libretaArchivos = pgTable(
       "ck_libreta_archivos_asignacion",
       sql`(asignacion)::text = ANY ((ARRAY['automatica'::character varying, 'manual'::character varying])::text[])`,
     ),
+    check("ck_libreta_archivos_origen", sql`num_nonnulls(archivo_url, contenido) = 1`),
     check("ck_libreta_archivos_tamano", sql`tamano_bytes > 0`),
   ],
 );
@@ -1338,7 +1342,10 @@ export const usuariosBiometrico = pgTable(
     enReloj: boolean("en_reloj").default(true).notNull(),
   },
   (table) => [
-    primaryKey({ columns: [table.relojSerie, table.codigoUsuario], name: "pk_usuarios_biometrico" }),
+    primaryKey({
+      columns: [table.relojSerie, table.codigoUsuario],
+      name: "pk_usuarios_biometrico",
+    }),
   ],
 );
 
@@ -2017,6 +2024,30 @@ export const comunicados = pgTable(
     ),
   ],
 );
+
+export const comunicadosDestinatariosArchivados = pgTable(
+  "comunicados_destinatarios_archivados",
+  {
+    comunicadoId: uuid("comunicado_id")
+      .notNull()
+      .references(() => comunicados.id, { onDelete: "cascade" }),
+    usuarioId: uuid("usuario_id")
+      .notNull()
+      .references(() => usuarios.id, { onDelete: "cascade" }),
+    leidaEn: timestamp("leida_en", { precision: 0, mode: "string" }),
+  },
+  (tabla) => [
+    primaryKey({ columns: [tabla.comunicadoId, tabla.usuarioId] }),
+    index("ix_comunicados_destinatarios_archivados_usuario").on(tabla.usuarioId),
+  ],
+);
+
+export const vistaComunicadosDestinatarios = pgView("vista_comunicados_destinatarios", {
+  comunicadoId: uuid("comunicado_id").notNull(),
+  usuarioId: uuid("usuario_id").notNull(),
+  leida: boolean("leida").notNull(),
+  leidaEn: timestamp("leida_en", { precision: 0, mode: "string" }),
+}).existing();
 
 export const notificaciones = pgTable(
   "notificaciones",

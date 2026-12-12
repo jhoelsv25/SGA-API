@@ -72,7 +72,7 @@ export class CalendarioService {
       fechaInicio: dto.fechaInicio,
       fechaFin: dto.fechaFin,
       suspendeClases,
-      personalLabora: suspendeClases && (dto.personalLabora ?? false),
+      personalLabora: dto.tipo !== "feriado" && suspendeClases && (dto.personalLabora ?? false),
       creadoPorId: actorId,
     });
 
@@ -116,7 +116,8 @@ export class CalendarioService {
       fechaInicio,
       fechaFin,
       suspendeClases,
-      personalLabora: suspendeClases && (dto.personalLabora ?? actual.personalLabora),
+      personalLabora:
+        tipo !== "feriado" && suspendeClases && (dto.personalLabora ?? actual.personalLabora),
     });
 
     const mensaje = await this.aplicarSuspension(actualizado);
@@ -208,6 +209,7 @@ export class CalendarioService {
   private async aplicarSuspension(evento: EventoPersistido): Promise<string | undefined> {
     if (!evento.suspendeClases) return undefined;
     const afectadas = await this.calendarioRepository.eliminarSesionesPendientes(
+      evento.anioAcademicoId,
       evento.fechaInicio,
       evento.fechaFin,
     );

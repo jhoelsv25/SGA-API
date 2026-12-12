@@ -1,6 +1,6 @@
 # Casos de prueba — RF-019: Comunicados y Notificaciones
 
-**Fuente:** [`RF-019` V2](../../../requerimientos/RF-019_Comunicados_y_Notificaciones/V2/RF-019_Comunicados_y_Notificaciones.md) · **Total de casos:** 34 · **Nuevos en V2:** 19
+**Fuente:** [`RF-019` V3](../../../requerimientos/RF-019_Comunicados_y_Notificaciones/V3/RF-019_Comunicados_y_Notificaciones.md) · **Total de casos:** 35 · **Nuevo en V3:** 1
 
 > Generados desde los escenarios Gherkin. Los IDs de la V1 se conservan; los casos marcados `(v2.0)` son nuevos o cambiaron. Las ejecuciones anteriores se conservan.
 
@@ -40,3 +40,10 @@
 | CP-RF019-32 | HU4 | Aviso al observador del comentario del docente (v2.0)            | que el docente deja su comentario dentro del plazo                                                                                  | lo envía                                                                                                     | el observador recibe una notificación enlazada a la observación                                                                                              | Back + Front |
 | CP-RF019-33 | HU4 | Una persona con dos roles recibe una sola notificación (v2.0)    | que una persona es a la vez Director y observador de la misma observación                                                           | llega la fecha de revisión del compromiso                                                                    | recibe una sola notificación por ese compromiso.                                                                                                             | Back + Front |
 | CP-RF019-34 | HU4 | Notificación de seguimiento solo para su destinatario (v2.0)     | que una alerta o aviso de seguimiento docente es para el Director o para el docente Quispe                                          | otro docente abre su bandeja                                                                                 | no ve esa notificación.                                                                                                                                      | Back + Front |
+
+
+## Retención semanal (v3.0)
+
+| ID | Escenario | Acción | Resultado esperado | Verificación |
+|---|---|---|---|---|
+| CP-RF019-35 | Depurar la bandeja con un mes de retención | Ejecutar el trabajo con notificaciones anteriores, iguales y posteriores al corte, algunas vinculadas a comunicados | Se borran las anteriores. Se conservan las recientes y las del límite. El comunicado y sus lecturas permanecen disponibles. | Registro del cron, sentencia, reintento y lectura archivada cubiertos por pruebas unitarias. Pendiente ejecución de la migración y del trabajo en PostgreSQL de pruebas. |
