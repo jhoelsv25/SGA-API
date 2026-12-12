@@ -147,7 +147,7 @@ BEGIN
               OR p.apellido_materno ILIKE v_pattern
               OR fn_nombre_coincide(p.apellido_paterno, p.apellido_materno, p.nombres, v_search)
               OR p.celular ILIKE v_pattern
-              OR a.ocupacion ILIKE v_pattern
+              OR fn_normalizar_busqueda(a.ocupacion) LIKE ('%' || fn_normalizar_busqueda(v_search) || '%')
           )
     ),
     filtradas AS (

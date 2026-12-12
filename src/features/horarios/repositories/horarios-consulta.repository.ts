@@ -52,6 +52,7 @@ export class HorariosConsultaRepository {
       .select({
         id: horarios.id,
         seccionId: horarios.seccionId,
+        cursoSeccionId: horarios.cursoSeccionId,
         diaSemana: horarios.diaSemana,
         horaInicio: horarios.horaInicio,
         horaFin: horarios.horaFin,
@@ -72,6 +73,7 @@ export class HorariosConsultaRepository {
     return filas.map((f) => ({
       id: f.id,
       seccionId: f.seccionId,
+      cursoSeccionId: f.cursoSeccionId,
       diaSemana: f.diaSemana,
       horaInicio: normalizarHora(f.horaInicio),
       horaFin: normalizarHora(f.horaFin),
