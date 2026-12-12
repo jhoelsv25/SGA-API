@@ -7,6 +7,12 @@ export class BloqueDocenteResponseDto {
   })
   id!: string;
 
+  @ApiPropertyOptional({
+    description: "UUID de la sección escolar del bloque",
+    example: "123e4567-e89b-12d3-a456-426614174000",
+  })
+  seccionId?: string;
+
   @ApiProperty({
     description: "Día escolar de la semana (1 = Lunes, ..., 5 = Viernes)",
     example: 1,

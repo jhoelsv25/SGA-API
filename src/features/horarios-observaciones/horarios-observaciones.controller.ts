@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from "@nestjs/swagger";
-import { MENU_HORARIOS } from "../../common/constants";
-import { ClientInfo, type ClientInfoData, CurrentUser, MenuAccess } from "../../common/decorators";
+import { ClientInfo, type ClientInfoData, CurrentUser } from "../../common/decorators";
 import type { AuthenticatedUser } from "../auth/interfaces/jwt-payload.interface";
 import { CrearObservacionHorarioDto, ObservacionHorarioResponseDto } from "./dto";
 import { HorariosObservacionesService } from "./horarios-observaciones.service";
@@ -13,7 +12,6 @@ export class HorariosObservacionesController {
   constructor(private readonly service: HorariosObservacionesService) {}
 
   @Get("seccion/:seccionId/observaciones")
-  @MenuAccess(MENU_HORARIOS)
   @ApiOperation({ summary: "Listar histórico de notas y observaciones del horario de una sección" })
   @ApiParam({ name: "seccionId", description: "UUID de la sección escolar" })
   @ApiResponse({
@@ -28,7 +26,6 @@ export class HorariosObservacionesController {
   }
 
   @Post("seccion/:seccionId/observaciones")
-  @MenuAccess(MENU_HORARIOS)
   @ApiOperation({
     summary: "Agregar una nota u observación al histórico del horario de una sección o bloque",
   })
