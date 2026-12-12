@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/equipos/interfaces/index.ts"],"sourcesContent":["export * from \"./equipos.repository.interface\";\n"],"names":[],"mappings":";;;;qBAAc"}

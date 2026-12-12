@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/docentes/interfaces/index.ts"],"sourcesContent":["export * from \"./docentes.interfaces\";\n"],"names":[],"mappings":";;;;qBAAc"}

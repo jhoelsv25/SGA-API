@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/aula-virtual/interfaces/index.ts"],"sourcesContent":["export * from \"./aula-materiales.interface\";\nexport * from \"./aula-tareas.interface\";\nexport * from \"./aula-interaccion.interface\";\nexport * from \"./aula-virtual.repository.interface\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA;qBACA"}

@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/observaciones-aula/controllers/index.ts"],"sourcesContent":["export * from \"./instrumentos-observacion.controller\";\nexport * from \"./mis-observaciones.controller\";\nexport * from \"./observaciones-actor.helper\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA;qBACA"}

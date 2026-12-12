@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../src/features/consolidado-docente/interfaces/index.ts"],"sourcesContent":["export * from \"./consolidado-docente.interface\";\nexport * from \"./seguimiento-reportes.interface\";\n"],"names":[],"mappings":";;;;qBAAc;qBACA"}
