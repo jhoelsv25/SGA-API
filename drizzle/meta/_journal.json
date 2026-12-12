@@ -540,6 +540,13 @@
       "when": 1797267000000,
       "tag": "0073_perfil_apoderado_editable",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797354900000,
+      "tag": "0074_quitar_mi_seguimiento_subdirector",
+      "breakpoints": true
     }
   ]
 }
