@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
@@ -85,7 +86,7 @@ export class SesionesLecturaRepository {
 
   async sesionesDelDia(fecha: string): Promise<SesionResponseDto[]> {
     const filas = await consultaBaseSesiones(this.db)
-      .where(eq(sesionesClase.fecha, fecha))
+      .where(and(eq(sesionesClase.fecha, fecha), sesionComputable))
       .orderBy(...ordenDelDia());
     return filas.map(mapearSesionDto);
   }
@@ -114,6 +115,7 @@ export class SesionesLecturaRepository {
     const filas = await consultaBaseSesiones(this.db)
       .where(
         and(
+          sesionComputable,
           eq(sesionesClase.docenteId, docenteId),
           sql`${sesionesClase.fecha} >= ${desde}`,
           sql`${sesionesClase.fecha} <= ${hasta}`,

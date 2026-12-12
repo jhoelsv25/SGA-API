@@ -13,6 +13,7 @@ import {
   ReabrirAnioDto,
   UpdateAnioAcademicoDto,
 } from "../../dto";
+import { cantidadPeriodos } from "../../constants";
 import { esFechaIso, nombreBimestre } from "../../utils";
 import type { AniosAcademicosServiceDeps, AniosAcademicosServiceCalls } from "./deps";
 
@@ -81,13 +82,14 @@ export async function create(
   }
 
   const bimestres = dto.bimestres ?? [];
-  if (bimestres.length > 0) {
-    calls.assertBimestres({ fechaInicio: dto.fechaInicio, fechaFin: dto.fechaFin }, bimestres);
+  if (bimestres.length > 0 || dto.tipoPeriodo === "trimestre") {
+    calls.assertBimestres(dto, bimestres);
   }
 
   const creado = await deps.aniosRepository.create({
     anio: dto.anio,
     nombre: dto.nombre?.trim() || null,
+    ...(dto.tipoPeriodo ? { tipoPeriodo: dto.tipoPeriodo } : {}),
     fechaInicio: dto.fechaInicio,
     fechaFin: dto.fechaFin,
     bimestres: bimestres.map((bimestre) => ({
@@ -126,7 +128,10 @@ export async function update(
   calls.assertRangoAnio(fechaInicio, fechaFin);
 
   if (actual.bimestres.length > 0) {
-    calls.assertBimestres({ fechaInicio, fechaFin }, actual.bimestres);
+    calls.assertBimestres(
+      { fechaInicio, fechaFin, tipoPeriodo: actual.tipoPeriodo },
+      actual.bimestres,
+    );
   }
 
   const actualizado = await deps.aniosRepository.update(id, {
@@ -168,6 +173,7 @@ export async function guardarBimestres(
       fechaInicio: bimestre.fechaInicio,
       fechaFin: bimestre.fechaFin,
     })),
+    actual.tipoPeriodo,
   );
 
   await deps.auditService.log({
@@ -195,9 +201,6 @@ export async function iniciar(
     throw new BadRequestException("Solo se puede iniciar un año escolar planificado.");
   }
 
-  if (actual.bimestres.length !== 4) {
-    throw new BadRequestException(MENSAJES.bimestresIncompletos);
-  }
   calls.assertBimestres(actual, actual.bimestres);
 
   const enCurso = await deps.aniosRepository.findEnCurso();
@@ -223,7 +226,7 @@ export async function cerrar(
   }
 
   const abiertos = actual.bimestres.filter((bimestre) => bimestre.estado !== "cerrado");
-  if (actual.bimestres.length !== 4 || abiertos.length > 0) {
+  if (actual.bimestres.length !== cantidadPeriodos(actual.tipoPeriodo) || abiertos.length > 0) {
     throw new BadRequestException(MENSAJES.anioConBimestresAbiertos);
   }
 

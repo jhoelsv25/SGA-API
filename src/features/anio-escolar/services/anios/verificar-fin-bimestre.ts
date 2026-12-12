@@ -40,8 +40,8 @@ export async function verificarYNotificarFinBimestre(
         titulo: `Año escolar ${anio.anio} cumplió su fecha de término`,
         mensaje:
           bimestresAbiertos === 0
-            ? `El año escolar ${anio.anio} terminó el ${finAnioStr} y sus 4 bimestres están cerrados. Ya puede cerrar el año desde el módulo de Año Escolar.`
-            : `El año escolar ${anio.anio} terminó el ${finAnioStr} y aún tiene ${bimestresAbiertos} bimestre(s) sin cerrar. Ciérrelos para poder cerrar el año.`,
+            ? `El año escolar ${anio.anio} terminó el ${finAnioStr} y todos sus periodos están cerrados. Ya puede cerrar el año desde el módulo de Año Escolar.`
+            : `El año escolar ${anio.anio} terminó el ${finAnioStr} y aún tiene ${bimestresAbiertos} periodo(s) sin cerrar. Ciérrelos para poder cerrar el año.`,
       });
     }
     if (faltaSiguienteAnio) {
@@ -49,8 +49,8 @@ export async function verificarYNotificarFinBimestre(
         titulo: `Falta crear el año escolar ${siguienteAnio}`,
         mensaje:
           diasParaFinAnio >= 0
-            ? `El año escolar ${anio.anio} termina el ${finAnioStr} y todavía no existe el año ${siguienteAnio}. Créelo con sus 4 bimestres para poder matricular a los estudiantes.`
-            : `El año escolar ${anio.anio} ya terminó y todavía no existe el año ${siguienteAnio}. Créelo con sus 4 bimestres para poder matricular a los estudiantes.`,
+            ? `El año escolar ${anio.anio} termina el ${finAnioStr} y todavía no existe el año ${siguienteAnio}. Créelo con sus periodos académicos para poder matricular a los estudiantes.`
+            : `El año escolar ${anio.anio} ya terminó y todavía no existe el año ${siguienteAnio}. Créelo con sus periodos académicos para poder matricular a los estudiantes.`,
       });
     }
 
@@ -77,6 +77,7 @@ export async function verificarYNotificarFinBimestre(
     return { docentesNotificados: 0, directivosNotificados: directivosAnio };
   }
 
+  const periodo = anio.tipoPeriodo === "trimestre" ? "Trimestre" : "Bimestre";
   const fechaFinStr = bimestreEnCurso.fechaFin.slice(0, 10);
   const diasRestantes = dayjs(fechaFinStr).diff(dayjs(hoy), "day");
 
@@ -88,10 +89,10 @@ export async function verificarYNotificarFinBimestre(
     const docentesUsuarios = await deps.aniosRepository.findDocentesUsuariosConCarga(anio.id);
     const esUrgente = diasRestantes === 2;
     const titulo = esUrgente
-      ? `¡Atención! Faltan 48 horas para el cierre del Bimestre ${bimestreEnCurso.nombre}`
-      : `Aviso preventivo: Cierre del Bimestre ${bimestreEnCurso.nombre} en ${diasRestantes} días`;
+      ? `¡Atención! Faltan 48 horas para el cierre del ${periodo} ${bimestreEnCurso.nombre}`
+      : `Aviso preventivo: Cierre del ${periodo} ${bimestreEnCurso.nombre} en ${diasRestantes} días`;
 
-    const mensaje = `El Bimestre ${bimestreEnCurso.nombre} finaliza el ${fechaFinStr}. Recuerde registrar la asistencia de sus sesiones de clase, calificar las tareas y verificar sus materiales antes del cierre formal del periodo.`;
+    const mensaje = `El ${periodo} ${bimestreEnCurso.nombre} finaliza el ${fechaFinStr}. Recuerde registrar la asistencia de sus sesiones de clase, calificar las tareas y verificar sus materiales antes del cierre formal del periodo.`;
 
     for (const usuarioId of docentesUsuarios) {
       await deps.notificacionesService.enviar({
@@ -109,8 +110,8 @@ export async function verificarYNotificarFinBimestre(
   // Caso 2: El día de la fecha de término -> Alerta a Directivos
   if (diasRestantes === 0) {
     const directivosUsuarios = await deps.aniosRepository.findDirectivosUsuarios();
-    const titulo = `Bimestre ${bimestreEnCurso.nombre} culminado según calendario`;
-    const mensaje = `El Bimestre ${bimestreEnCurso.nombre} ha cumplido su fecha programada (${fechaFinStr}). Puede revisar el consolidado docente y proceder con el cierre del periodo escolar desde el módulo de Año Escolar.`;
+    const titulo = `${periodo} ${bimestreEnCurso.nombre} culminado según calendario`;
+    const mensaje = `El ${periodo} ${bimestreEnCurso.nombre} ha cumplido su fecha programada (${fechaFinStr}). Puede revisar el consolidado docente y proceder con el cierre del periodo escolar desde el módulo de Año Escolar.`;
 
     for (const usuarioId of directivosUsuarios) {
       await deps.notificacionesService.enviar({
@@ -158,7 +159,7 @@ export function assertRangoAnio(inicio: string, fin: string): void {
 }
 
 export function assertBimestres(
-  anio: { fechaInicio: string; fechaFin: string },
+  anio: Pick<AnioPersistido, "fechaInicio" | "fechaFin" | "tipoPeriodo">,
   bimestres: { numero: number; fechaInicio: string; fechaFin: string }[],
 ): void {
   for (const bimestre of bimestres) {
@@ -177,6 +178,7 @@ export function resumen(anio: AnioPersistido): Record<string, unknown> {
     fechaInicio: anio.fechaInicio,
     fechaFin: anio.fechaFin,
     estado: anio.estado,
+    tipoPeriodo: anio.tipoPeriodo,
     bimestres: anio.bimestres.map((bimestre) => ({
       numero: bimestre.numero,
       fechaInicio: bimestre.fechaInicio,

@@ -31,6 +31,10 @@ export interface ICalendarioRepository {
     data: Partial<Omit<GuardarEventoData, "creadoPorId" | "anioAcademicoId">>,
   ): Promise<EventoPersistido>;
   remove(id: string): Promise<void>;
-  eliminarSesionesPendientes(desde: string, hasta: string): Promise<SesionesAfectadas>;
+  eliminarSesionesPendientes(
+    anioId: string,
+    desde: string,
+    hasta: string,
+  ): Promise<SesionesAfectadas>;
   suspendeClasesEn(fecha: string): Promise<boolean>;
 }

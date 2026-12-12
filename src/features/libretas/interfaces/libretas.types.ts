@@ -1,7 +1,7 @@
 export type EstadoLibreta = "pendiente" | "a_tiempo" | "fuera_de_plazo";
 export type AlcanceLibreta = "tutoria" | "mis_secciones" | "colegio";
 export type AsignacionLibreta = "automatica" | "manual";
-export type MetodoReconocimientoLibreta = "nombre" | "ocr";
+export type MetodoReconocimientoLibreta = "nombre" | "ocr" | "contenido";
 
 export interface ActorLibreta {
   id: string;

@@ -73,6 +73,12 @@ export function exigirPrograma(calls: LibretasServiceCalls, actor: ActorLibreta)
   }
 }
 
+function formatearNombrePeriodo(nombre: string): string {
+  const limpio = nombre.trim();
+  if (/^(bimestre|trimestre|semestre|periodo)/i.test(limpio)) return limpio;
+  return `Bimestre ${limpio}`;
+}
+
 export async function notificarPublicacion(
   deps: LibretasServiceDeps,
   items: Array<{ usuarioEstudianteId: string | null; usuarioApoderadoId: string | null }>,
@@ -83,13 +89,14 @@ export async function notificarPublicacion(
     if (item.usuarioEstudianteId) destinatarios.add(item.usuarioEstudianteId);
     if (item.usuarioApoderadoId) destinatarios.add(item.usuarioApoderadoId);
   }
+  const periodoEtiqueta = formatearNombrePeriodo(bimestre);
   await Promise.all(
     [...destinatarios].map((usuarioId) =>
       deps.notificacionesService
         .enviar({
           usuarioId,
-          titulo: "Libreta disponible",
-          mensaje: `Ya puedes ver la libreta del ${bimestre}.`,
+          titulo: `Libreta oficial disponible · ${periodoEtiqueta}`,
+          mensaje: `Ya está publicada tu boleta oficial del SIAGIE correspondiente al ${periodoEtiqueta}. Ingresa a Mis libretas para visualizarla, imprimirla o descargar el PDF.`,
           tipo: "informacion",
           enlaceUrl: "/admin/mis-libretas",
           canales: ["in_app"],

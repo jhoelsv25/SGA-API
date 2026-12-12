@@ -203,6 +203,68 @@ describe("AniosAcademicosService (RF-005)", () => {
     });
   });
 
+  describe("año trimestral (CP-RF005-29 al 31)", () => {
+    const tres = [bimestre(1), bimestre(2), bimestre(3)];
+    const fechas = tres.map(({ numero, fechaInicio, fechaFin }) => ({
+      numero,
+      fechaInicio,
+      fechaFin,
+    }));
+    const datos = {
+      anio: 2027,
+      fechaInicio: "2027-03-01",
+      fechaFin: "2027-12-19",
+      tipoPeriodo: "trimestre" as const,
+    };
+
+    it("crea el año con los tres periodos y conserva su organización", async () => {
+      repo.findByAnio.mockResolvedValue(null);
+      repo.create.mockResolvedValue(anio({ tipoPeriodo: "trimestre", bimestres: tres }));
+      await expect(service.create({ ...datos, bimestres: fechas }, ACTOR)).resolves.toMatchObject({
+        tipoPeriodo: "trimestre",
+        bimestres: tres,
+      });
+      expect(repo.create).toHaveBeenCalledWith(
+        expect.objectContaining({ tipoPeriodo: "trimestre" }),
+      );
+    });
+
+    it("rechaza un trimestre faltante, uno extra y números duplicados", async () => {
+      repo.findByAnio.mockResolvedValue(null);
+      for (const bimestres of [
+        fechas.slice(0, 2),
+        [...fechas, { ...fechas[2], numero: 4 }],
+        [fechas[0], fechas[1], { ...fechas[2], numero: 2 }],
+      ]) {
+        await expect(service.create({ ...datos, bimestres }, ACTOR)).rejects.toThrow(
+          MENSAJES.bimestresIncompletos,
+        );
+      }
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
+    it("inicia con tres trimestres y cierra cuando todos están cerrados", async () => {
+      const trimestral = anio({ tipoPeriodo: "trimestre", bimestres: tres });
+      repo.findById.mockResolvedValue(trimestral);
+      repo.findEnCurso.mockResolvedValue(null);
+      repo.cambiarEstadoAnio.mockResolvedValue({ ...trimestral, estado: "en_curso" });
+      await expect(service.iniciar(trimestral.id, ACTOR)).resolves.toMatchObject({
+        estado: "en_curso",
+      });
+
+      const cerrados = tres.map((item) => ({ ...item, estado: "cerrado" as const }));
+      repo.findById.mockResolvedValue({ ...trimestral, estado: "en_curso", bimestres: cerrados });
+      repo.cerrarAnioConCierreCompleto.mockResolvedValue({
+        anio: { ...trimestral, estado: "cerrado", bimestres: cerrados },
+        matriculasCulminadas: 0,
+        autorizacionesRetiradas: 0,
+      });
+      await expect(service.cerrar(trimestral.id, ACTOR)).resolves.toMatchObject({
+        estado: "cerrado",
+      });
+    });
+  });
+
   describe("iniciar y cerrar el año", () => {
     it("pasa el año a en curso cuando los 4 bimestres están fechados", async () => {
       repo.findById.mockResolvedValue(anio());

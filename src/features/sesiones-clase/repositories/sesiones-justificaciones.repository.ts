@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, gte, inArray, isNotNull, lte, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -158,7 +159,11 @@ export class SesionesJustificacionesRepository {
   async justificacionesPorEstado(estado: EstadoJustificacion): Promise<SesionResponseDto[]> {
     const filas = await consultaBaseSesiones(this.db)
       .where(
-        and(eq(sesionesClase.justificacionEstado, estado), isNotNull(sesionesClase.justificacion)),
+        and(
+          estado === "solicitada" ? sesionComputable : undefined,
+          eq(sesionesClase.justificacionEstado, estado),
+          isNotNull(sesionesClase.justificacion),
+        ),
       )
       .orderBy(desc(sesionesClase.justificacionSolicitadaEn));
     return filas.map(mapearSesionDto);
@@ -179,6 +184,7 @@ export class SesionesJustificacionesRepository {
           gte(sesionesClase.fecha, desde),
           lte(sesionesClase.fecha, hasta),
           ne(sesionesClase.estado, "justificada"),
+          sesionComputable,
         ),
       )
       .groupBy(

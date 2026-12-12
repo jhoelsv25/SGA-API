@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { and, eq, sql } from "drizzle-orm";
 import {
   consolidadosDocente,
@@ -43,6 +44,7 @@ export async function listarDocentesConSesionesEnPeriodo(
   docenteId?: string,
 ) {
   const condiciones = [
+    sesionComputable,
     sql`${sesionesClase.fecha} >= ${fechaInicio}`,
     sql`${sesionesClase.fecha} <= ${fechaFin}`,
   ];
