@@ -610,6 +610,20 @@
       "when": 1797610000000,
       "tag": "0083_feriados_desde_catalogo",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797700000000,
+      "tag": "0084_permiso_perfil_datos_criticos",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797710000000,
+      "tag": "0085_perfil_docente_colegios_anteriores",
+      "breakpoints": true
     }
   ]
 }

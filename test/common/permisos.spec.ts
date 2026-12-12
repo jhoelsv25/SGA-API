@@ -13,6 +13,7 @@ describe("Permisos por variable", () => {
       "drizzle/0064_marcas_rechazadas_biometrico.sql",
       "drizzle/0065_usuarios_biometrico.sql",
       "drizzle/0078_rf027_avisos_portal.sql",
+      "drizzle/0084_permiso_perfil_datos_criticos.sql",
     ]
       .map((ruta) => readFileSync(ruta, "utf8"))
       .join("\n");
