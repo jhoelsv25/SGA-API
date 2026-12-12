@@ -28,6 +28,10 @@ export const CRON_LIMPIEZA_COLAS = "0 3 * * *";
 export const ZONA_HORARIA_LIMPIEZA = "America/Lima";
 export const JOB_LIMPIAR_COLAS = "limpiar-colas-redis";
 
+/** Limpieza de notificaciones los domingos a las 04:00 a. m. en Lima. */
+export const CRON_LIMPIEZA_NOTIFICACIONES = "0 4 * * 0";
+export const JOB_LIMPIAR_NOTIFICACIONES = "limpiar-notificaciones-antiguas";
+
 /** Ventana de gracia para barrido de jobs completados (24 horas) y fallidos (7 días). */
 export const GRACIA_LIMPIEZA_COMPLETADOS_MS = 24 * 60 * 60 * 1000;
 export const GRACIA_LIMPIEZA_FALLIDOS_MS = 7 * 24 * 60 * 60 * 1000;

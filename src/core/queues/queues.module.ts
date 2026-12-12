@@ -1,6 +1,7 @@
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { AuditService } from "../../common/services/audit.service";
 import { LimpiezaColasService } from "./limpieza-colas.service";
 import { AuditProcessor } from "./processors/audit.processor";
 import { LimpiezaColasProcessor } from "./processors/limpieza-colas.processor";
@@ -42,7 +43,7 @@ import {
     }),
   ],
 
-  providers: [AuditProcessor, LimpiezaColasService, LimpiezaColasProcessor],
+  providers: [AuditProcessor, AuditService, LimpiezaColasService, LimpiezaColasProcessor],
   exports: [BullModule],
 })
 export class QueuesModule {}

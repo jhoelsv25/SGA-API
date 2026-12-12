@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "@/core/database";
@@ -79,7 +80,7 @@ export class PanelRepository implements IPanelRepository {
         justificadas: sql<number>`count(case when ${sesionesClase.estado} = 'justificada' then 1 end)::int`,
       })
       .from(sesionesClase)
-      .where(eq(sesionesClase.fecha, fechaHoy));
+      .where(and(eq(sesionesClase.fecha, fechaHoy), sesionComputable));
 
     return {
       cumplidas: resultado?.cumplidas ?? 0,

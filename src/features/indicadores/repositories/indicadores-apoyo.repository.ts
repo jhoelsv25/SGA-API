@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, between, eq, gte, inArray, isNotNull, lte, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
@@ -104,6 +105,7 @@ export class IndicadoresApoyoRepository implements IIndicadoresApoyoRepository {
       .where(
         and(
           ...this.condiciones(filtros),
+          sesionComputable,
           inArray(sesionesClase.estado, ["cumplida", "parcial", "no_cumplida", "justificada"]),
         ),
       )
@@ -140,6 +142,7 @@ export class IndicadoresApoyoRepository implements IIndicadoresApoyoRepository {
       .where(
         and(
           ...this.condiciones(filtros),
+          sesionComputable,
           eq(ausenciasSesion.vigente, true),
           eq(ausenciasSesion.anulada, false),
         ),

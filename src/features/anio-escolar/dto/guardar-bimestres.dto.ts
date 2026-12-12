@@ -6,7 +6,7 @@ import { BimestreFechaDto } from "./create-anio-academico.dto";
 export class GuardarBimestresDto {
   @ApiProperty({ type: [BimestreFechaDto] })
   @IsArray()
-  @ArrayMinSize(4)
+  @ArrayMinSize(3)
   @ArrayMaxSize(4)
   @ValidateNested({ each: true })
   @Type(() => BimestreFechaDto)

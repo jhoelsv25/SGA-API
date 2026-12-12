@@ -3,13 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getQueueToken } from "@nestjs/bullmq";
 import { ModuleRef } from "@nestjs/core";
-import { Queue } from "bullmq";
+import { Job, Queue } from "bullmq";
+import { PgDialect } from "drizzle-orm/pg-core";
+import type { SQL } from "drizzle-orm";
+import { AuditService } from "@/common/services/audit.service";
+import { LimpiezaColasProcessor } from "@/core/queues/processors/limpieza-colas.processor";
 import { Database } from "@/core/database";
 import {
   CRON_LIMPIEZA_COLAS,
   GRACIA_LIMPIEZA_COMPLETADOS_MS,
   GRACIA_LIMPIEZA_FALLIDOS_MS,
   JOB_LIMPIAR_COLAS,
+  JOB_LIMPIAR_NOTIFICACIONES,
   LIMITE_POR_BARRIDO_LIMPIEZA,
   LimpiezaColasService,
   QUEUES,
@@ -34,6 +39,75 @@ describe("LimpiezaColasService", () => {
       { pattern: CRON_LIMPIEZA_COLAS, tz: ZONA_HORARIA_LIMPIEZA },
       { name: JOB_LIMPIAR_COLAS, data: {} },
     );
+  });
+
+  it("CP-RF019-35 programa la depuración cada domingo a las 04:00, hora de Lima", async () => {
+    const upsertJobScheduler = jest
+      .fn()
+      .mockRejectedValueOnce(new Error("La programación diaria no respondió"))
+      .mockResolvedValueOnce(undefined);
+    const service = new LimpiezaColasService(
+      {} as ModuleRef,
+      { upsertJobScheduler } as unknown as Queue,
+    );
+
+    await service.onModuleInit();
+
+    expect(upsertJobScheduler).toHaveBeenCalledWith(
+      JOB_LIMPIAR_NOTIFICACIONES,
+      { pattern: "0 4 * * 0", tz: "America/Lima" },
+      {
+        name: JOB_LIMPIAR_NOTIFICACIONES,
+        data: {},
+        opts: { attempts: 3, backoff: { type: "exponential", delay: 60_000 } },
+      },
+    );
+  });
+
+  it("CP-RF019-35 depura por antigüedad y archiva los destinatarios de comunicados en la misma consulta", async () => {
+    const ejecutar = jest.fn((_consulta: SQL) => Promise.resolve({ rows: [{ total: 2 }] }));
+    const log = jest.fn().mockResolvedValue(undefined);
+    const service = new LimpiezaColasService(
+      {} as ModuleRef,
+      undefined,
+      { execute: ejecutar } as unknown as Database,
+      { log } as unknown as AuditService,
+    );
+
+    await expect(service.limpiarNotificacionesAntiguas()).resolves.toBe(2);
+
+    expect(ejecutar).toHaveBeenCalledTimes(1);
+    const sentencia = new PgDialect().sqlToQuery(ejecutar.mock.calls[0][0]).sql;
+    expect(sentencia).toContain('DELETE FROM "notificaciones"');
+    expect(sentencia).toContain(
+      `"notificaciones"."creado_en" < LOCALTIMESTAMP - INTERVAL '1 month'`,
+    );
+    expect(sentencia).toContain('INSERT INTO "comunicados_destinatarios_archivados"');
+    expect(sentencia).toContain("WHERE comunicado_id IS NOT NULL");
+    expect(sentencia).toContain("MAX(leida_en) FILTER (WHERE leida)");
+    expect(log).toHaveBeenCalledWith({
+      accion: "eliminar",
+      tabla: "notificaciones",
+      valorAnterior: { cantidad: 2 },
+      valorNuevo: { proceso: JOB_LIMPIAR_NOTIFICACIONES, retencionMeses: 1 },
+    });
+  });
+
+  it("el procesador ejecuta solo la limpieza semanal y deja que BullMQ pueda reintentar", async () => {
+    const limpiarNotificacionesAntiguas = jest
+      .fn()
+      .mockRejectedValue(new Error("PostgreSQL caído"));
+    const ejecutarMantenimientoDiario = jest.fn();
+    const processor = new LimpiezaColasProcessor({
+      limpiarNotificacionesAntiguas,
+      ejecutarMantenimientoDiario,
+    } as unknown as LimpiezaColasService);
+
+    await expect(processor.process({ name: JOB_LIMPIAR_NOTIFICACIONES } as Job)).rejects.toThrow(
+      "PostgreSQL caído",
+    );
+    expect(limpiarNotificacionesAntiguas).toHaveBeenCalledTimes(1);
+    expect(ejecutarMantenimientoDiario).not.toHaveBeenCalled();
   });
 
   it("no debe lanzar error si Redis falla al registrar el cron", async () => {

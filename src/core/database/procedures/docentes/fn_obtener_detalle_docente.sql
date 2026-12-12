@@ -64,7 +64,18 @@ BEGIN
     INNER JOIN horarios h ON h.id = sc.horario_id
     INNER JOIN secciones s ON s.id = h.seccion_id
     WHERE sc.docente_id = p_docente_id
-      AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id);
+      AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+      AND NOT (
+        sc.estado IN ('pendiente', 'no_cumplida', 'justificada')
+        AND sc.firmada_inicio_en IS NULL
+        AND sc.firmada_fin_en IS NULL
+        AND EXISTS (
+          SELECT 1 FROM calendario_eventos evento
+          WHERE evento.anio_academico_id = s.anio_academico_id
+            AND evento.suspende_clases
+            AND sc.fecha BETWEEN evento.fecha_inicio AND evento.fecha_fin
+        )
+      );
 
     SELECT jsonb_build_object(
       'cursos', COALESCE((
@@ -226,6 +237,17 @@ BEGIN
       INNER JOIN grados g ON g.id = s.grado_id
       WHERE sc.docente_id = p_docente_id
         AND (v_anio_id IS NULL OR s.anio_academico_id = v_anio_id)
+        AND NOT (
+          sc.estado IN ('pendiente', 'no_cumplida', 'justificada')
+          AND sc.firmada_inicio_en IS NULL
+          AND sc.firmada_fin_en IS NULL
+          AND EXISTS (
+            SELECT 1 FROM calendario_eventos evento
+            WHERE evento.anio_academico_id = s.anio_academico_id
+              AND evento.suspende_clases
+              AND sc.fecha BETWEEN evento.fecha_inicio AND evento.fecha_fin
+          )
+        )
       ORDER BY sc.fecha DESC, sc.hora_inicio_plan DESC
       LIMIT 50
     ) sub;

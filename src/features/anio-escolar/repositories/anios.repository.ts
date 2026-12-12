@@ -13,7 +13,7 @@ import {
   usuarioRoles,
   usuarios,
 } from "../../../core/database/schema";
-import { EstadoAnio, EstadoBimestre } from "../constants";
+import { EstadoAnio, EstadoBimestre, TipoPeriodo } from "../constants";
 import {
   ActualizarAnioData,
   AnioPersistido,
@@ -67,6 +67,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
   }
 
   async create(data: CrearAnioData): Promise<AnioPersistido> {
+    const tipoPeriodo = data.tipoPeriodo ?? "bimestre";
     return this.db.transaction(async (tx) => {
       const [anio] = await tx
         .insert(aniosAcademicos)
@@ -85,7 +86,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
             anioAcademicoId: anio.id,
             numero: bimestre.numero,
             nombre: bimestre.nombre,
-            tipo: "bimestre",
+            tipo: tipoPeriodo,
             fechaInicio: bimestre.fechaInicio,
             fechaFin: bimestre.fechaFin,
             estado: "planificado",
@@ -122,6 +123,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
   async guardarBimestres(
     anioId: string,
     bimestres: { numero: number; nombre: string; fechaInicio: string; fechaFin: string }[],
+    tipoPeriodo: TipoPeriodo = "bimestre",
   ): Promise<AnioPersistido> {
     await this.db.transaction(async (tx) => {
       const actuales = await tx
@@ -138,7 +140,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
             .update(periodosAcademicos)
             .set({
               nombre: bimestre.nombre,
-              tipo: "bimestre",
+              tipo: tipoPeriodo,
               fechaInicio: bimestre.fechaInicio,
               fechaFin: bimestre.fechaFin,
               actualizadoEn: sql`CURRENT_TIMESTAMP`,
@@ -149,7 +151,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
             anioAcademicoId: anioId,
             numero: bimestre.numero,
             nombre: bimestre.nombre,
-            tipo: "bimestre",
+            tipo: tipoPeriodo,
             fechaInicio: bimestre.fechaInicio,
             fechaFin: bimestre.fechaFin,
             estado: "planificado",
@@ -414,6 +416,7 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
       estado: anio.estado as EstadoAnio,
       reabiertoHasta: anio.reabiertoHasta,
       motivoReapertura: anio.motivoReapertura,
+      tipoPeriodo: periodos[0]?.tipo === "trimestre" ? "trimestre" : "bimestre",
       bimestres: periodos.map((periodo) => this.mapBimestre(periodo)),
     };
   }
