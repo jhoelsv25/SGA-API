@@ -1,6 +1,6 @@
 # Casos de prueba — RF-021: Accesos por Rol y Panel de Inicio
 
-**Fuente:** [`RF-021` V2](../../../requerimientos/RF-021_Accesos_por_Rol_y_Panel_de_Inicio/V2/RF-021_Accesos_por_Rol_y_Panel_de_Inicio.md) · **Total de casos:** 24 · **Nuevos en V2:** 3
+**Fuente:** [`RF-021` V3](../../../requerimientos/RF-021_Accesos_por_Rol_y_Panel_de_Inicio/V3/RF-021_Accesos_por_Rol_y_Panel_de_Inicio.md) · **Total de casos:** 25 · **Nuevo en V3:** 1
 
 > Generados desde los escenarios Gherkin de la versión 2.0. Los escenarios de la versión 1.0 conservan su orden (CP-RF021-01 a 21; el "Menú del Docente" se actualizó y se marca `(v2.0)`) y los escenarios nuevos (marcados `(v2.0)`) tomaron IDs nuevos. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -30,3 +30,9 @@
 | CP-RF021-22 | HU1 | Opciones nuevas de seguimiento del Director y Subdirector (v2.0) | que ingreso con el rol Director o Subdirector                        | se muestra el menú del grupo "SEGUIMIENTO DOCENTE"                                        | veo "Observaciones de aula", "Pendientes de seguimiento" e "Informe mensual de horas efectivas" · veo "Sesiones de hoy" y "Justificaciones de sesiones" · no veo "Mis observaciones" ni "Mis sesiones".                                                                                                                                      | Back + Front |
 | CP-RF021-23 | HU1 | Opción nueva del Docente (v2.0)                                  | que ingreso con el rol Docente                                       | se muestra el menú del grupo "SEGUIMIENTO DOCENTE"                                        | veo "Mis observaciones" y "Mis sesiones" · no veo "Observaciones de aula", "Pendientes de seguimiento" ni "Informe mensual de horas efectivas".                                                                                                                                                                                              | Back + Front |
 | CP-RF021-24 | HU1 | Rol sin la opción nueva no la ve (v2.0)                          | que ingreso con el rol Secretaria, Estudiante o Apoderado            | se muestra el menú                                                                        | no veo ninguna opción del grupo "SEGUIMIENTO DOCENTE" · si intento abrir "Observaciones de aula" por su ruta, el sistema rechaza el acceso y muestra "Su rol no tiene acceso a esta opción.".                                                                                                                                                | Back + Front |
+
+## Menú personal según el rol (v3.0)
+
+| ID          | Escenario                         | Resultado esperado                                                                             | Capa  |
+| ----------- | --------------------------------- | ---------------------------------------------------------------------------------------------- | ----- |
+| CP-RF021-25 | Menú personal según el rol activo | Administrador ve la navegación de gestión. Docente conserva sus opciones personales asignadas. | Front |
