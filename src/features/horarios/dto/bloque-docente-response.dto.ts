@@ -13,6 +13,13 @@ export class BloqueDocenteResponseDto {
   })
   seccionId?: string;
 
+  @ApiPropertyOptional({
+    description: "UUID del curso-sección (aula virtual) asociado al bloque",
+    example: "123e4567-e89b-12d3-a456-426614174000",
+    nullable: true,
+  })
+  cursoSeccionId?: string | null;
+
   @ApiProperty({
     description: "Día escolar de la semana (1 = Lunes, ..., 5 = Viernes)",
     example: 1,
