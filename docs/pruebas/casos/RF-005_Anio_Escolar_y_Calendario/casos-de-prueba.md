@@ -1,6 +1,6 @@
 # Casos de prueba — RF-005: Año Escolar y Calendario
 
-**Fuente:** [`RF-005` V4](../../../requerimientos/RF-005_Anio_Escolar_y_Calendario/V4/RF-005_Anio_Escolar_y_Calendario.md) · **Total de casos:** 28
+**Fuente:** [`RF-005` V5](../../../requerimientos/RF-005_Anio_Escolar_y_Calendario/V5/RF-005_Anio_Escolar_y_Calendario.md) · **Total de casos:** 30
 
 > Generados desde los escenarios Gherkin. Si el RF cambia de versión, regenerar y conservar las ejecuciones anteriores.
 
@@ -73,3 +73,11 @@ No se probó darle la opción a otro rol desde Roles y Permisos.
 | CP-RF005-26 | — | Retirar la autorización (v4.0) | una autorización vigente | el Director la retira | el bimestre vuelve a quedar bloqueado de inmediato. | Back + Front | Pasa (Chrome) |
 | CP-RF005-27 | — | Solo el Director autoriza (v4.0) | que soy Administrador | abro «Bimestres cerrados» | veo las autorizaciones y no puedo otorgarlas ni retirarlas. | Back + Front | Pasa (prueba unitaria) |
 | CP-RF005-28 | — | Marca atrasada del reloj (v4.0) | una marca del reloj de un día pasado de un bimestre cerrado | se sincroniza | queda pendiente, y se convierte en la siguiente sincronización con autorización vigente. | Back + Front | Pasa (reloj simulado) |
+
+
+## Casos de la versión 5.0 (2026-12-11)
+
+| ID | Escenario | Precondición | Acción | Resultado esperado | Verificación |
+|---|---|---|---|---|---|
+| CP-RF005-29 | Feriado registrado después de cerrar las sesiones | Hay sesiones firmadas y sesiones «No cumplida» sin firma | Se registra un feriado para la fecha | El cómputo omite las sesiones sin firma del año del feriado y conserva las firmadas | Prueba del filtro con datos simulados. Pendiente comprobar los reportes completos en un entorno de pruebas. |
+| CP-RF005-30 | Cambiar una suspensión laboral a feriado | El evento tiene marcada la opción «El personal trabaja» | Se selecciona «Feriado» y se guarda | Se desactiva la opción en el formulario y el servidor guarda el feriado sin obligación de asistencia | Pruebas de servicio y verificación de tipos. Pendiente revisión en navegador. |

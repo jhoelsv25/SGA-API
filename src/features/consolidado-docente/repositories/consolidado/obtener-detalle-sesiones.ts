@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { and, eq, sql } from "drizzle-orm";
 import {
   ausenciasSesion,
@@ -52,6 +53,7 @@ export async function obtenerDetalleSesiones(
     .innerJoin(grados, eq(grados.id, secciones.gradoId))
     .where(
       and(
+        sesionComputable,
         eq(sesionesClase.docenteId, docenteId),
         sql`${sesionesClase.fecha} >= ${fechaInicio}`,
         sql`${sesionesClase.fecha} <= ${fechaFin}`,

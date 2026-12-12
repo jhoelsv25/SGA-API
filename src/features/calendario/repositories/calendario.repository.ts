@@ -3,8 +3,10 @@ import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from 
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   calendarioEventos,
+  horarios,
   materiales,
   notificaciones,
+  secciones,
   sesionesClase,
   tareas,
 } from "../../../core/database/schema";
@@ -93,9 +95,22 @@ export class CalendarioRepository implements ICalendarioRepository {
     await this.db.delete(calendarioEventos).where(eq(calendarioEventos.id, id));
   }
 
-  async eliminarSesionesPendientes(desde: string, hasta: string): Promise<SesionesAfectadas> {
+  async eliminarSesionesPendientes(
+    anioId: string,
+    desde: string,
+    hasta: string,
+  ): Promise<SesionesAfectadas> {
     return this.db.transaction(async (tx) => {
-      const enRango = and(gte(sesionesClase.fecha, desde), lte(sesionesClase.fecha, hasta));
+      const horariosDelAnio = tx
+        .select({ id: horarios.id })
+        .from(horarios)
+        .innerJoin(secciones, eq(secciones.id, horarios.seccionId))
+        .where(eq(secciones.anioAcademicoId, anioId));
+      const enRango = and(
+        inArray(sesionesClase.horarioId, horariosDelAnio),
+        gte(sesionesClase.fecha, desde),
+        lte(sesionesClase.fecha, hasta),
+      );
 
       const pendientes = await tx
         .select({ id: sesionesClase.id })
@@ -105,8 +120,10 @@ export class CalendarioRepository implements ICalendarioRepository {
             enRango,
             eq(sesionesClase.estado, "pendiente"),
             isNull(sesionesClase.firmadaInicioEn),
+            isNull(sesionesClase.firmadaFinEn),
           ),
-        );
+        )
+        .for("update");
 
       const firmadas = await tx
         .select({ id: sesionesClase.id })
@@ -114,7 +131,11 @@ export class CalendarioRepository implements ICalendarioRepository {
         .where(
           and(
             enRango,
-            or(ne(sesionesClase.estado, "pendiente"), isNotNull(sesionesClase.firmadaInicioEn)),
+            or(
+              ne(sesionesClase.estado, "pendiente"),
+              isNotNull(sesionesClase.firmadaInicioEn),
+              isNotNull(sesionesClase.firmadaFinEn),
+            ),
           ),
         );
 
@@ -164,7 +185,7 @@ export class CalendarioRepository implements ICalendarioRepository {
       .where(
         and(
           eq(calendarioEventos.suspendeClases, true),
-          eq(calendarioEventos.personalLabora, false),
+          or(eq(calendarioEventos.personalLabora, false), eq(calendarioEventos.tipo, "feriado")),
           lte(calendarioEventos.fechaInicio, hasta),
           gte(calendarioEventos.fechaFin, desde),
         ),
