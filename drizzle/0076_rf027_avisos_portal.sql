@@ -1,4 +1,4 @@
-CREATE TABLE "avisos_portal" (
+CREATE TABLE IF NOT EXISTS "avisos_portal" (
   "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
   "etiqueta" varchar(80) NOT NULL,
   "titulo" varchar(160) NOT NULL,
@@ -22,7 +22,8 @@ CREATE TABLE "avisos_portal" (
 INSERT INTO "avisos_portal" (
   "etiqueta", "titulo", "mensaje", "subtitulo", "puntos", "nota",
   "mostrar_contacto", "accion_texto", "accion_url", "desde", "activo"
-) VALUES (
+)
+SELECT
   'Aviso importante', 'Cierre del año escolar',
   'Se acerca el cierre de las clases. Antes de que termine el año, te invitamos a revisar tu información en la intranet y a resolver cualquier pendiente con tiempo.',
   'Te recomendamos revisar:',
@@ -34,7 +35,7 @@ INSERT INTO "avisos_portal" (
   ]'::jsonb,
   'Si tienes dudas con tu usuario o contraseña, comunícate con el colegio en el horario de atención.',
   true, 'Ingresar a la intranet', '/login', (CURRENT_TIMESTAMP AT TIME ZONE 'America/Lima')::date, true
-);
+WHERE NOT EXISTS (SELECT 1 FROM "avisos_portal");
 --> statement-breakpoint
 INSERT INTO "variables_sistema" ("codigo", "descripcion", "modulo", "tipo", "valor")
 SELECT 'permiso.institucion.avisos_portal', 'Publicar y editar los avisos del portal público (roles separados por comas)',

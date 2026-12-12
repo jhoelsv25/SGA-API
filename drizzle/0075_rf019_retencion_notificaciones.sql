@@ -1,14 +1,14 @@
-CREATE TABLE "comunicados_destinatarios_archivados" (
+CREATE TABLE IF NOT EXISTS "comunicados_destinatarios_archivados" (
   "comunicado_id" uuid NOT NULL REFERENCES "comunicados"("id") ON DELETE CASCADE,
   "usuario_id" uuid NOT NULL REFERENCES "usuarios"("id") ON DELETE CASCADE,
   "leida_en" timestamp(0),
   PRIMARY KEY ("comunicado_id", "usuario_id")
 );
 --> statement-breakpoint
-CREATE INDEX "ix_comunicados_destinatarios_archivados_usuario"
+CREATE INDEX IF NOT EXISTS "ix_comunicados_destinatarios_archivados_usuario"
   ON "comunicados_destinatarios_archivados" ("usuario_id");
 --> statement-breakpoint
-CREATE VIEW "vista_comunicados_destinatarios" AS
+CREATE OR REPLACE VIEW "vista_comunicados_destinatarios" AS
 SELECT
   destinatarios.comunicado_id,
   destinatarios.usuario_id,

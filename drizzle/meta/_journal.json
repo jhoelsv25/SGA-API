@@ -540,6 +540,27 @@
       "when": 1797267000000,
       "tag": "0073_perfil_apoderado_editable",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797353400000,
+      "tag": "0074_rf014_contenido_libretas",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797354000000,
+      "tag": "0075_rf019_retencion_notificaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797354600000,
+      "tag": "0076_rf027_avisos_portal",
+      "breakpoints": true
     }
   ]
 }
