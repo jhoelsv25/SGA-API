@@ -554,8 +554,6 @@ export const calendarioEventos = pgTable(
     /** Aunque no haya clases, docentes y auxiliares trabajan (semanas de gestión). */
     personalLabora: boolean("personal_labora").default(false).notNull(),
     creadoPorId: uuid("creado_por_id"),
-    /** Copia de un feriado del catálogo `feriados`; nula en los eventos que registra el colegio. */
-    feriadoId: uuid("feriado_id"),
     /** Baja lógica: el evento deja de contar, pero no se borra (pedido del 2026-12-12). */
     dadoDeBajaEn: timestamp("dado_de_baja_en", { precision: 0, mode: "string" }),
     dadoDeBajaPorId: uuid("dado_de_baja_por_id"),
@@ -568,9 +566,6 @@ export const calendarioEventos = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("ux_calendario_eventos_anio_feriado")
-      .on(table.anioAcademicoId, table.feriadoId)
-      .where(sql`feriado_id IS NOT NULL`),
     index("ix_calendario_eventos_fechas").using(
       "btree",
       table.fechaInicio.asc().nullsLast().op("date_ops"),
@@ -592,8 +587,8 @@ export const calendarioEventos = pgTable(
 
 /**
  * Catálogo de feriados nacionales (D. Leg. 713 y leyes que lo modifican), cargado por migración
- * de 2026 a 2035. No se borran: se dan de baja (`vigente = false`). Cada año escolar recibe una
- * copia en `calendario_eventos` con `fn_sincronizar_feriados()`.
+ * de 2026 a 2035. No se borran: se dan de baja (`vigente = false`). El calendario y los días sin
+ * clases los leen por fecha, sin depender del año escolar.
  */
 export const feriados = pgTable(
   "feriados",

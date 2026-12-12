@@ -69,13 +69,13 @@ BEGIN
         sc.estado IN ('pendiente', 'no_cumplida', 'justificada')
         AND sc.firmada_inicio_en IS NULL
         AND sc.firmada_fin_en IS NULL
-        AND EXISTS (
+        AND (EXISTS (SELECT 1 FROM feriados f WHERE f.vigente AND f.fecha = sc.fecha) OR EXISTS (
           SELECT 1 FROM calendario_eventos evento
           WHERE evento.anio_academico_id = s.anio_academico_id
             AND evento.suspende_clases
             AND evento.dado_de_baja_en IS NULL
             AND sc.fecha BETWEEN evento.fecha_inicio AND evento.fecha_fin
-        )
+        ))
       );
 
     SELECT jsonb_build_object(
@@ -255,13 +255,13 @@ BEGIN
           sc.estado IN ('pendiente', 'no_cumplida', 'justificada')
           AND sc.firmada_inicio_en IS NULL
           AND sc.firmada_fin_en IS NULL
-          AND EXISTS (
+          AND (EXISTS (SELECT 1 FROM feriados f WHERE f.vigente AND f.fecha = sc.fecha) OR EXISTS (
             SELECT 1 FROM calendario_eventos evento
             WHERE evento.anio_academico_id = s.anio_academico_id
               AND evento.suspende_clases
               AND evento.dado_de_baja_en IS NULL
               AND sc.fecha BETWEEN evento.fecha_inicio AND evento.fecha_fin
-          )
+          ))
         )
       ORDER BY sc.fecha DESC, sc.hora_inicio_plan DESC
       LIMIT 100

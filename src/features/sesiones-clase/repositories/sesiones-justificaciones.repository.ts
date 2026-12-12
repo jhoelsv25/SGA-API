@@ -1,6 +1,7 @@
 import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from "drizzle-orm";
+import { feriadosVigentesEnRango } from "../../feriados/feriados.sql";
 import { alias } from "drizzle-orm/pg-core";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
@@ -225,7 +226,8 @@ export class SesionesJustificacionesRepository {
           gte(calendarioEventos.fechaFin, desde),
         ),
       );
-    return [...new Set(filas.map((f) => f.dia))];
+    const nacionales = await feriadosVigentesEnRango(this.db, desde, hasta);
+    return [...new Set([...filas.map((f) => f.dia), ...nacionales.map((f) => f.fecha)])];
   }
 
   async diasPermisoPersonal(docenteId: string, fecha: string): Promise<string[]> {

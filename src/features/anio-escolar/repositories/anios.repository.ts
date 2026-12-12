@@ -94,9 +94,6 @@ export class AniosAcademicosRepository implements IAniosAcademicosRepository {
         );
       }
 
-      // El año nuevo recibe los feriados nacionales vigentes del catálogo (migración 0078)
-      await tx.execute(sql`SELECT fn_sincronizar_feriados()`);
-
       const periodos = await tx
         .select()
         .from(periodosAcademicos)

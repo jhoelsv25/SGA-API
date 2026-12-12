@@ -12,7 +12,7 @@ export const MENSAJES_FERIADOS = {
 
 /**
  * Catálogo de feriados nacionales. No se borran: se dan de baja y se pueden reactivar. La baja
- * alcanza a las copias del calendario de los años no cerrados.
+ * rige en todos los años: el calendario lee el catálogo por fecha.
  */
 @Injectable()
 export class FeriadosService {

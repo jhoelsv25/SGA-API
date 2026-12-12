@@ -1,14 +1,9 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../core/database";
-import { aniosAcademicos, calendarioEventos, feriados } from "../../core/database/schema";
+import { feriados } from "../../core/database/schema";
 
 export type Feriado = typeof feriados.$inferSelect;
-
-/** Años escolares cuyo calendario aún se puede tocar. */
-const anioAbierto = sql`${calendarioEventos.anioAcademicoId} IN (
-  SELECT ${aniosAcademicos.id} FROM ${aniosAcademicos} WHERE ${aniosAcademicos.estado} <> 'cerrado'
-)`;
 
 @Injectable()
 export class FeriadosRepository {
@@ -27,66 +22,31 @@ export class FeriadosRepository {
     return fila ?? null;
   }
 
-  /** Da de baja el feriado y sus copias en los calendarios de años no cerrados. */
+  /** Da de baja el feriado: deja de suspender clases en todos los años, pero no se borra. */
   async darDeBaja(id: string, actorId: string, motivo: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(feriados)
-        .set({
-          vigente: false,
-          motivoBaja: motivo,
-          dadoDeBajaEn: sql`CURRENT_TIMESTAMP`,
-          dadoDeBajaPorId: actorId,
-          actualizadoEn: sql`CURRENT_TIMESTAMP`,
-        })
-        .where(eq(feriados.id, id));
-      await tx
-        .update(calendarioEventos)
-        .set({
-          dadoDeBajaEn: sql`CURRENT_TIMESTAMP`,
-          dadoDeBajaPorId: actorId,
-          motivoBaja: motivo,
-          actualizadoEn: sql`CURRENT_TIMESTAMP`,
-        })
-        .where(
-          and(
-            eq(calendarioEventos.feriadoId, id),
-            isNull(calendarioEventos.dadoDeBajaEn),
-            anioAbierto,
-          ),
-        );
-    });
+    await this.db
+      .update(feriados)
+      .set({
+        vigente: false,
+        motivoBaja: motivo,
+        dadoDeBajaEn: sql`CURRENT_TIMESTAMP`,
+        dadoDeBajaPorId: actorId,
+        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+      })
+      .where(eq(feriados.id, id));
   }
 
-  /** Vuelve a activar el feriado y sus copias; los años que no lo tenían lo reciben. */
+  /** Vuelve a activar un feriado dado de baja. */
   async reactivar(id: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await tx
-        .update(feriados)
-        .set({
-          vigente: true,
-          motivoBaja: null,
-          dadoDeBajaEn: null,
-          dadoDeBajaPorId: null,
-          actualizadoEn: sql`CURRENT_TIMESTAMP`,
-        })
-        .where(eq(feriados.id, id));
-      await tx
-        .update(calendarioEventos)
-        .set({
-          dadoDeBajaEn: null,
-          dadoDeBajaPorId: null,
-          motivoBaja: null,
-          actualizadoEn: sql`CURRENT_TIMESTAMP`,
-        })
-        .where(
-          and(
-            eq(calendarioEventos.feriadoId, id),
-            isNotNull(calendarioEventos.dadoDeBajaEn),
-            anioAbierto,
-          ),
-        );
-      await tx.execute(sql`SELECT fn_sincronizar_feriados()`);
-    });
+    await this.db
+      .update(feriados)
+      .set({
+        vigente: true,
+        motivoBaja: null,
+        dadoDeBajaEn: null,
+        dadoDeBajaPorId: null,
+        actualizadoEn: sql`CURRENT_TIMESTAMP`,
+      })
+      .where(eq(feriados.id, id));
   }
 }
