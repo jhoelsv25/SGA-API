@@ -325,7 +325,7 @@ BEGIN
       LEFT JOIN personas p ON p.id = u.persona_id
       WHERE cs.docente_id = p_docente_id
       ORDER BY ho.creado_en DESC
-      LIMIT 50
+      LIMIT 500
     ) sub;
   END IF;
 
