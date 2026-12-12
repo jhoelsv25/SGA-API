@@ -9,7 +9,7 @@ export const ZONA_HORARIA_COLEGIO = "America/Lima";
 export const MENSAJES = {
   fechasInvertidas: "La fecha de fin debe ser posterior a la fecha de inicio.",
   sesionesPendientes:
-    "Se eliminaron las sesiones pendientes de esas fechas. Las sesiones ya firmadas se conservan.",
+    "Las sesiones sin firma de esas fechas quedan fuera del cómputo. Se conserva el historial de las sesiones firmadas.",
   eventoNoEncontrado: "Evento de calendario no encontrado.",
   fechaInvalida: "Indique una fecha válida (AAAA-MM-DD).",
   mesInvalido: "Indique un mes entre 1 y 12.",

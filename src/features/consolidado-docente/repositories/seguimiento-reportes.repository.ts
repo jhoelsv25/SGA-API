@@ -1,3 +1,4 @@
+import { sesionComputable } from "@/features/calendario/utils/sesiones-computables";
 import { Inject, Injectable } from "@nestjs/common";
 import { and, eq, gte, lte, sql, type SQL } from "drizzle-orm";
 import { Database, DRIZZLE } from "../../../core/database";
@@ -50,7 +51,9 @@ export class SeguimientoReportesRepository {
       .innerJoin(horarios, eq(horarios.id, sesionesClase.horarioId))
       .innerJoin(docentes, eq(docentes.id, sesionesClase.docenteId))
       .innerJoin(personas, eq(personas.id, docentes.personaId))
-      .where(and(gte(sesionesClase.fecha, desde), lte(sesionesClase.fecha, hasta)))
+      .where(
+        and(sesionComputable, gte(sesionesClase.fecha, desde), lte(sesionesClase.fecha, hasta)),
+      )
       .groupBy(docentes.id, personas.id)
       .orderBy(nombreDocente);
 
@@ -63,6 +66,7 @@ export class SeguimientoReportesRepository {
       .innerJoin(sesionesClase, eq(sesionesClase.id, ausenciasSesion.sesionClaseId))
       .where(
         and(
+          sesionComputable,
           gte(sesionesClase.fecha, desde),
           lte(sesionesClase.fecha, hasta),
           eq(ausenciasSesion.vigente, true),
@@ -104,6 +108,7 @@ export class SeguimientoReportesRepository {
       .leftJoin(periodosAcademicos, periodoDeSesion)
       .where(
         and(
+          sesionComputable,
           eq(sesionesClase.justificacionEstado, "solicitada"),
           docenteId ? eq(sesionesClase.docenteId, docenteId) : undefined,
           porPeriodo(eq(periodosAcademicos.id, periodoId!)),
@@ -127,6 +132,7 @@ export class SeguimientoReportesRepository {
       .leftJoin(periodosAcademicos, periodoDeSesion)
       .where(
         and(
+          sesionComputable,
           eq(ausenciasSesion.vigente, true),
           eq(ausenciasSesion.anulada, false),
           sql`${ausenciasSesion.descargo} IS NULL`,
@@ -150,6 +156,7 @@ export class SeguimientoReportesRepository {
       .innerJoin(periodosAcademicos, periodoDeSesion)
       .where(
         and(
+          sesionComputable,
           eq(periodosAcademicos.estado, "cerrado"),
           sql`NOT EXISTS (
             SELECT 1 FROM ${consolidadosDocente} c
