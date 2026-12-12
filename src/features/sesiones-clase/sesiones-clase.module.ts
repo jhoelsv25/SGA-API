@@ -1,3 +1,4 @@
+import { RolMenusService } from "../../common/services/rol-menus.service";
 import { CatalogosModule } from "../catalogos/catalogos.module";
 import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
@@ -50,6 +51,7 @@ import { SesionesClaseService } from "./sesiones-clase.service";
   ],
   controllers: [SesionesClaseController],
   providers: [
+    RolMenusService,
     SesionesLecturaRepository,
     SesionesFirmasRepository,
     SesionesJustificacionesRepository,

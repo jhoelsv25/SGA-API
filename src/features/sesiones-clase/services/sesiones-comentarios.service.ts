@@ -1,5 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
+import { MENU_SESIONES_HOY } from "../../../common/constants";
 import { AuditService } from "../../../common/services/audit.service";
+import { RolMenusService } from "../../../common/services/rol-menus.service";
 import type { AuthenticatedUser } from "../../auth/interfaces/jwt-payload.interface";
 import { MENSAJES_COMENTARIOS_SESION } from "../constants";
 import type { ComentariosSesionResponseDto } from "../dto";
@@ -8,8 +10,8 @@ import { SesionesComentariosRepository } from "../repositories/sesiones-comentar
 import { SesionesContextoHelper } from "./sesiones-contexto.helper";
 
 /**
- * Comentarios del seguimiento de una sesión: los roles de `sesion.roles_comentar_seguimiento` y el propio
- * docente de la sesión dejan su mensaje; todos quedan como historial, con su rol y su hora.
+ * Comentarios del seguimiento de una sesión: comenta todo rol que tenga asignado el menú «Seguimiento de
+ * sesiones» (Roles-Menú) y el propio docente de la sesión; todos quedan como historial, con su rol y su hora.
  */
 @Injectable()
 export class SesionesComentariosService {
@@ -18,11 +20,13 @@ export class SesionesComentariosService {
     private readonly sesiones: SesionesClaseRepository,
     private readonly ctx: SesionesContextoHelper,
     private readonly auditService: AuditService,
+    private readonly rolMenus: RolMenusService,
   ) {}
 
   private async puedeComentar(sesionDocenteId: string, usuario: AuthenticatedUser) {
     if (usuario.impersonatedBy) return false;
-    if ((await this.ctx.rolesComentarSeguimiento()).includes(usuario.role)) return true;
+    if (usuario.role === "Administrador") return true;
+    if (await this.rolMenus.tieneMenu(usuario.roleId, MENU_SESIONES_HOY)) return true;
     const docente = await this.sesiones.docenteDePersona(usuario.personaId);
     return docente?.id === sesionDocenteId;
   }

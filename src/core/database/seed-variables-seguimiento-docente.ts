@@ -84,17 +84,6 @@ export const VARIABLES_SEGUIMIENTO_DOCENTE: VariableSeedSeguimiento[] = [
     valorMaximo: null,
   },
   {
-    codigo: "sesion.roles_comentar_seguimiento",
-    descripcion:
-      "Roles que dejan comentarios en el seguimiento de una sesión (separados por comas). El docente de la sesión siempre puede comentar la suya",
-    modulo: "sesiones",
-    tipo: "lista",
-    valor: "Director,Subdirector,Administrador",
-    unidad: null,
-    valorMinimo: null,
-    valorMaximo: null,
-  },
-  {
     codigo: "sesion.roles_firma_contingencia",
     descripcion:
       "Roles que firman por el docente cuando el kiosko no funciona (separados por comas). Vacío lo desactiva",

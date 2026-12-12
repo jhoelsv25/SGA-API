@@ -13,7 +13,6 @@ import { ConsolidadoDocenteService } from "../../consolidado-docente/services/co
 import { VariablesSistemaService } from "../../variables-sistema/variables-sistema.service";
 import {
   MENSAJES_SESION,
-  VARIABLE_ROLES_COMENTAR_SEGUIMIENTO,
   VARIABLE_ROLES_CONTINGENCIA,
   VARIABLE_ROLES_EDICION_TEMA,
   VARIABLES_SESION,
@@ -92,11 +91,6 @@ export class SesionesContextoHelper {
 
   async rolesContingencia(): Promise<string[]> {
     return this.rolesDeVariable(VARIABLE_ROLES_CONTINGENCIA);
-  }
-
-  /** Roles que comentan el seguimiento de una sesión (`sesion.roles_comentar_seguimiento`). */
-  async rolesComentarSeguimiento(): Promise<string[]> {
-    return this.rolesDeVariable(VARIABLE_ROLES_COMENTAR_SEGUIMIENTO);
   }
 
   /** Roles que corrigen el tema de una sesión terminada (`sesion.roles_edicion_tema_cerrado`). */
