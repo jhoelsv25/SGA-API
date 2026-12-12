@@ -10,6 +10,7 @@ import {
   sesionesClase,
   tareas,
 } from "../../../core/database/schema";
+import { feriadosVigentesEnRango } from "../../feriados/feriados.sql";
 import {
   EventoPersistido,
   GuardarEventoData,
@@ -41,7 +42,27 @@ export class CalendarioRepository implements ICalendarioRepository {
       )
       .orderBy(asc(calendarioEventos.fechaInicio), asc(calendarioEventos.titulo));
 
-    return rows.map((row) => this.map(row));
+    // Los feriados nacionales vienen del catálogo: se muestran como eventos de solo lectura
+    const nacionales = (await feriadosVigentesEnRango(this.db, desde, hasta)).map(
+      (f): EventoPersistido => ({
+        id: f.id,
+        anioAcademicoId,
+        titulo: f.nombre,
+        descripcion: `Feriado nacional (${f.norma ?? "ley"})`,
+        tipo: "feriado",
+        fechaInicio: f.fecha,
+        fechaFin: f.fecha,
+        suspendeClases: true,
+        personalLabora: false,
+        creadoPorId: null,
+        nacional: true,
+      }),
+    );
+    return [...rows.map((row) => this.map(row)), ...nacionales].sort((a, b) =>
+      a.fechaInicio === b.fechaInicio
+        ? a.titulo.localeCompare(b.titulo)
+        : a.fechaInicio.localeCompare(b.fechaInicio),
+    );
   }
 
   async findById(id: string): Promise<EventoPersistido | null> {
@@ -171,8 +192,8 @@ export class CalendarioRepository implements ICalendarioRepository {
   }
 
   /** Eventos que suspenden clases y tocan el rango: una sola consulta para todo un mes. */
-  rangosSinClases(desde: string, hasta: string): Promise<{ inicio: string; fin: string }[]> {
-    return this.db
+  async rangosSinClases(desde: string, hasta: string): Promise<{ inicio: string; fin: string }[]> {
+    const eventos = await this.db
       .select({ inicio: calendarioEventos.fechaInicio, fin: calendarioEventos.fechaFin })
       .from(calendarioEventos)
       .where(
@@ -183,14 +204,15 @@ export class CalendarioRepository implements ICalendarioRepository {
           gte(calendarioEventos.fechaFin, desde),
         ),
       );
+    return [...eventos, ...(await this.rangosFeriados(desde, hasta))];
   }
 
   /** Como `rangosSinClases`, pero solo los eventos en los que el personal tampoco trabaja. */
-  rangosSinTrabajoPersonal(
+  async rangosSinTrabajoPersonal(
     desde: string,
     hasta: string,
   ): Promise<{ inicio: string; fin: string }[]> {
-    return this.db
+    const eventos = await this.db
       .select({ inicio: calendarioEventos.fechaInicio, fin: calendarioEventos.fechaFin })
       .from(calendarioEventos)
       .where(
@@ -202,9 +224,20 @@ export class CalendarioRepository implements ICalendarioRepository {
           gte(calendarioEventos.fechaFin, desde),
         ),
       );
+    return [...eventos, ...(await this.rangosFeriados(desde, hasta))];
+  }
+
+  /** Feriados nacionales vigentes del catálogo: no hay clases y el personal no trabaja. */
+  private async rangosFeriados(
+    desde: string,
+    hasta: string,
+  ): Promise<{ inicio: string; fin: string }[]> {
+    const nacionales = await feriadosVigentesEnRango(this.db, desde, hasta);
+    return nacionales.map((f) => ({ inicio: f.fecha, fin: f.fecha }));
   }
 
   async suspendeClasesEn(fecha: string): Promise<boolean> {
+    if ((await feriadosVigentesEnRango(this.db, fecha, fecha)).length > 0) return true;
     const [row] = await this.db
       .select({ id: calendarioEventos.id })
       .from(calendarioEventos)

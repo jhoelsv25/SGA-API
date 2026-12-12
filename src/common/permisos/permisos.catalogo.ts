@@ -74,6 +74,11 @@ export const CATALOGO_PERMISOS = {
     descripcion: "Reemitir carnés",
     roles: ["Administrador", "Secretaria", "Soporte TI"],
   },
+  "permiso.perfil.datos_criticos": {
+    descripcion:
+      "Corregir en Mi perfil sus propios datos críticos (documento, nombres, apellidos, sexo, fecha de nacimiento)",
+    roles: ["Administrador", "Director"],
+  },
   "permiso.pin.cambiar": {
     descripcion: "Restablecer y desbloquear el PIN de marcación",
     roles: ["Soporte TI"],

@@ -10,7 +10,7 @@
  * prueba; el dato de «Mi perfil» que cambia se devuelve a su valor original.
  *   E2E_BD_REAL=si npm run test:e2e -- planificacion-perfil-comentarios
  */
-import { BadRequestException, INestApplication } from "@nestjs/common";
+import { BadRequestException, ForbiddenException, INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { sql } from "drizzle-orm";
 import { App } from "supertest/types";
@@ -178,7 +178,7 @@ describeSiHabilitado(
         const antes = await perfil.obtener(docente);
         expect(antes.fichas.docente).not.toBeNull();
         expect(antes.editable.docente).toContain("especialidad");
-        const original = (antes.fichas.docente?.especialidad) ?? null;
+        const original = antes.fichas.docente?.especialidad ?? null;
 
         const r = await perfil.actualizar(docente, { docente: { especialidad: "E2E Historia" } });
         expect(r.perfil.fichas.docente?.especialidad).toBe("E2E Historia");
@@ -188,10 +188,44 @@ describeSiHabilitado(
         expect(despues.fichas.docente?.especialidad ?? null).toBe(original);
       });
 
-      it("no deja cambiar un dato crítico", async () => {
-        await expect(perfil.actualizar(docente, { persona: { nombres: "X" } })).rejects.toThrow(
-          BadRequestException,
-        );
+      it("el docente no corrige sus datos críticos: solo Dirección o el Administrador", async () => {
+        const suyo = await perfil.obtener(docente);
+        expect(suyo.criticos.editables).toBe(false);
+        await expect(
+          perfil.actualizar(docente, { persona: { nombres: "X" }, motivo: "Corrección E2E" }),
+        ).rejects.toThrow(ForbiddenException);
+      });
+
+      it("Dirección corrige su dato crítico con motivo y queda en la bitácora", async () => {
+        const antes = await perfil.obtener(director);
+        expect(antes.criticos.editables).toBe(director.role === "Director");
+        if (director.role !== "Director") return;
+        const original = antes.persona.apellidoMaterno ?? null;
+        const corregido = `${original ?? ""}E2E`.slice(0, 60);
+        await expect(
+          perfil.actualizar(director, { persona: { apellidoMaterno: corregido } }),
+        ).rejects.toThrow(BadRequestException);
+        await perfil.actualizar(director, {
+          persona: { apellidoMaterno: corregido },
+          motivo: "Corrección E2E del apellido",
+        });
+        // La bitácora se escribe en una cola: se espera hasta 15 s a que aparezca
+        let enBitacora = 0;
+        for (let i = 0; i < 30 && enBitacora === 0; i++) {
+          const { rows } = await db.execute<{ n: string } & Record<string, unknown>>(sql`
+            SELECT count(*) AS n FROM bitacora_auditoria
+            WHERE tabla = 'personas' AND registro_id = ${director.personaId}
+              AND valor_nuevo->>'origen' = 'mi_perfil_datos_criticos'
+              AND valor_nuevo->>'motivo' = 'Corrección E2E del apellido'`);
+          enBitacora = Number(rows[0].n);
+          if (enBitacora === 0) await new Promise((r) => setTimeout(r, 500));
+        }
+        expect(enBitacora).toBeGreaterThan(0);
+        await perfil.actualizar(director, {
+          persona: { apellidoMaterno: original },
+          motivo: "Devolver el apellido tras la prueba E2E",
+        });
+        expect((await perfil.obtener(director)).persona.apellidoMaterno ?? null).toBe(original);
       });
 
       it("quien no tiene ficha de docente no puede editar campos de docente", async () => {

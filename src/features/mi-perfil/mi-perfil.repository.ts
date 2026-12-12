@@ -40,6 +40,7 @@ export class MiPerfilRepository {
         codigo: docentes.codigo,
         especialidad: docentes.especialidad,
         tituloProfesional: docentes.tituloProfesional,
+        colegiosAnteriores: docentes.colegiosAnteriores,
         tipoContrato: docentes.tipoContrato,
         jornadaHoras: docentes.jornadaHoras,
         fechaIngreso: docentes.fechaIngreso,
@@ -102,6 +103,20 @@ export class MiPerfilRepository {
       .select({ id: personas.id })
       .from(personas)
       .where(and(eq(personas.correo, correo), isNull(personas.eliminadoEn)));
+    return filas.some((f) => f.id !== personaId);
+  }
+
+  async documentoDeOtra(tipo: string, numero: string, personaId: string): Promise<boolean> {
+    const filas = await this.db
+      .select({ id: personas.id })
+      .from(personas)
+      .where(
+        and(
+          eq(personas.tipoDocumento, tipo),
+          eq(personas.numeroDocumento, numero),
+          isNull(personas.eliminadoEn),
+        ),
+      );
     return filas.some((f) => f.id !== personaId);
   }
 

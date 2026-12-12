@@ -33,6 +33,11 @@ export class EventoCalendarioResponseDto {
     description: "Presente cuando una suspensión eliminó o conservó sesiones ya generadas.",
   })
   mensaje?: string;
+
+  @ApiPropertyOptional({
+    description: "Feriado nacional del catálogo: no se edita aquí; se da de baja en Feriados.",
+  })
+  nacional?: boolean;
 }
 
 export class CalendarioConsultaResponseDto {

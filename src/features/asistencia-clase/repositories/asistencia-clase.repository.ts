@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { feriadosVigentesEnRango } from "../../feriados/feriados.sql";
 import { Database, DRIZZLE } from "../../../core/database";
 import {
   apoderados,
@@ -316,7 +317,8 @@ export class AsistenciaClaseRepository implements IAsistenciaClaseRepository {
     desde: string,
     hasta: string,
   ): Promise<{ fechaInicio: string; fechaFin: string }[]> {
-    return this.db
+    const nacionales = await feriadosVigentesEnRango(this.db, desde, hasta);
+    const eventos = await this.db
       .select({ fechaInicio: calendarioEventos.fechaInicio, fechaFin: calendarioEventos.fechaFin })
       .from(calendarioEventos)
       .where(
@@ -328,6 +330,7 @@ export class AsistenciaClaseRepository implements IAsistenciaClaseRepository {
           sql`${calendarioEventos.fechaFin} >= ${desde}`,
         ),
       );
+    return [...eventos, ...nacionales.map((f) => ({ fechaInicio: f.fecha, fechaFin: f.fecha }))];
   }
 
   async asistenciaPorCurso(
