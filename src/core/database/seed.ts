@@ -52,7 +52,10 @@ if (!cadenaConexion) {
 
 const pool = new Pool({
   connectionString: cadenaConexion,
-  ssl: { rejectUnauthorized: false },
+  ssl:
+    cadenaConexion.includes("supabase") || cadenaConexion.includes("sslmode=require")
+      ? { rejectUnauthorized: false }
+      : undefined,
 });
 
 interface ModuloSeed {
@@ -848,27 +851,40 @@ async function seed() {
   }
   console.log("✔ Persona Administrador configurada (ID):", personaId);
 
-  // 8. Usuario Administrador (admin / Admin123*)
-  const hash = await bcrypt.hash("Admin123*", 10);
+  // 8. Usuario Administrador (credenciales desde variables de entorno)
+  const adminUsername = (process.env.SEED_ADMIN_USER || "admin").trim();
+  const isProd = process.env.NODE_ENV === "production";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD?.trim() || (isProd ? "" : "Admin123*");
+
+  if (!adminPassword) {
+    throw new Error(
+      "Falta SEED_ADMIN_PASSWORD en las variables de entorno (obligatorio en producción).",
+    );
+  }
+
   const existingUser = await pool.query<{ id: string }>(
-    `SELECT id FROM usuarios WHERE nombre_usuario = 'admin'`,
+    `SELECT id FROM usuarios WHERE nombre_usuario = $1`,
+    [adminUsername],
   );
 
   if (existingUser.rows.length > 0) {
     await pool.query(
-      `UPDATE usuarios 
-       SET contrasena_hash = $1, estado = 'activo', debe_cambiar_contrasena = false, intentos_fallidos = 0, rol_id = $2
-       WHERE id = $3`,
-      [hash, adminRolId, existingUser.rows[0].id],
+      `UPDATE usuarios
+       SET estado = 'activo', rol_id = $1
+       WHERE id = $2`,
+      [adminRolId, existingUser.rows[0].id],
     );
-    console.log("✔ Usuario 'admin' actualizado con rol Administrador y credencial activa.");
+    console.log(
+      `✔ Usuario '${adminUsername}' ya existe (contraseña preservada, rol Administrador verificado).`,
+    );
   } else {
+    const hash = await bcrypt.hash(adminPassword, 10);
     await pool.query(
       `INSERT INTO usuarios (persona_id, rol_id, nombre_usuario, contrasena_hash, debe_cambiar_contrasena, estado, intentos_fallidos)
-       VALUES ($1, $2, 'admin', $3, false, 'activo', 0)`,
-      [personaId, adminRolId, hash],
+       VALUES ($1, $2, $3, $4, false, 'activo', 0)`,
+      [personaId, adminRolId, adminUsername, hash],
     );
-    console.log("✔ Usuario 'admin' creado exitosamente con credencial Admin123*.");
+    console.log(`✔ Usuario '${adminUsername}' creado exitosamente.`);
   }
 
   // 9. Cursos precargados del Currículo Nacional y Taller (RF-006)

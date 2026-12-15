@@ -720,7 +720,11 @@ describe("CalendarioService (RF-005)", () => {
       ACTOR,
     );
 
-    expect(repo.eliminarSesionesPendientes).toHaveBeenCalledWith("2027-06-10", "2027-06-10");
+    expect(repo.eliminarSesionesPendientes).toHaveBeenCalledWith(
+      "anio-2027",
+      "2027-06-10",
+      "2027-06-10",
+    );
     expect(creado.mensaje).toBe(MENSAJES_CALENDARIO.sesionesPendientes);
   });
 

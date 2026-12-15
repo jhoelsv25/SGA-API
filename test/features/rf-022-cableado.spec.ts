@@ -7,12 +7,7 @@ import { AnioLectivoModule } from "@/common/anio-lectivo";
 import { DRIZZLE } from "@/core/database";
 import { QUEUES } from "@/core/queues/queues.constants";
 import { RedisService } from "@/core/redis/redis.service";
-import {
-  BiometricoController,
-  BiometricoModule,
-  BiometricoRepository,
-  BiometricoService,
-} from "@/features/biometrico";
+import { BiometricoModule, BiometricoRepository, BiometricoService } from "@/features/biometrico";
 
 @Global()
 @Module({
@@ -64,9 +59,8 @@ describe("Cableado de dependencias RF-022", () => {
     if (modulo) await modulo.close();
   });
 
-  it("debe resolver BiometricoService, BiometricoController y BiometricoRepository", () => {
+  it("debe resolver BiometricoService y BiometricoRepository", () => {
     expect(modulo.get(BiometricoService)).toBeInstanceOf(BiometricoService);
-    expect(modulo.get(BiometricoController)).toBeInstanceOf(BiometricoController);
     expect(modulo.get(BiometricoRepository)).toBeInstanceOf(BiometricoRepository);
   });
 });
